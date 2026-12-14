@@ -47,6 +47,27 @@ header h1 {
     text-decoration: underline;
 }
 
+.btn-distribuidor {
+    color: #596bd0;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.btn-distribuidor:hover {
+    text-decoration: underline;
+}
+
+.distributor-welcome {
+    color: #444;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.distributor-logout {
+    padding: 9px 14px;
+    font-size: 14px;
+}
+
 .btn-whatsapp {
     position: fixed;
     right: 24px;

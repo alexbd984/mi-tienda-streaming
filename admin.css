@@ -177,12 +177,14 @@ header h1 {
 .payment-settings,
 .whatsapp-settings,
 .email-settings,
-.admin-orders {
+.admin-orders,
+.distributor-settings {
     margin-bottom: 22px;
 }
 
 .payment-settings h2,
 .email-settings h2,
+.distributor-settings h2,
 .orders-heading h2 {
     margin: 0 0 7px;
     color: #333;
@@ -214,6 +216,62 @@ header h1 {
 .email-config-field small {
     color: #666;
     line-height: 1.45;
+}
+
+.distributor-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+    align-items: end;
+    gap: 14px;
+}
+
+.distributor-field {
+    gap: 7px;
+}
+
+.distributor-field small {
+    color: #666;
+    line-height: 1.4;
+}
+
+#distributor-status {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+}
+
+#btn-create-distributor {
+    justify-self: start;
+}
+
+.admin-distributors-list {
+    display: grid;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.admin-distributor {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+}
+
+.admin-distributor-info {
+    display: grid;
+    gap: 4px;
+    color: #555;
+    overflow-wrap: anywhere;
+}
+
+.admin-distributor-info strong {
+    color: #333;
+}
+
+.admin-distributor-delete {
+    flex: 0 0 auto;
 }
 
 #payment-accounts-form {

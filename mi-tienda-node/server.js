@@ -27,9 +27,14 @@ const dataFile = path.join(dataDir, "products.json");
 const paymentAccountsFile = path.join(dataDir, "payment-accounts.json");
 const ordersFile = path.join(dataDir, "orders.json");
 const orderSequenceFile = path.join(dataDir, "order-sequence.json");
+const distributorsFile = path.join(dataDir, "distributors.json");
 const uploadsDir = path.join(__dirname, "uploads");
 const receiptsDir = path.join(dataDir, "receipts");
-const publicFiles = new Set(["index.html", "admin.html", "script.js", "admin.js", "style.css", "admin.css"]);
+const publicFiles = new Set([
+    "index.html", "admin.html", "distributor.html",
+    "script.js", "admin.js", "distributor.js",
+    "style.css", "admin.css"
+]);
 fs.mkdirSync(dataDir, { recursive: true });
 fs.mkdirSync(uploadsDir, { recursive: true });
 fs.mkdirSync(receiptsDir, { recursive: true });
@@ -46,6 +51,7 @@ if (!fs.existsSync(paymentAccountsFile)) {
     }, null, 2));
 }
 if (!fs.existsSync(ordersFile)) fs.writeFileSync(ordersFile, "[]");
+if (!fs.existsSync(distributorsFile)) fs.writeFileSync(distributorsFile, "[]");
 
 const sessions = new Map();
 const adminEmail = process.env.ADMIN_EMAIL || "admin@tienda.com";
@@ -77,6 +83,32 @@ function readOrders() {
 function writeOrders(orders) {
     fs.writeFileSync(`${ordersFile}.tmp`, JSON.stringify(orders, null, 2));
     fs.renameSync(`${ordersFile}.tmp`, ordersFile);
+}
+
+function readDistributors() {
+    return JSON.parse(fs.readFileSync(distributorsFile, "utf8"));
+}
+
+function writeDistributors(distributors) {
+    fs.writeFileSync(`${distributorsFile}.tmp`, JSON.stringify(distributors, null, 2));
+    fs.renameSync(`${distributorsFile}.tmp`, distributorsFile);
+}
+
+function hashDistributorPassword(password, salt = crypto.randomBytes(16).toString("hex")) {
+    const derivedKey = crypto.scryptSync(password, salt, 64).toString("hex");
+    return `scrypt$${salt}$${derivedKey}`;
+}
+
+function verifyDistributorPassword(password, storedHash) {
+    const [algorithm, salt, hash] = String(storedHash || "").split("$");
+    if (algorithm !== "scrypt" || !salt || !/^[a-f0-9]{128}$/i.test(hash || "")) return false;
+    const actual = crypto.scryptSync(password, salt, 64);
+    return crypto.timingSafeEqual(actual, Buffer.from(hash, "hex"));
+}
+
+function sanitizeDistributor(distributor) {
+    const { passwordHash, ...safeDistributor } = distributor;
+    return safeDistributor;
 }
 
 function reserveNextOrderId(orders) {
@@ -379,6 +411,7 @@ async function sendAdminNewOrderEmail(config, order) {
         `Pedido: ${order.id}`,
         `Cliente: ${order.nombre}`,
         `Correo del cliente: ${order.email}`,
+        ...(order.distributorName ? [`Distribuidor: ${order.distributorName} (${order.distributorEmail})`] : []),
         `Pago: ${order.metodoPagoNombre} · ${order.cuentaPago}`,
         "",
         "Productos:",
@@ -459,11 +492,16 @@ function parseMultipart(buffer, contentType) {
 
 function requireAdmin(req, res) {
     const sessionId = parseCookies(req.headers.cookie).admin_session;
-    if (!sessionId || !sessions.has(sessionId)) {
+    if (!sessionId || sessions.get(sessionId)?.role !== "admin") {
         sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
         return false;
     }
     return true;
+}
+
+function setSessionCookie(req, res, name, value, maxAge) {
+    const secure = req.headers["x-forwarded-proto"] === "https" ? "; Secure" : "";
+    res.setHeader("Set-Cookie", `${name}=${value}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}${secure}`);
 }
 
 function contentType(filePath) {
@@ -785,6 +823,18 @@ async function handleRequest(req, res) {
                 confirmationEmailStatus: "not_configured",
                 adminNotificationEmailStatus: "not_configured"
             };
+            const distributorSessionId = parseCookies(req.headers.cookie).distributor_session;
+            const distributorSession = distributorSessionId ? sessions.get(distributorSessionId) : null;
+            if (distributorSession?.role === "distributor") {
+                const distributor = readDistributors().find(item =>
+                    item.id === distributorSession.distributorId && item.active
+                );
+                if (distributor) {
+                    order.distributorId = distributor.id;
+                    order.distributorName = distributor.name;
+                    order.distributorEmail = distributor.email;
+                }
+            }
             const extension = file.mime === "image/png" ? ".png" : file.mime === "image/webp" ? ".webp" : ".jpg";
             const receiptFilename = `${crypto.randomBytes(16).toString("hex")}${extension}`;
             receiptPath = path.join(receiptsDir, receiptFilename);
@@ -1035,9 +1085,128 @@ async function handleRequest(req, res) {
         return;
     }
 
+    if (pathname === "/api/admin/distributors" && req.method === "GET") {
+        if (!requireAdmin(req, res)) return;
+        try {
+            sendJson(res, 200, readDistributors()
+                .sort((left, right) => left.name.localeCompare(right.name, "es"))
+                .map(sanitizeDistributor));
+        } catch {
+            sendJson(res, 500, { error: "No se pudieron cargar los distribuidores." });
+        }
+        return;
+    }
+
+    if (pathname === "/api/admin/distributors" && req.method === "POST") {
+        if (!requireAdmin(req, res)) return;
+        try {
+            const data = JSON.parse((await readBody(req, 16 * 1024)).toString("utf8"));
+            const name = String(data.name || "").trim();
+            const email = String(data.email || "").trim().toLowerCase();
+            const phone = String(data.phone || "").trim();
+            const password = String(data.password || "");
+            if (!name || name.length > 100 ||
+                !/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/.test(email) ||
+                email.length > 254 || phone.length > 30 || password.length < 8 || password.length > 128) {
+                sendJson(res, 400, { error: "Ingresa nombre, correo válido y una contraseña de 8 a 128 caracteres." });
+                return;
+            }
+            const distributors = readDistributors();
+            if (distributors.some(distributor => distributor.email.toLowerCase() === email)) {
+                sendJson(res, 409, { error: "Ya existe un distribuidor con ese correo." });
+                return;
+            }
+            const distributor = {
+                id: `dist-${crypto.randomBytes(12).toString("hex")}`,
+                name,
+                email,
+                phone,
+                passwordHash: hashDistributorPassword(password),
+                createdAt: new Date().toISOString(),
+                active: true
+            };
+            distributors.push(distributor);
+            writeDistributors(distributors);
+            sendJson(res, 201, sanitizeDistributor(distributor));
+        } catch (error) {
+            console.error("No se pudo crear el distribuidor:", error.message);
+            sendJson(res, 500, { error: "No se pudo crear el distribuidor." });
+        }
+        return;
+    }
+
+    const distributorAdminMatch = pathname.match(/^\/api\/admin\/distributors\/([A-Za-z0-9_-]+)$/);
+    if (distributorAdminMatch && req.method === "DELETE") {
+        if (!requireAdmin(req, res)) return;
+        try {
+            const distributors = readDistributors();
+            const distributorIndex = distributors.findIndex(item => item.id === distributorAdminMatch[1]);
+            if (distributorIndex === -1) {
+                sendJson(res, 404, { error: "Distribuidor no encontrado." });
+                return;
+            }
+            const [removed] = distributors.splice(distributorIndex, 1);
+            writeDistributors(distributors);
+            for (const [sessionId, session] of sessions) {
+                if (session.role === "distributor" && session.distributorId === removed.id) {
+                    sessions.delete(sessionId);
+                }
+            }
+            sendJson(res, 200, { deleted: true });
+        } catch (error) {
+            console.error("No se pudo eliminar el distribuidor:", error.message);
+            sendJson(res, 500, { error: "No se pudo eliminar el distribuidor." });
+        }
+        return;
+    }
+
+    if (pathname === "/api/distributor/session" && req.method === "GET") {
+        const sessionId = parseCookies(req.headers.cookie).distributor_session;
+        const session = sessionId ? sessions.get(sessionId) : null;
+        const distributor = session?.role === "distributor"
+            ? readDistributors().find(item => item.id === session.distributorId && item.active)
+            : null;
+        sendJson(res, 200, distributor
+            ? { authenticated: true, name: distributor.name }
+            : { authenticated: false });
+        return;
+    }
+
+    if (pathname === "/api/distributor/login" && req.method === "POST") {
+        try {
+            const credentials = JSON.parse((await readBody(req, 16 * 1024)).toString("utf8"));
+            const email = String(credentials.email || "").trim().toLowerCase();
+            const password = String(credentials.password || "");
+            const distributor = readDistributors().find(item => item.email.toLowerCase() === email && item.active);
+            if (!distributor || !verifyDistributorPassword(password, distributor.passwordHash)) {
+                sendJson(res, 401, { error: "Correo o contraseña incorrectos." });
+                return;
+            }
+            const sessionId = crypto.randomBytes(32).toString("hex");
+            sessions.set(sessionId, {
+                role: "distributor",
+                distributorId: distributor.id,
+                createdAt: Date.now()
+            });
+            setSessionCookie(req, res, "distributor_session", sessionId, 60 * 60 * 8);
+            sendJson(res, 200, { authenticated: true, name: distributor.name });
+        } catch {
+            sendJson(res, 400, { error: "No se pudo iniciar sesión de distribuidor." });
+        }
+        return;
+    }
+
+    if (pathname === "/api/distributor/logout" && req.method === "POST") {
+        const sessionId = parseCookies(req.headers.cookie).distributor_session;
+        if (sessionId) sessions.delete(sessionId);
+        setSessionCookie(req, res, "distributor_session", "", 0);
+        sendJson(res, 200, { authenticated: false });
+        return;
+    }
+
     if (pathname === "/api/admin/session" && req.method === "GET") {
         const sessionId = parseCookies(req.headers.cookie).admin_session;
-        sendJson(res, 200, { authenticated: Boolean(sessionId && sessions.has(sessionId)) });
+        sendJson(res, 200, { authenticated: Boolean(sessionId && sessions.get(sessionId)?.role === "admin") });
         return;
     }
 
@@ -1052,8 +1221,8 @@ async function handleRequest(req, res) {
                 return;
             }
             const sessionId = crypto.randomBytes(32).toString("hex");
-            sessions.set(sessionId, { email, createdAt: Date.now() });
-            res.setHeader("Set-Cookie", `admin_session=${sessionId}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${60 * 60 * 8}`);
+            sessions.set(sessionId, { role: "admin", email, createdAt: Date.now() });
+            setSessionCookie(req, res, "admin_session", sessionId, 60 * 60 * 8);
             sendJson(res, 200, { authenticated: true });
         } catch {
             sendJson(res, 400, { error: "Solicitud inválida." });
@@ -1064,7 +1233,7 @@ async function handleRequest(req, res) {
     if (pathname === "/api/admin/logout" && req.method === "POST") {
         const sessionId = parseCookies(req.headers.cookie).admin_session;
         if (sessionId) sessions.delete(sessionId);
-        res.setHeader("Set-Cookie", "admin_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0");
+        setSessionCookie(req, res, "admin_session", "", 0);
         sendJson(res, 200, { authenticated: false });
         return;
     }
@@ -1165,6 +1334,7 @@ async function handleRequest(req, res) {
     let filePath;
     if (pathname === "/" || pathname === "") filePath = path.join(rootDir, "index.html");
     else if (pathname === "/admin") filePath = path.join(rootDir, "admin.html");
+    else if (pathname === "/distributor") filePath = path.join(rootDir, "distributor.html");
     else {
         const requestedFile = pathname.replace(/^\/+/, "");
         if (!publicFiles.has(requestedFile)) {

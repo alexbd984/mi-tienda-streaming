@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acceso de distribuidores</title>
+    <link rel="stylesheet" href="/admin.css">
+    <script src="/distributor.js" defer></script>
+</head>
+<body>
+    <header>
+        <h1>Acceso de distribuidores</h1>
+    </header>
+    <main class="admin-main">
+        <section class="admin-panel login-panel">
+            <span class="sobrelinea">CUENTA DE DISTRIBUIDOR</span>
+            <h1>Iniciar sesión</h1>
+            <p class="panel-intro">Ingresa para consultar el catálogo y realizar pedidos con los precios actuales.</p>
+            <a class="login-store-link" href="/">Volver a la tienda</a>
+            <form id="login-form">
+                <label for="distributor-email">Correo de acceso</label>
+                <input id="distributor-email" name="email" type="email" autocomplete="username" required>
+                <label for="distributor-password">Contraseña</label>
+                <input id="distributor-password" name="password" type="password" autocomplete="current-password" required>
+                <button class="admin-primary" type="submit">Ingresar</button>
+                <p id="login-status" class="admin-status" aria-live="polite"></p>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

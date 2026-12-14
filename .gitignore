@@ -10,6 +10,7 @@ mi-tienda-node/data/receipts/*
 !mi-tienda-node/data/receipts/.gitkeep
 mi-tienda-node/data/orders.json
 mi-tienda-node/data/order-sequence.json
+mi-tienda-node/data/distributors.json
 mi-tienda-node/data/payment-accounts.json
 mi-tienda-node/data/products.json
 *.log

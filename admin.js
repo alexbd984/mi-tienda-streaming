@@ -49,7 +49,7 @@ async function showDashboard() {
     loginPanel.hidden = true;
     dashboard.hidden = false;
     elemento("btn-logout").hidden = false;
-    await Promise.all([loadProducts(), loadPaymentAccounts(), loadEmailSettings(), loadOrders()]);
+    await Promise.all([loadProducts(), loadPaymentAccounts(), loadEmailSettings(), loadOrders(), loadDistributors()]);
     if (ordersRefreshTimer) clearInterval(ordersRefreshTimer);
     ordersRefreshTimer = setInterval(loadOrders, 15000);
 }
@@ -342,7 +342,12 @@ function renderOrderDetails(order, openDialog = true) {
     }[order.metodoPago] || order.metodoPago);
     card.append(
         crearElemento("p", "", `Cliente: ${order.nombre}`),
-        crearElemento("p", "", `Correo: ${order.email}`),
+        crearElemento("p", "", `Correo: ${order.email}`)
+    );
+    if (order.distributorName) {
+        card.append(crearElemento("p", "", `Distribuidor: ${order.distributorName} · ${order.distributorEmail}`));
+    }
+    card.append(
         crearElemento("p", "", `Pago: ${paymentMethodName} · ${order.cuentaPago}`),
         crearElemento("p", "", `Fecha: ${new Date(order.createdAt).toLocaleString("es-CO")}`)
     );
@@ -429,6 +434,43 @@ async function loadOrders() {
         renderOrders(orders);
     } catch (error) {
         elemento("orders-status").textContent = error.message;
+    }
+}
+
+function renderDistributors(distributors) {
+    const list = elemento("admin-distributors-list");
+    list.replaceChildren();
+    if (distributors.length === 0) {
+        list.append(crearElemento("p", "admin-empty", "Todavía no hay distribuidores."));
+        return;
+    }
+
+    distributors.forEach(distributor => {
+        const row = crearElemento("article", "admin-distributor");
+        const info = crearElemento("div", "admin-distributor-info");
+        info.append(
+            crearElemento("strong", "", distributor.name),
+            crearElemento("span", "", distributor.email)
+        );
+        if (distributor.phone) info.append(crearElemento("span", "", distributor.phone));
+
+        const remove = crearElemento("button", "admin-secondary admin-distributor-delete", "Eliminar");
+        remove.type = "button";
+        remove.dataset.distributorDelete = distributor.id;
+        remove.setAttribute("aria-label", `Eliminar distribuidor ${distributor.name}`);
+        row.append(info, remove);
+        list.append(row);
+    });
+}
+
+async function loadDistributors() {
+    elemento("distributor-status").textContent = "Cargando distribuidores...";
+    try {
+        const distributors = await request("/api/admin/distributors");
+        renderDistributors(distributors);
+        elemento("distributor-status").textContent = "";
+    } catch (error) {
+        elemento("distributor-status").textContent = error.message;
     }
 }
 
@@ -566,6 +608,53 @@ elemento("whatsapp-settings-form").addEventListener("submit", async event => {
         elemento("whatsapp-status").textContent = error.message;
     } finally {
         setWhatsAppControlsDisabled(false);
+    }
+});
+
+elemento("distributor-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submitButton = elemento("btn-create-distributor");
+    submitButton.disabled = true;
+    elemento("distributor-status").textContent = "Creando distribuidor...";
+    try {
+        await request("/api/admin/distributors", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                name: elemento("distributor-name").value.trim(),
+                email: elemento("distributor-email").value.trim(),
+                phone: elemento("distributor-phone").value.trim(),
+                password: elemento("distributor-password").value
+            })
+        });
+        form.reset();
+        elemento("distributor-status").textContent = "Distribuidor creado. Comparte sus datos de acceso de forma privada.";
+        await loadDistributors();
+        if (!elemento("distributor-status").textContent) {
+            elemento("distributor-status").textContent = "Distribuidor creado. Comparte sus datos de acceso de forma privada.";
+        }
+    } catch (error) {
+        elemento("distributor-status").textContent = error.message;
+    } finally {
+        submitButton.disabled = false;
+    }
+});
+
+elemento("admin-distributors-list").addEventListener("click", async event => {
+    const button = event.target.closest("button[data-distributor-delete]");
+    if (!button || !window.confirm("¿Eliminar este acceso de distribuidor?")) return;
+    button.disabled = true;
+    elemento("distributor-status").textContent = "Eliminando distribuidor...";
+    try {
+        await request(`/api/admin/distributors/${encodeURIComponent(button.dataset.distributorDelete)}`, {
+            method: "DELETE"
+        });
+        await loadDistributors();
+        elemento("distributor-status").textContent = "Distribuidor eliminado.";
+    } catch (error) {
+        elemento("distributor-status").textContent = error.message;
+        button.disabled = false;
     }
 });
 
