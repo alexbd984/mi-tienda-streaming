@@ -1,0 +1,492 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+}
+
+body {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 20px;
+}
+
+main {
+    max-width: 1800px;
+    margin: 0 auto;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255,255,255,0.95);
+    padding: 20px;
+    border-radius: 15px;
+    margin-bottom: 30px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+}
+
+header h1 {
+    color: #333;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.btn-admin {
+    color: #667eea;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.btn-admin:hover {
+    text-decoration: underline;
+}
+
+.btn-whatsapp {
+    position: fixed;
+    right: 24px;
+    bottom: 30px;
+    z-index: 999;
+    display: grid;
+    width: 60px;
+    height: 60px;
+    place-items: center;
+    border-radius: 50%;
+    background: #25d366;
+    color: white;
+    text-decoration: none;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
+    transition: background-color 0.2s, transform 0.2s;
+}
+
+.btn-whatsapp svg {
+    width: 38px;
+    height: 38px;
+}
+
+.btn-whatsapp:hover {
+    background: #1ebe5d;
+    transform: scale(1.06);
+}
+
+.btn-whatsapp:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 3px;
+}
+
+.products-status {
+    min-height: 20px;
+    margin-bottom: 12px;
+    color: white;
+    text-align: center;
+}
+
+.btn-carrito {
+    background: #ff6b6b;
+    color: white;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 25px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: bold;
+    transition: transform 0.2s;
+}
+
+.btn-carrito:hover {
+    transform: scale(1.05);
+}
+
+.productos-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, clamp(140px, 18vw, 220px)), 1fr));
+    gap: clamp(10px, 1vw, 18px);
+}
+
+.producto {
+    display: flex;
+    flex-direction: column;
+    background: white;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    transition: transform 0.3s;
+}
+
+.producto:hover {
+    transform: translateY(-4px);
+}
+
+.producto img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+}
+
+.producto-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: clamp(8px, 1vw, 16px);
+}
+
+.producto-info h3 {
+    min-height: 2.4em;
+    color: #333;
+    margin-bottom: clamp(5px, 0.6vw, 10px);
+    font-size: clamp(12px, 1vw, 16px);
+}
+
+.producto-info p {
+    flex: 1;
+    color: #666;
+    display: -webkit-box;
+    margin-bottom: clamp(7px, 0.8vw, 12px);
+    overflow: hidden;
+    font-size: clamp(11px, 0.85vw, 14px);
+    line-height: 1.35;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+.precio {
+    font-size: clamp(15px, 1.2vw, 20px);
+    color: #ff6b6b;
+    font-weight: bold;
+    margin-bottom: clamp(7px, 0.8vw, 12px);
+}
+
+.btn-agregar {
+    width: 100%;
+    margin-top: auto;
+    background: #667eea;
+    color: white;
+    border: none;
+    padding: clamp(7px, 0.8vw, 12px) 6px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: clamp(11px, 0.9vw, 14px);
+    transition: background 0.3s;
+}
+
+.btn-agregar:hover {
+    background: #5568d3;
+}
+
+/* Modal */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.modal.oculto {
+    display: none;
+}
+
+.modal-contenido {
+    background: white;
+    padding: 30px;
+    border-radius: 15px;
+    max-width: 500px;
+    width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.modal-contenido h2 {
+    margin-bottom: 20px;
+    color: #333;
+}
+
+.cart-empty-message {
+    margin: 12px 0 20px;
+    color: #555;
+    font-size: 17px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.modal-contenido h3 {
+    margin: 20px 0 10px;
+    color: #333;
+}
+
+.modal-contenido input:not([type="radio"]) {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 10px;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+.item-carrito {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    border-bottom: 1px solid #eee;
+}
+
+.item-carrito button {
+    background: #ff6b6b;
+    color: white;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.total {
+    text-align: right;
+    font-size: 20px;
+    margin: 20px 0;
+    color: #333;
+}
+
+.btn-cerrar {
+    width: 100%;
+    margin-top: 12px;
+    background: #666;
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+.tracking-id {
+    margin-bottom: 10px;
+    color: #555;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+.delivery-response {
+    margin: 18px 0;
+    padding: 16px;
+    border: 1px solid #dce1ff;
+    border-radius: 10px;
+    background: #f5f6ff;
+}
+
+.delivery-response h3 {
+    margin: 0 0 10px;
+}
+
+.delivery-text {
+    color: #333;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.screenshot-reminder {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #fff7e6;
+    color: #805500;
+    font-weight: bold;
+    line-height: 1.5;
+}
+
+.metodos-pago {
+    display: grid;
+    gap: 9px;
+    margin: 12px 0;
+}
+
+.metodo-pago {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 66px;
+    padding: 10px 12px;
+    border: 2px solid #e3e5ee;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+}
+
+.metodo-pago:has(input:checked) {
+    border-color: #667eea;
+    background: #f4f5ff;
+}
+
+.metodo-pago input[type="radio"] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: #667eea;
+}
+
+.metodo-pago-inactivo {
+    cursor: not-allowed;
+    opacity: 0.58;
+}
+
+.payment-logo {
+    display: grid;
+    flex: 0 0 92px;
+    min-height: 38px;
+    place-items: center;
+    padding: 4px 7px;
+    border-radius: 7px;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.payment-logo-nequi {
+    color: #da1684;
+    background: #fff0f8;
+}
+
+.payment-logo-daviplata {
+    color: #e53238;
+    background: #fff1f1;
+    font-size: 13px;
+}
+
+.payment-logo-breb {
+    color: #5431a8;
+    background: #f2edff;
+}
+
+.payment-logo-extra {
+    color: #333;
+    background: #f0f1f5;
+}
+
+.metodo-pago-info {
+    display: grid;
+    gap: 3px;
+    color: #555;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.metodo-pago-info strong {
+    color: #333;
+}
+
+.comprobante-field {
+    display: grid;
+    gap: 7px;
+    margin: 18px 0 10px;
+}
+
+.comprobante-field label {
+    color: #333;
+    font-weight: bold;
+}
+
+.comprobante-field input[type="file"] {
+    width: 100%;
+    padding: 9px;
+    border: 1px dashed #aaa;
+    border-radius: 8px;
+    background: #fafafa;
+    font-size: 13px;
+}
+
+.comprobante-field small {
+    color: #666;
+    font-size: 12px;
+}
+
+.comprobante-preview {
+    width: min(260px, 100%);
+    max-height: 200px;
+    border: 1px solid #e3e5ee;
+    border-radius: 8px;
+    object-fit: contain;
+}
+
+.payment-setup-notice,
+.order-status {
+    color: #555;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.order-status {
+    min-height: 21px;
+    margin: 8px 0;
+}
+
+.btn-confirmar {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    background: #667eea;
+    color: white;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.btn-confirmar:hover:not(:disabled) {
+    background: #5568d3;
+}
+
+.btn-confirmar:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media (max-width: 600px) {
+    header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .header-actions {
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: wrap;
+    }
+
+    .btn-whatsapp {
+        right: 16px;
+        bottom: 18px;
+    }
+
+    .modal-contenido {
+        padding: 22px;
+    }
+
+    .payment-logo {
+        flex-basis: 80px;
+        font-size: 13px;
+    }
+}

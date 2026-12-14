@@ -1,0 +1,44 @@
+[
+  {
+    "id": 1,
+    "nombre": "Netflix Pantalla",
+    "descripcion": "1 Pantalla Netflix X30 DIAS.\r\n(NO MODIFICAR PERFILES NI CONTRASEÑA DE LA CUENTA PARA EVITAR BLOQUEOS)",
+    "precio": 15000,
+    "imagen": "/uploads/1795645345893-0f867a1b6245.png"
+  },
+  {
+    "id": 2,
+    "nombre": "Disney+ Standar",
+    "descripcion": "1 Pantalla Disney X30 DIAS\r\n (NO MODIFICAR PERFILES NI CONTRASEÑA DE LA CUENTA PARA EVITAR BLOQUEOS)",
+    "precio": 6000,
+    "imagen": "/uploads/1795645466582-a37b07cd6124.png"
+  },
+  {
+    "id": 3,
+    "nombre": "Spotify Premium",
+    "descripcion": "Cuenta 1 mes - Individual\r\n (NO MODIFICAR PERFILES NI CONTRASEÑA DE LA CUENTA PARA EVITAR BLOQUEOS)",
+    "precio": 15000,
+    "imagen": "/uploads/1795645559571-24ba3e234485.png"
+  },
+  {
+    "id": 4,
+    "nombre": "HBO Max",
+    "descripcion": "Pantalla x1 mes\r\n (NO MODIFICAR PERFILES NI CONTRASEÑA DE LA CUENTA PARA EVITAR BLOQUEOS)",
+    "precio": 8000,
+    "imagen": "/uploads/1795645647087-1e5c893df84e.png"
+  },
+  {
+    "id": 5,
+    "nombre": "Crunchyroll Premium",
+    "descripcion": "Pantalla x1 mes - Sin anuncios\r\n (NO MODIFICAR PERFILES NI CONTRASEÑA DE LA CUENTA PARA EVITAR BLOQUEOS)",
+    "precio": 5000,
+    "imagen": "/uploads/1795645780582-269bd63d23ac.png"
+  },
+  {
+    "id": 6,
+    "nombre": "YouTube Premium",
+    "descripcion": "Cuenta 1 mes - Sin anuncios (NO MODIFICAR PERFILES NI CONTRASEÑA DE LA CUENTA PARA EVITAR BLOQUEOS)",
+    "precio": 15000,
+    "imagen": "/uploads/1795645882734-a2d3b21c16be.png"
+  }
+]

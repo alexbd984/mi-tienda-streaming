@@ -1,0 +1,851 @@
+const elemento = (id) => document.getElementById(id);
+const loginPanel = elemento("login-panel");
+const loginForm = elemento("login-form");
+const dashboard = elemento("dashboard");
+const productForm = elemento("product-form");
+const productList = elemento("admin-products");
+const imageInput = elemento("product-image");
+const imagePreview = elemento("image-preview");
+const ordersList = elemento("admin-orders-list");
+const orderDetailsDialog = elemento("order-details-dialog");
+const orderDetailsContent = elemento("order-details-content");
+
+let editingId = null;
+let previewObjectUrl = null;
+let ordersRefreshTimer = null;
+let knownOrderIds = null;
+let ordersView = "pending";
+let cachedOrders = [];
+const maxAdditionalPaymentMethods = 10;
+const fixedPaymentMethods = [
+    { id: "nequi", nameInputId: "account-nequi-name", accountInputId: "account-nequi" },
+    { id: "daviplata", nameInputId: "account-daviplata-name", accountInputId: "account-daviplata" },
+    { id: "breb", nameInputId: "account-breb-name", accountInputId: "account-breb" }
+];
+
+async function request(url, options = {}) {
+    const response = await fetch(url, {
+        credentials: "same-origin",
+        ...options
+    });
+    let data = {};
+    try {
+        data = await response.json();
+    } catch {
+        data = {};
+    }
+    if (!response.ok) throw new Error(data.error || "No se pudo completar la solicitud.");
+    return data;
+}
+
+function showLogin(message = "") {
+    loginPanel.hidden = false;
+    dashboard.hidden = true;
+    elemento("btn-logout").hidden = true;
+    elemento("login-status").textContent = message;
+}
+
+async function showDashboard() {
+    loginPanel.hidden = true;
+    dashboard.hidden = false;
+    elemento("btn-logout").hidden = false;
+    await Promise.all([loadProducts(), loadPaymentAccounts(), loadEmailSettings(), loadOrders()]);
+    if (ordersRefreshTimer) clearInterval(ordersRefreshTimer);
+    ordersRefreshTimer = setInterval(loadOrders, 15000);
+}
+
+function crearElemento(tag, className = "", text = "") {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    node.textContent = text;
+    return node;
+}
+
+function renderProducts(products) {
+    productList.replaceChildren();
+    if (products.length === 0) {
+        productList.append(crearElemento("p", "admin-empty", "Aún no hay productos. Agrega el primero para que aparezca en la tienda."));
+        return;
+    }
+
+    products.forEach(product => {
+        const card = crearElemento("article", "admin-product");
+        const image = document.createElement("img");
+        image.src = product.imagen;
+        image.alt = `Imagen de ${product.nombre}`;
+        image.loading = "lazy";
+
+        const details = crearElemento("div", "admin-product-info");
+        details.append(
+            crearElemento("h2", "", product.nombre),
+            crearElemento("p", "", product.descripcion || "Sin descripción"),
+            crearElemento("strong", "", `$${Number(product.precio).toLocaleString("es-MX")}`)
+        );
+
+        const actions = crearElemento("div", "admin-product-actions");
+        const editButton = crearElemento("button", "", "Editar");
+        editButton.type = "button";
+        editButton.dataset.editar = product.id;
+        const deleteButton = crearElemento("button", "btn-delete", "Eliminar");
+        deleteButton.type = "button";
+        deleteButton.dataset.eliminar = product.id;
+        actions.append(editButton, deleteButton);
+        details.append(actions);
+        card.append(image, details);
+        productList.append(card);
+    });
+}
+
+function formatPrice(value) {
+    return new Intl.NumberFormat("es-CO", {
+        style: "currency",
+        currency: "COP",
+        maximumFractionDigits: 0
+    }).format(value);
+}
+
+function setPaymentAccountControlsDisabled(disabled) {
+    elemento("payment-accounts-form").querySelectorAll("input, button, select").forEach(control => {
+        control.disabled = disabled;
+    });
+    if (!disabled) updatePaymentMethodControls();
+}
+
+function setWhatsAppControlsDisabled(disabled) {
+    elemento("whatsapp-settings-form").querySelectorAll("input, button").forEach(control => {
+        control.disabled = disabled;
+    });
+}
+
+function setEmailSettingsControlsDisabled(disabled) {
+    elemento("email-settings-form").querySelectorAll("input, button").forEach(control => {
+        control.disabled = disabled;
+    });
+}
+
+function setEmailTestControlsDisabled(disabled) {
+    elemento("email-test-form").querySelectorAll("input, button").forEach(control => {
+        control.disabled = disabled;
+    });
+}
+
+async function loadEmailSettings() {
+    setEmailSettingsControlsDisabled(true);
+    elemento("email-test-recipient").disabled = true;
+    elemento("btn-test-email").disabled = true;
+    elemento("email-settings-status").textContent = "Cargando configuración...";
+    try {
+        const settings = await request("/api/admin/email-settings");
+        elemento("smtp-email").value = settings.email || "";
+        elemento("smtp-app-password").value = "";
+        elemento("smtp-app-password").required = !settings.configured;
+        elemento("email-test-recipient").disabled = !settings.configured;
+        elemento("email-settings-status").textContent = settings.configured
+            ? "Gmail está configurado. La contraseña de aplicación permanece oculta."
+            : "Configura Gmail para enviar los datos de entrega a tus clientes.";
+        elemento("btn-test-email").disabled = !settings.configured;
+    } catch (error) {
+        elemento("email-settings-status").textContent = error.message;
+    } finally {
+        setEmailSettingsControlsDisabled(false);
+    }
+}
+
+async function loadPaymentAccounts() {
+    setPaymentAccountControlsDisabled(true);
+    setWhatsAppControlsDisabled(true);
+    elemento("payment-accounts-status").textContent = "Cargando cuentas...";
+    elemento("whatsapp-status").textContent = "Cargando número...";
+    try {
+        const accounts = await request("/api/admin/payment-accounts");
+        elemento("account-nequi").value = accounts.nequi || "";
+        elemento("account-daviplata").value = accounts.daviplata || "";
+        elemento("account-breb").value = accounts.breb || "";
+        elemento("account-nequi-name").value = accounts.nequiNombre || "Nequi";
+        elemento("account-daviplata-name").value = accounts.daviplataNombre || "Daviplata";
+        elemento("account-breb-name").value = accounts.brebNombre || "Bre-B";
+        elemento("whatsapp-number").value = accounts.whatsapp || "573134875438";
+        renderAdditionalPaymentMethods(Array.isArray(accounts.metodosAdicionales) ? accounts.metodosAdicionales : []);
+        elemento("payment-accounts-status").textContent = "";
+        elemento("whatsapp-status").textContent = "";
+    } catch (error) {
+        elemento("payment-accounts-status").textContent = error.message;
+        elemento("whatsapp-status").textContent = error.message;
+    } finally {
+        setPaymentAccountControlsDisabled(false);
+        setWhatsAppControlsDisabled(false);
+    }
+}
+
+function createAdditionalPaymentMethod(method = {}) {
+    const group = document.createElement("div");
+    group.className = "payment-account-group payment-account-extra";
+    group.dataset.methodId = method.id || `bank-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", "Banco adicional");
+
+    const nameField = document.createElement("div");
+    nameField.className = "form-field";
+    const nameLabel = crearElemento("label", "", "Nombre del banco o método");
+    const nameInput = document.createElement("input");
+    nameInput.type = "text";
+    nameInput.maxLength = 40;
+    nameInput.required = true;
+    nameInput.dataset.methodName = "";
+    nameInput.value = method.nombre || "";
+    nameField.append(nameLabel, nameInput);
+    nameLabel.htmlFor = `payment-name-${group.dataset.methodId}`;
+    nameInput.id = nameLabel.htmlFor;
+
+    const accountField = document.createElement("div");
+    accountField.className = "form-field";
+    const accountLabel = crearElemento("label", "", "Número de cuenta, celular o llave");
+    const accountInput = document.createElement("input");
+    accountInput.type = "text";
+    accountInput.maxLength = 60;
+    accountInput.required = true;
+    accountInput.dataset.methodAccount = "";
+    accountInput.value = method.cuenta || "";
+    accountField.append(accountLabel, accountInput);
+    accountLabel.htmlFor = `payment-account-${group.dataset.methodId}`;
+    accountInput.id = accountLabel.htmlFor;
+
+    group.append(nameField, accountField);
+    return group;
+}
+
+function renderAdditionalPaymentMethods(methods) {
+    const container = elemento("additional-payment-methods");
+    container.replaceChildren(...methods.map(createAdditionalPaymentMethod));
+    updatePaymentMethodControls();
+}
+
+function getAdditionalPaymentMethods() {
+    return [...elemento("additional-payment-methods").querySelectorAll(".payment-account-extra")].map(group => ({
+        id: group.dataset.methodId,
+        nombre: group.querySelector("[data-method-name]").value.trim(),
+        cuenta: group.querySelector("[data-method-account]").value.trim()
+    }));
+}
+
+function updatePaymentMethodControls() {
+    const fixedMethods = fixedPaymentMethods.map(method => {
+        const account = elemento(method.accountInputId).value.trim();
+        elemento(method.accountInputId).closest(".payment-account-group").hidden =
+            !account;
+        return {
+            id: method.id,
+            nombre: elemento(method.nameInputId).value.trim() || method.id,
+            cuenta: account
+        };
+    });
+    const methods = [
+        ...fixedMethods.filter(method => method.cuenta),
+        ...getAdditionalPaymentMethods()
+    ];
+    const select = elemento("payment-method-to-delete");
+    const selectedId = select.value;
+    const options = [crearElemento("option", "", "Selecciona un banco")];
+    options[0].value = "";
+    methods.forEach(method => {
+        const option = crearElemento("option", "", method.nombre || "Banco adicional");
+        option.value = method.id;
+        options.push(option);
+    });
+    select.replaceChildren(...options);
+    if (methods.some(method => method.id === selectedId)) select.value = selectedId;
+    select.disabled = methods.length === 0;
+    elemento("btn-delete-payment-method").disabled = !select.value;
+    elemento("btn-add-payment-method").disabled = methods.length >= maxAdditionalPaymentMethods;
+
+}
+
+function renderOrders(orders) {
+    ordersList.replaceChildren();
+    const visibleOrders = orders.filter(order => ordersView === "archived"
+        ? order.status === "delivered"
+        : order.status !== "delivered");
+    if (visibleOrders.length === 0) {
+        ordersList.append(crearElemento(
+            "p",
+            "admin-order-empty",
+            ordersView === "archived" ? "Todavía no hay pedidos archivados." : "No hay pedidos pendientes."
+        ));
+        return;
+    }
+
+    visibleOrders.forEach(order => {
+        const row = crearElemento("article", "admin-order-summary");
+        const summary = document.createElement("div");
+        summary.append(
+            crearElemento("h3", "", `Pedido ${order.id}`),
+            crearElemento("p", "", `${order.nombre} · ${new Date(order.createdAt).toLocaleString("es-CO")}`)
+        );
+
+        const actions = crearElemento("div", "admin-order-summary-actions");
+        actions.append(crearElemento("span", "", order.status === "delivered" ? "Archivado" : "Pendiente"));
+        if (ordersView === "pending") {
+            const deleteButton = crearElemento("button", "admin-order-delete", "Eliminar");
+            deleteButton.type = "button";
+            deleteButton.dataset.orderDelete = order.id;
+            deleteButton.setAttribute("aria-label", `Eliminar pedido ${order.id}`);
+            actions.append(deleteButton);
+        }
+        const viewLink = crearElemento("a", "admin-order-view", "Ver pedido");
+        viewLink.href = "#detalle-pedido";
+        viewLink.dataset.orderView = order.id;
+        actions.append(viewLink);
+        row.append(summary, actions);
+        ordersList.append(row);
+    });
+}
+
+function renderOrderDetails(order, openDialog = true) {
+    orderDetailsContent.replaceChildren();
+    elemento("order-details-status").textContent = "";
+
+    const card = crearElemento("article", "admin-order");
+    const heading = crearElemento("div", "admin-order-heading");
+    heading.append(
+        crearElemento("strong", "", `Pedido ${order.id}`),
+        crearElemento("span", "", order.status === "delivered" ? "Archivado · Entregado" : "Pendiente de entrega")
+    );
+    card.append(heading);
+    if (order.confirmationEmailStatus) {
+        const confirmationSent = order.confirmationEmailStatus === "sent";
+        card.append(crearElemento(
+            "p",
+            confirmationSent ? "admin-order-email-sent" : "admin-order-email-warning",
+            confirmationSent
+                ? "Correo de confirmación de compra enviado."
+                : order.confirmationEmailStatus === "failed"
+                    ? "Falló el correo de confirmación; el pedido sí quedó registrado."
+                    : "Correo de confirmación sin configurar."
+        ));
+    }
+    if (order.adminNotificationEmailStatus) {
+        const notificationSent = order.adminNotificationEmailStatus === "sent";
+        card.append(crearElemento(
+            "p",
+            notificationSent ? "admin-order-email-sent" : "admin-order-email-warning",
+            notificationSent
+                ? "Notificación de compra enviada a tu Gmail."
+                : order.adminNotificationEmailStatus === "failed"
+                    ? "Falló el aviso por correo; el pedido sí quedó registrado en el panel."
+                    : "Avisos de compra por correo sin configurar."
+        ));
+    }
+    const paymentMethodName = order.metodoPagoNombre || ({
+        nequi: "Nequi",
+        daviplata: "Daviplata",
+        breb: "Bre-B"
+    }[order.metodoPago] || order.metodoPago);
+    card.append(
+        crearElemento("p", "", `Cliente: ${order.nombre}`),
+        crearElemento("p", "", `Correo: ${order.email}`),
+        crearElemento("p", "", `Pago: ${paymentMethodName} · ${order.cuentaPago}`),
+        crearElemento("p", "", `Fecha: ${new Date(order.createdAt).toLocaleString("es-CO")}`)
+    );
+
+    const items = document.createElement("ul");
+    order.productos.forEach(product => {
+        items.append(crearElemento("li", "", `${product.nombre} x${product.cantidad} — ${formatPrice(product.subtotal)}`));
+    });
+    card.append(items, crearElemento("p", "admin-order-total", `Total: ${formatPrice(order.total)}`));
+
+    if (order.comprobante) {
+        const receiptUrl = `/api/admin/orders/${encodeURIComponent(order.id)}/receipt`;
+        const receiptLink = document.createElement("a");
+        receiptLink.className = "admin-order-receipt-link";
+        receiptLink.href = receiptUrl;
+        receiptLink.target = "_blank";
+        receiptLink.rel = "noopener";
+        receiptLink.setAttribute("aria-label", `Abrir comprobante del pedido ${order.id}`);
+
+        const receiptImage = document.createElement("img");
+        receiptImage.className = "admin-order-receipt";
+        receiptImage.src = receiptUrl;
+        receiptImage.alt = `Comprobante de pago del pedido ${order.id}`;
+        receiptImage.loading = "lazy";
+        receiptLink.append(receiptImage);
+        card.append(crearElemento("p", "", "Comprobante de pago:"), receiptLink);
+    }
+
+    if (order.status === "delivered") {
+        card.append(crearElemento("p", "admin-order-delivered-text", `Texto entregado al cliente: ${order.deliveryText || ""}`));
+        const emailSent = order.emailStatus === "sent";
+        card.append(crearElemento(
+            "p",
+            emailSent ? "admin-order-email-sent" : "admin-order-email-warning",
+            emailSent ? "Correo enviado al cliente." : "El texto se entregó en la página, pero falta enviar el correo."
+        ));
+        if (!emailSent) {
+            const retryButton = crearElemento("button", "admin-order-deliver", "Reintentar envío por correo");
+            retryButton.type = "button";
+            retryButton.dataset.orderEmail = order.id;
+            card.append(retryButton);
+        }
+    } else {
+        if (!order.canTrackDelivery) {
+            card.append(crearElemento("p", "admin-order-legacy-notice", "Este pedido es anterior al seguimiento en la página; la entrega solo llegará por correo."));
+        }
+        const deliveryInput = document.createElement("textarea");
+        deliveryInput.className = "admin-order-delivery-text";
+        deliveryInput.rows = 3;
+        deliveryInput.maxLength = 10000;
+        deliveryInput.placeholder = "Escribe el texto o los datos del pedido para el cliente";
+        deliveryInput.setAttribute("aria-label", `Texto para entregar al cliente del pedido ${order.id}`);
+
+        const deliverButton = crearElemento("button", "admin-order-deliver", "Entregar pedido");
+        deliverButton.type = "button";
+        deliverButton.dataset.orderDeliver = order.id;
+        card.append(deliveryInput, deliverButton);
+    }
+
+    orderDetailsContent.append(card);
+    if (openDialog && !orderDetailsDialog.open) orderDetailsDialog.showModal();
+}
+
+async function loadOrders() {
+    try {
+        const orders = await request("/api/admin/orders");
+        cachedOrders = orders;
+        if (knownOrderIds) {
+            const newOrders = orders.filter(order => !knownOrderIds.has(String(order.id)));
+            if (newOrders.length) {
+                elemento("orders-status").textContent = newOrders.length === 1
+                    ? "Llegó un nuevo pedido."
+                    : `Llegaron ${newOrders.length} nuevos pedidos.`;
+            }
+        } else {
+            const pendingCount = orders.filter(order => order.status !== "delivered").length;
+            elemento("orders-status").textContent = pendingCount ? `Tienes ${pendingCount} pedido${pendingCount === 1 ? "" : "s"} pendiente${pendingCount === 1 ? "" : "s"} de entrega.` : "";
+        }
+        knownOrderIds = new Set(orders.map(order => String(order.id)));
+        const visibleCount = orders.filter(order => ordersView === "archived"
+            ? order.status === "delivered"
+            : order.status !== "delivered").length;
+        elemento("orders-count").textContent = `${visibleCount} ${ordersView === "archived" ? "archivados" : "pendientes"}`;
+        renderOrders(orders);
+    } catch (error) {
+        elemento("orders-status").textContent = error.message;
+    }
+}
+
+async function loadProducts() {
+    elemento("products-status").textContent = "Cargando productos...";
+    try {
+        const products = await request("/api/products");
+        renderProducts(products);
+        elemento("products-status").textContent = "";
+    } catch (error) {
+        elemento("products-status").textContent = error.message;
+    }
+}
+
+function clearPreview() {
+    if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = null;
+    }
+    imagePreview.removeAttribute("src");
+    imagePreview.hidden = true;
+}
+
+function openProductForm(product = null) {
+    productForm.reset();
+    clearPreview();
+    editingId = product ? product.id : null;
+    elemento("form-title").textContent = product ? "Editar producto" : "Nuevo producto";
+    elemento("btn-guardar").textContent = product ? "Guardar cambios" : "Guardar producto";
+    imageInput.required = !product;
+
+    if (product) {
+        elemento("product-name").value = product.nombre;
+        elemento("product-description").value = product.descripcion || "";
+        elemento("product-price").value = product.precio;
+        imagePreview.src = product.imagen;
+        imagePreview.hidden = false;
+        elemento("form-status").textContent = "Si no eliges otra imagen, se conservará la actual.";
+    } else {
+        elemento("form-status").textContent = "";
+    }
+
+    productForm.hidden = false;
+    productForm.scrollIntoView({ behavior: "smooth", block: "start" });
+    elemento("product-name").focus();
+}
+
+function closeProductForm() {
+    productForm.hidden = true;
+    productForm.reset();
+    imageInput.required = false;
+    editingId = null;
+    clearPreview();
+    elemento("form-status").textContent = "";
+}
+
+loginForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const submitButton = loginForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    elemento("login-status").textContent = "Verificando acceso...";
+
+    try {
+        await request("/api/admin/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                email: elemento("admin-email").value,
+                password: elemento("admin-password").value
+            })
+        });
+        elemento("admin-password").value = "";
+        await showDashboard();
+    } catch (error) {
+        elemento("login-status").textContent = error.message;
+    } finally {
+        submitButton.disabled = false;
+    }
+});
+
+elemento("btn-logout").addEventListener("click", async () => {
+    try {
+        await request("/api/admin/logout", { method: "POST" });
+        if (ordersRefreshTimer) clearInterval(ordersRefreshTimer);
+        ordersRefreshTimer = null;
+        closeProductForm();
+        loginForm.reset();
+        showLogin("Sesión cerrada.");
+    } catch (error) {
+        elemento("products-status").textContent = error.message;
+    }
+});
+
+elemento("payment-accounts-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    setPaymentAccountControlsDisabled(true);
+    elemento("payment-accounts-status").textContent = "Guardando cuentas...";
+    try {
+        const savedAccounts = await request("/api/admin/payment-accounts", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                nequi: elemento("account-nequi").value.trim(),
+                daviplata: elemento("account-daviplata").value.trim(),
+                breb: elemento("account-breb").value.trim(),
+                nequiNombre: elemento("account-nequi-name").value.trim(),
+                daviplataNombre: elemento("account-daviplata-name").value.trim(),
+                brebNombre: elemento("account-breb-name").value.trim(),
+                metodosAdicionales: getAdditionalPaymentMethods()
+            })
+        });
+        renderAdditionalPaymentMethods(Array.isArray(savedAccounts.metodosAdicionales) ? savedAccounts.metodosAdicionales : []);
+        elemento("payment-accounts-status").textContent = "Cuentas guardadas correctamente.";
+    } catch (error) {
+        elemento("payment-accounts-status").textContent = error.message;
+    } finally {
+        setPaymentAccountControlsDisabled(false);
+    }
+});
+
+elemento("whatsapp-settings-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    setWhatsAppControlsDisabled(true);
+    elemento("whatsapp-status").textContent = "Guardando número...";
+    try {
+        const saved = await request("/api/admin/whatsapp", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ whatsapp: elemento("whatsapp-number").value.trim() })
+        });
+        elemento("whatsapp-number").value = saved.whatsapp;
+        elemento("whatsapp-status").textContent = "Número de WhatsApp guardado correctamente.";
+    } catch (error) {
+        elemento("whatsapp-status").textContent = error.message;
+    } finally {
+        setWhatsAppControlsDisabled(false);
+    }
+});
+
+elemento("email-settings-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    setEmailSettingsControlsDisabled(true);
+    elemento("email-settings-status").textContent = "Guardando configuración de Gmail...";
+    try {
+        const saved = await request("/api/admin/email-settings", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                email: elemento("smtp-email").value.trim(),
+                appPassword: elemento("smtp-app-password").value
+            })
+        });
+        elemento("smtp-email").value = saved.email;
+        elemento("smtp-app-password").value = "";
+        elemento("smtp-app-password").required = false;
+        elemento("email-test-recipient").disabled = false;
+        elemento("btn-test-email").disabled = false;
+        elemento("email-settings-status").textContent = "Gmail quedó configurado. Puedes enviar un correo de prueba.";
+    } catch (error) {
+        elemento("email-settings-status").textContent = error.message;
+    } finally {
+        setEmailSettingsControlsDisabled(false);
+    }
+});
+
+elemento("email-test-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    setEmailTestControlsDisabled(true);
+    elemento("email-test-status").textContent = "Enviando correo de prueba...";
+    try {
+        await request("/api/admin/email-settings/test", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ recipient: elemento("email-test-recipient").value.trim() })
+        });
+        elemento("email-test-status").textContent = "Correo de prueba enviado correctamente.";
+    } catch (error) {
+        elemento("email-test-status").textContent = error.message;
+    } finally {
+        setEmailTestControlsDisabled(false);
+    }
+});
+
+elemento("btn-add-payment-method").addEventListener("click", () => {
+    const methods = getAdditionalPaymentMethods();
+    if (methods.length >= maxAdditionalPaymentMethods) {
+        elemento("payment-accounts-status").textContent = "Puedes agregar hasta 10 bancos adicionales.";
+        return;
+    }
+
+    const group = createAdditionalPaymentMethod();
+    elemento("additional-payment-methods").append(group);
+    updatePaymentMethodControls();
+    elemento("payment-accounts-status").textContent = "";
+    group.querySelector("[data-method-name]").focus();
+});
+
+elemento("additional-payment-methods").addEventListener("input", event => {
+    if (event.target.matches("[data-method-name]")) updatePaymentMethodControls();
+});
+
+elemento("payment-method-to-delete").addEventListener("change", updatePaymentMethodControls);
+
+elemento("btn-delete-payment-method").addEventListener("click", async () => {
+    const selectedId = elemento("payment-method-to-delete").value;
+    if (!selectedId) return;
+    const button = elemento("btn-delete-payment-method");
+    const select = elemento("payment-method-to-delete");
+    button.disabled = true;
+    select.disabled = true;
+    elemento("payment-accounts-status").textContent = "Eliminando banco...";
+    try {
+        await request(`/api/admin/payment-accounts/${encodeURIComponent(selectedId)}`, { method: "DELETE" });
+        const fixedAccount = {
+            nequi: "account-nequi",
+            daviplata: "account-daviplata",
+            breb: "account-breb"
+        }[selectedId];
+        if (fixedAccount) {
+            elemento(fixedAccount).value = "";
+        } else {
+            const group = [...elemento("additional-payment-methods").children]
+                .find(method => method.dataset.methodId === selectedId);
+            group?.remove();
+        }
+        updatePaymentMethodControls();
+        elemento("payment-accounts-status").textContent = "Banco eliminado de las opciones de pago.";
+    } catch (error) {
+        elemento("payment-accounts-status").textContent = error.message;
+        updatePaymentMethodControls();
+    }
+});
+
+elemento("payment-accounts-form").addEventListener("input", event => {
+    if (event.target.matches("#account-nequi, #account-daviplata, #account-breb, #account-nequi-name, #account-daviplata-name, #account-breb-name")) {
+        updatePaymentMethodControls();
+    }
+});
+
+ordersList.addEventListener("click", event => {
+    const deleteButton = event.target.closest("button[data-order-delete]");
+    if (deleteButton) {
+        if (!window.confirm("¿Eliminar este pedido recibido y su comprobante?")) return;
+        deleteButton.disabled = true;
+        request(`/api/admin/orders/${encodeURIComponent(deleteButton.dataset.orderDelete)}`, { method: "DELETE" })
+            .then(async () => {
+                elemento("orders-status").textContent = "Pedido recibido eliminado.";
+                await loadOrders();
+            })
+            .catch(error => {
+                elemento("orders-status").textContent = error.message;
+                deleteButton.disabled = false;
+            });
+        return;
+    }
+
+    const viewLink = event.target.closest("a[data-order-view]");
+    if (!viewLink) return;
+    event.preventDefault();
+    const order = cachedOrders.find(item => String(item.id) === viewLink.dataset.orderView);
+    if (order) renderOrderDetails(order);
+});
+
+elemento("orders-view-toggle").addEventListener("click", () => {
+    ordersView = ordersView === "pending" ? "archived" : "pending";
+    elemento("orders-view-toggle").textContent = ordersView === "archived" ? "Ver pendientes" : "Ver archivados";
+    elemento("orders-description").textContent = ordersView === "archived"
+        ? "Pedidos entregados archivados."
+        : "Los pedidos pendientes aparecen aquí automáticamente.";
+    const visibleCount = cachedOrders.filter(order => ordersView === "archived"
+        ? order.status === "delivered"
+        : order.status !== "delivered").length;
+    elemento("orders-count").textContent = `${visibleCount} ${ordersView === "archived" ? "archivados" : "pendientes"}`;
+    renderOrders(cachedOrders);
+});
+
+elemento("order-details-close").addEventListener("click", () => orderDetailsDialog.close());
+
+orderDetailsDialog.addEventListener("click", async event => {
+    const retryButton = event.target.closest("button[data-order-email]");
+    if (retryButton) {
+        retryButton.disabled = true;
+        try {
+            await request(`/api/admin/orders/${encodeURIComponent(retryButton.dataset.orderEmail)}/email`, { method: "POST" });
+            await loadOrders();
+            const refreshedOrder = cachedOrders.find(item => String(item.id) === retryButton.dataset.orderEmail);
+            if (refreshedOrder) renderOrderDetails(refreshedOrder, false);
+            elemento("order-details-status").textContent = "Correo enviado al cliente.";
+        } catch (error) {
+            elemento("order-details-status").textContent = error.message;
+            retryButton.disabled = false;
+        }
+        return;
+    }
+
+    const button = event.target.closest("button[data-order-deliver]");
+    if (!button) return;
+    const deliveryText = button.closest(".admin-order").querySelector(".admin-order-delivery-text").value.trim();
+    if (!deliveryText) {
+        elemento("order-details-status").textContent = "Escribe el texto del pedido antes de entregarlo.";
+        return;
+    }
+
+    button.disabled = true;
+    try {
+        const result = await request(`/api/admin/orders/${encodeURIComponent(button.dataset.orderDeliver)}/deliver`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ deliveryText })
+        });
+        orderDetailsDialog.close();
+        await loadOrders();
+        elemento("orders-status").textContent = result.emailStatus === "sent"
+            ? "Pedido entregado en la página y enviado por correo; quedó archivado."
+            : result.emailStatus === "failed"
+                ? "Pedido entregado en la página y archivado; falló el correo. Puedes reintentarlo en «Ver archivados»."
+                : "Pedido entregado en la página y archivado; configura SMTP para enviar el correo.";
+    } catch (error) {
+        elemento("order-details-status").textContent = error.message;
+        button.disabled = false;
+    }
+});
+
+elemento("btn-nuevo").addEventListener("click", () => openProductForm());
+elemento("btn-cancelar").addEventListener("click", closeProductForm);
+
+imageInput.addEventListener("change", () => {
+    const file = imageInput.files[0];
+    if (!file) return;
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    if (!allowedTypes.includes(file.type)) {
+        imageInput.value = "";
+        elemento("form-status").textContent = "Selecciona una imagen JPG, PNG o WebP.";
+        clearPreview();
+        return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+        imageInput.value = "";
+        elemento("form-status").textContent = "La imagen no puede superar 5 MB.";
+        clearPreview();
+        return;
+    }
+    clearPreview();
+    previewObjectUrl = URL.createObjectURL(file);
+    imagePreview.src = previewObjectUrl;
+    imagePreview.hidden = false;
+    elemento("form-status").textContent = `Imagen seleccionada: ${file.name}`;
+});
+
+productForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const submitButton = elemento("btn-guardar");
+    submitButton.disabled = true;
+    elemento("form-status").textContent = "Guardando producto...";
+
+    const formData = new FormData();
+    formData.append("nombre", elemento("product-name").value.trim());
+    formData.append("descripcion", elemento("product-description").value.trim());
+    formData.append("precio", elemento("product-price").value);
+    if (imageInput.files[0]) formData.append("image", imageInput.files[0]);
+
+    const url = editingId
+        ? `/api/admin/products/${encodeURIComponent(editingId)}`
+        : "/api/admin/products";
+
+    try {
+        await request(url, { method: editingId ? "PUT" : "POST", body: formData });
+        closeProductForm();
+        await loadProducts();
+        elemento("products-status").textContent = "Producto guardado correctamente.";
+    } catch (error) {
+        elemento("form-status").textContent = error.message;
+    } finally {
+        submitButton.disabled = false;
+    }
+});
+
+productList.addEventListener("click", async event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+
+    if (button.dataset.editar) {
+        try {
+            const products = await request("/api/products");
+            const product = products.find(item => item.id === Number(button.dataset.editar));
+            if (product) openProductForm(product);
+        } catch (error) {
+            elemento("products-status").textContent = error.message;
+        }
+        return;
+    }
+
+    if (button.dataset.eliminar && window.confirm("¿Eliminar este producto de la tienda?")) {
+        button.disabled = true;
+        try {
+            await request(`/api/admin/products/${encodeURIComponent(button.dataset.eliminar)}`, { method: "DELETE" });
+            await loadProducts();
+            elemento("products-status").textContent = "Producto eliminado.";
+        } catch (error) {
+            elemento("products-status").textContent = error.message;
+            button.disabled = false;
+        }
+    }
+});
+
+async function initializeAdmin() {
+    try {
+        const session = await request("/api/admin/session");
+        if (!session.authenticated) {
+            showLogin();
+            return;
+        }
+        await showDashboard();
+    } catch (error) {
+        showLogin(error.message);
+    }
+}
+
+initializeAdmin();

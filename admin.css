@@ -1,0 +1,792 @@
+[hidden] {
+    display: none !important;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    padding: 20px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 30px;
+    padding: 20px;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+header h1 {
+    color: #333;
+}
+
+.admin-main {
+    width: min(1050px, 100%);
+    margin: 0 auto;
+    padding-bottom: 50px;
+}
+
+.admin-main.admin-products-main {
+    width: min(1800px, 100%);
+}
+
+.admin-nav {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.admin-nav a {
+    color: #667eea;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.admin-nav a:hover {
+    text-decoration: underline;
+}
+
+.btn-logout,
+.admin-primary,
+.admin-secondary {
+    padding: 10px 15px;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.btn-logout,
+.admin-secondary {
+    background: #666;
+    color: white;
+}
+
+.admin-panel {
+    padding: 25px;
+    border-radius: 15px;
+    background: white;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+
+.login-panel {
+    width: min(430px, 100%);
+    margin: 25px auto;
+}
+
+.login-panel h1,
+.dashboard-heading h1 {
+    margin: 7px 0 10px;
+    color: #333;
+}
+
+.sobrelinea {
+    color: #667eea;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+.panel-intro {
+    margin-bottom: 18px;
+    color: #666;
+    line-height: 1.5;
+}
+
+.login-store-link {
+    display: inline-block;
+    margin-bottom: 12px;
+    color: #667eea;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.login-store-link:hover {
+    text-decoration: underline;
+}
+
+#login-form {
+    display: grid;
+    gap: 9px;
+}
+
+#login-form label,
+.form-field label {
+    color: #333;
+    font-weight: bold;
+}
+
+#login-form input,
+.form-field input:not([type="file"]),
+.form-field textarea {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 15px;
+}
+
+.admin-primary {
+    background: #667eea;
+    color: white;
+}
+
+.admin-primary:hover:not(:disabled) {
+    background: #5568d3;
+}
+
+.admin-primary:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+#login-form .admin-primary {
+    margin-top: 8px;
+}
+
+.admin-status {
+    min-height: 18px;
+    margin: 10px 0;
+    color: #555;
+    font-size: 13px;
+}
+
+.dashboard-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.dashboard-heading .panel-intro {
+    margin-bottom: 0;
+}
+
+.payment-settings,
+.whatsapp-settings,
+.email-settings,
+.admin-orders {
+    margin-bottom: 22px;
+}
+
+.payment-settings h2,
+.email-settings h2,
+.orders-heading h2 {
+    margin: 0 0 7px;
+    color: #333;
+}
+
+.payment-settings .panel-intro,
+.email-settings .panel-intro,
+.orders-heading .panel-intro {
+    margin-bottom: 16px;
+}
+
+#email-settings-form,
+.email-test-form {
+    display: grid;
+    gap: 12px;
+}
+
+.email-test-form {
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.email-config-field {
+    max-width: 520px;
+    gap: 7px;
+}
+
+.email-config-field small {
+    color: #666;
+    line-height: 1.45;
+}
+
+#payment-accounts-form {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+}
+
+.payment-account-fields,
+.additional-payment-methods {
+    display: contents;
+}
+
+#payment-accounts-form > #payment-accounts-status,
+#payment-accounts-form > .payment-account-actions,
+#payment-accounts-form > .payment-delete-actions {
+    flex: 0 0 100%;
+}
+
+.payment-whatsapp-field {
+    max-width: 420px;
+    margin-top: 15px;
+}
+
+.payment-account-group {
+    display: grid;
+    flex: 1 1 270px;
+    min-width: 0;
+    max-width: calc((100% - 30px) / 3);
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid #e3e5ee;
+    border-radius: 10px;
+}
+
+.payment-account-group[hidden] {
+    display: none;
+}
+
+.payment-account-extra {
+    align-content: start;
+}
+
+.payment-method-remove {
+    justify-self: start;
+    background: #ff6b6b;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.payment-method-remove:hover:not(:disabled) {
+    background: #e65353;
+}
+
+.payment-account-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.payment-account-actions > button {
+    flex: 1;
+}
+
+.payment-delete-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.payment-delete-actions select {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    background: white;
+    font: inherit;
+}
+
+.payment-delete-actions .payment-method-remove {
+    min-width: 170px;
+}
+
+.payment-method-remove:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.payment-account-fields input {
+    min-width: 0;
+}
+
+.orders-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.orders-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.orders-count {
+    flex: 0 0 auto;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: #fff0f0;
+    color: #b4232d;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.admin-orders-list {
+    display: grid;
+    gap: 8px;
+}
+
+.admin-order-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 14px;
+    border: 1px solid #e3e5ee;
+    border-radius: 10px;
+    background: #fafaff;
+}
+
+.admin-order-summary h3 {
+    margin-bottom: 4px;
+    color: #333;
+    font-size: 15px;
+}
+
+.admin-order-summary p {
+    color: #666;
+    font-size: 13px;
+}
+
+.admin-order-summary-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 12px;
+}
+
+.admin-order-view {
+    color: #596bd0;
+    font-weight: bold;
+    text-decoration: underline;
+}
+
+.admin-order-view:hover {
+    color: #384ba8;
+}
+
+.admin-order-delete {
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 7px;
+    background: #c62828;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.admin-order-delete:hover:not(:disabled) {
+    background: #a61f1f;
+}
+
+.admin-order-delete:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.admin-order {
+    padding: 16px;
+    border: 1px solid #e3e5ee;
+    border-radius: 10px;
+    background: #fafaff;
+}
+
+.order-dialog {
+    width: min(760px, calc(100% - 24px));
+    max-height: 90vh;
+    margin: auto;
+    padding: 24px;
+    overflow-y: auto;
+    border: 0;
+    border-radius: 14px;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.3);
+}
+
+.order-dialog::backdrop {
+    background: rgba(18, 22, 38, 0.58);
+}
+
+.order-dialog-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 8px;
+}
+
+.order-dialog-heading h2 {
+    color: #333;
+}
+
+.admin-order-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+    color: #333;
+}
+
+.admin-order p {
+    margin: 5px 0;
+    color: #555;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.admin-order ul {
+    margin: 8px 0 8px 20px;
+    color: #555;
+}
+
+.admin-order-total {
+    color: #333 !important;
+    font-size: 17px;
+    font-weight: bold;
+}
+
+.admin-order-receipt-link {
+    display: inline-block;
+    margin: 4px 0 8px;
+}
+
+.admin-order-receipt {
+    display: block;
+    width: min(320px, 100%);
+    max-height: 320px;
+    border: 1px solid #dfe1e8;
+    border-radius: 8px;
+    background: white;
+    object-fit: contain;
+}
+
+.admin-order-delivery-text {
+    display: block;
+    width: 100%;
+    min-height: 80px;
+    margin: 10px 0 4px;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font: inherit;
+    resize: vertical;
+}
+
+.admin-order-delivery-text:focus {
+    outline: 2px solid #667eea;
+    outline-offset: 1px;
+}
+
+.admin-order-delivered-text {
+    padding: 12px;
+    border-radius: 8px;
+    background: #f0f4ff;
+    color: #333 !important;
+    white-space: pre-wrap;
+}
+
+.admin-order-legacy-notice {
+    padding: 10px;
+    border-radius: 8px;
+    background: #fff7e6;
+    color: #805500 !important;
+}
+
+.admin-order-email-sent {
+    color: #18794e !important;
+}
+
+.admin-order-email-warning {
+    color: #a15c00 !important;
+}
+
+.admin-order-deliver {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 8px 11px;
+    border: 0;
+    border-radius: 7px;
+    background: #667eea;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.admin-order-deliver:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.admin-order-empty {
+    color: #666;
+}
+
+.product-form {
+    width: min(900px, 100%);
+    margin: 0 auto 22px;
+}
+
+.admin-products {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: clamp(10px, 1vw, 18px);
+}
+
+.admin-catalog {
+    margin-bottom: 22px;
+}
+
+.admin-catalog .catalog-heading {
+    margin: 0;
+}
+
+.catalog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.admin-product {
+    display: flex;
+    flex: 1 1 clamp(130px, 18vw, 220px);
+    min-width: 0;
+    max-width: 220px;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 10px;
+    background: white;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.16);
+}
+
+.admin-product > img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+}
+
+.admin-product-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: clamp(8px, 1vw, 16px);
+}
+
+.admin-product-info h2 {
+    min-height: 2.4em;
+    margin: 0 0 clamp(5px, 0.6vw, 10px);
+    color: #333;
+    font-size: clamp(12px, 1vw, 16px);
+}
+
+.admin-product-info p {
+    display: -webkit-box;
+    flex: 1;
+    min-height: 18px;
+    margin: 0 0 clamp(7px, 0.8vw, 12px);
+    overflow: hidden;
+    color: #666;
+    font-size: clamp(11px, 0.85vw, 14px);
+    line-height: 1.35;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+.admin-product-info strong {
+    margin-bottom: clamp(7px, 0.8vw, 12px);
+    color: #ff6b6b;
+    font-size: clamp(15px, 1.2vw, 20px);
+}
+
+.admin-product-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: auto;
+}
+
+.admin-product-actions button {
+    min-width: 0;
+    padding: clamp(7px, 0.8vw, 12px) 6px;
+    border: 0;
+    border-radius: 7px;
+    background: #667eea;
+    color: white;
+    cursor: pointer;
+    font-size: clamp(11px, 0.9vw, 14px);
+    font-weight: bold;
+}
+
+.admin-product-actions button:hover:not(:disabled) {
+    background: #5568d3;
+}
+
+.admin-product-actions .btn-delete {
+    background: #ff6b6b;
+}
+
+.admin-product-actions .btn-delete:hover:not(:disabled) {
+    background: #e65353;
+}
+
+.admin-empty {
+    grid-column: 1 / -1;
+    padding: 20px;
+    border-radius: 10px;
+    background: white;
+    color: #666;
+}
+
+.catalog-heading {
+    margin: 22px 0 8px;
+    color: #333;
+}
+
+.form-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 18px;
+}
+
+.form-heading h2 {
+    margin: 0;
+    color: #333;
+}
+
+.form-fields {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 15px;
+}
+
+.form-field {
+    display: grid;
+    align-content: start;
+    gap: 7px;
+}
+
+.form-field-wide {
+    grid-column: 1 / -1;
+}
+
+.form-field textarea {
+    resize: vertical;
+}
+
+.form-field input[type="file"] {
+    width: 100%;
+    padding: 9px;
+    border: 1px dashed #aaa;
+    border-radius: 8px;
+    background: #fafafa;
+    font-size: 13px;
+}
+
+.field-help {
+    color: #666;
+    font-size: 12px;
+}
+
+.image-preview {
+    width: min(230px, 100%);
+    max-height: 150px;
+    border-radius: 8px;
+    object-fit: contain;
+}
+
+@media (max-width: 600px) {
+    body {
+        padding: 12px;
+    }
+
+    header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .admin-nav {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .dashboard-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .form-fields {
+        grid-template-columns: 1fr;
+    }
+
+    #payment-accounts-form .payment-account-group {
+        flex-basis: 100%;
+        max-width: 100%;
+    }
+
+    .payment-account-actions {
+        flex-direction: column;
+    }
+
+    .payment-delete-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .payment-delete-actions .payment-method-remove {
+        min-width: 0;
+    }
+
+    .orders-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .orders-controls {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .admin-order-summary {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .order-dialog {
+        padding: 16px;
+    }
+
+    .form-field-wide {
+        grid-column: auto;
+    }
+
+    .admin-product {
+        min-width: 0;
+    }
+
+    header h1 {
+        font-size: 21px;
+    }
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+    #payment-accounts-form .payment-account-group {
+        max-width: calc((100% - 15px) / 2);
+    }
+}
