@@ -11,6 +11,8 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
+      - key: PAYMENT_NEQUI
+        sync: false
       - key: SMTP_HOST
         value: smtp.gmail.com
       - key: SMTP_PORT

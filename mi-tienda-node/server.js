@@ -41,7 +41,7 @@ fs.mkdirSync(receiptsDir, { recursive: true });
 if (!fs.existsSync(paymentAccountsFile)) {
     fs.writeFileSync(paymentAccountsFile, JSON.stringify({
         nequiNombre: "Nequi",
-        nequi: "",
+        nequi: process.env.PAYMENT_NEQUI || "",
         daviplataNombre: "Daviplata",
         daviplata: "",
         brebNombre: "Bre-B",
@@ -49,6 +49,11 @@ if (!fs.existsSync(paymentAccountsFile)) {
         whatsapp: "573134875438",
         metodosAdicionales: []
     }, null, 2));
+}
+if (process.env.PAYMENT_NEQUI !== undefined) {
+    const paymentAccounts = JSON.parse(fs.readFileSync(paymentAccountsFile, "utf8"));
+    paymentAccounts.nequi = process.env.PAYMENT_NEQUI.trim();
+    writePaymentAccounts(paymentAccounts);
 }
 if (!fs.existsSync(ordersFile)) fs.writeFileSync(ordersFile, "[]");
 if (!fs.existsSync(distributorsFile)) fs.writeFileSync(distributorsFile, "[]");
