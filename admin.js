@@ -440,6 +440,7 @@ async function loadOrders() {
 function renderDistributors(distributors) {
     const list = elemento("admin-distributors-list");
     list.replaceChildren();
+    elemento("distributor-count").textContent = `${distributors.length} ${distributors.length === 1 ? "distribuidor" : "distribuidores"}`;
     if (distributors.length === 0) {
         list.append(crearElemento("p", "admin-empty", "Todavía no hay distribuidores."));
         return;

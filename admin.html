@@ -74,30 +74,49 @@
             </section>
 
             <section class="admin-panel distributor-settings" aria-labelledby="distributors-title">
-                <h2 id="distributors-title">Distribuidores</h2>
-                <p class="panel-intro">Crea accesos para que distribuidores entren al catálogo y envíen pedidos con su cuenta. Usa los precios actuales de la tienda.</p>
-                <form id="distributor-form" class="distributor-form">
-                    <div class="form-field distributor-field">
-                        <label for="distributor-name">Nombre o empresa</label>
-                        <input id="distributor-name" name="name" maxlength="100" required>
+                <div class="distributor-section-heading">
+                    <div>
+                        <h2 id="distributors-title">Distribuidores</h2>
+                        <p class="panel-intro">Gestiona quién puede acceder al catálogo y enviar pedidos con los precios actuales.</p>
                     </div>
-                    <div class="form-field distributor-field">
-                        <label for="distributor-email">Correo de acceso</label>
-                        <input id="distributor-email" name="email" type="email" maxlength="254" autocomplete="email" required>
+                    <span id="distributor-count" class="distributor-count" aria-live="polite">0 distribuidores</span>
+                </div>
+                <div class="distributor-layout">
+                    <div class="distributor-card distributor-create-panel">
+                        <h3>Crear acceso</h3>
+                        <p class="distributor-card-intro">Completa los datos y comparte la contraseña inicial de forma privada.</p>
+                        <form id="distributor-form" class="distributor-form">
+                            <div class="form-field distributor-field">
+                                <label for="distributor-name">Nombre o empresa</label>
+                                <input id="distributor-name" name="name" maxlength="100" required>
+                            </div>
+                            <div class="form-field distributor-field">
+                                <label for="distributor-email">Correo de acceso</label>
+                                <input id="distributor-email" name="email" type="email" maxlength="254" autocomplete="email" required>
+                            </div>
+                            <div class="form-field distributor-field">
+                                <label for="distributor-phone">Teléfono o WhatsApp (opcional)</label>
+                                <input id="distributor-phone" name="phone" type="tel" maxlength="30">
+                            </div>
+                            <div class="form-field distributor-field">
+                                <label for="distributor-password">Contraseña inicial</label>
+                                <input id="distributor-password" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+                                <small>La contraseña no se podrá consultar después de guardar.</small>
+                            </div>
+                            <p id="distributor-status" class="admin-status" aria-live="polite"></p>
+                            <button id="btn-create-distributor" class="admin-primary" type="submit">Crear distribuidor</button>
+                        </form>
                     </div>
-                    <div class="form-field distributor-field">
-                        <label for="distributor-phone">Teléfono o WhatsApp (opcional)</label>
-                        <input id="distributor-phone" name="phone" type="tel" maxlength="30">
+                    <div class="distributor-card distributor-list-panel">
+                        <div class="distributor-list-heading">
+                            <div>
+                                <h3>Accesos registrados</h3>
+                                <p class="distributor-card-intro">Consulta los datos o elimina accesos que ya no necesites.</p>
+                            </div>
+                        </div>
+                        <div id="admin-distributors-list" class="admin-distributors-list"></div>
                     </div>
-                    <div class="form-field distributor-field">
-                        <label for="distributor-password">Contraseña inicial</label>
-                        <input id="distributor-password" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
-                        <small>Comparte la contraseña de forma privada. No se podrá consultar después de guardar.</small>
-                    </div>
-                    <p id="distributor-status" class="admin-status" aria-live="polite"></p>
-                    <button id="btn-create-distributor" class="admin-primary" type="submit">Crear distribuidor</button>
-                </form>
-                <div id="admin-distributors-list" class="admin-distributors-list"></div>
+                </div>
             </section>
 
             <section id="catalogo-productos" class="admin-panel admin-catalog" aria-labelledby="catalogo-productos-title">
