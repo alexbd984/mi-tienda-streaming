@@ -275,7 +275,7 @@ async function cargarCuentasPago() {
         }
         contenedor.replaceChildren();
 
-        const metodosConfigurados = [
+        const metodosPagoDisponibles = [
             ...metodosPago.map(metodo => ({
                 ...metodo,
                 nombre: String(cuentasPago[`${metodo.id}Nombre`] || metodo.nombre).trim() || metodo.nombre,
@@ -287,20 +287,22 @@ async function cargarCuentasPago() {
                 cuenta: metodo.cuenta,
                 logoClass: "payment-logo-extra"
             })) : [])
-        ].filter(metodo => String(metodo.cuenta || "").trim());
+        ];
 
-        metodosConfigurados.forEach((metodo, index) => {
+        metodosPagoDisponibles.forEach(metodo => {
             const cuenta = String(metodo.cuenta || "").trim();
+            const tieneCuenta = Boolean(cuenta);
             const nombreMetodo = metodo.nombre;
             const label = document.createElement("label");
-            label.className = `metodo-pago${cuenta ? "" : " metodo-pago-inactivo"}`;
+            label.className = `metodo-pago${tieneCuenta ? "" : " metodo-pago-inactivo"}`;
 
             const radio = document.createElement("input");
             radio.type = "radio";
             radio.name = "metodo-pago";
             radio.value = metodo.id;
             radio.required = true;
-            if (!contenedor.querySelector('input[name="metodo-pago"]:checked')) radio.checked = true;
+            radio.disabled = !tieneCuenta;
+            if (tieneCuenta && !contenedor.querySelector('input[name="metodo-pago"]:checked')) radio.checked = true;
 
             const logo = document.createElement("span");
             logo.className = `payment-logo ${metodo.logoClass}`;
@@ -318,7 +320,7 @@ async function cargarCuentasPago() {
             contenedor.append(label);
         });
 
-        if (!metodosConfigurados.some(metodo => String(metodo.cuenta || "").trim())) {
+        if (!metodosPagoDisponibles.some(metodo => String(metodo.cuenta || "").trim())) {
             const aviso = document.createElement("p");
             aviso.className = "payment-setup-notice";
             aviso.textContent = "El administrador aún no ha configurado las cuentas de pago.";
