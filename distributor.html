@@ -7,17 +7,20 @@
     <link rel="stylesheet" href="/admin.css">
     <script src="/distributor.js" defer></script>
 </head>
-<body>
-    <header>
-        <h1>Panel de distribuidores</h1>
+<body class="distributor-page">
+    <header class="distributor-header">
+        <div class="distributor-brand">
+            <span class="distributor-brand-mark" aria-hidden="true">M</span>
+            <h1>Panel de distribuidores</h1>
+        </div>
         <div id="distributor-nav" class="admin-nav" hidden>
             <a href="/" target="_blank" rel="noopener">Abrir tienda</a>
             <button id="distributor-logout" class="btn-logout" type="button">Cerrar sesión</button>
         </div>
     </header>
 
-    <main class="admin-main">
-        <section id="distributor-login-panel" class="admin-panel login-panel">
+    <main class="admin-main distributor-main">
+        <section id="distributor-login-panel" class="admin-panel login-panel distributor-login-card">
             <span class="sobrelinea">CUENTA DE DISTRIBUIDOR</span>
             <h1>Iniciar sesión</h1>
             <p class="panel-intro">Ingresa para gestionar el catálogo, los pedidos y la información de la tienda.</p>
@@ -33,12 +36,13 @@
         </section>
 
         <section id="distributor-dashboard" hidden>
-            <div class="dashboard-heading">
+            <div class="dashboard-heading distributor-hero">
                 <div>
-                    <span class="sobrelinea">CUENTA DE DISTRIBUIDOR</span>
+                    <span class="sobrelinea">ESPACIO DE TRABAJO</span>
                     <h1>Hola, <span id="distributor-display-name"></span></h1>
-                    <p class="panel-intro">Administra el catálogo, los pedidos recibidos y los datos de contacto y pago.</p>
+                    <p class="panel-intro">Gestiona el catálogo, los pedidos y la información de tu tienda desde un solo lugar.</p>
                 </div>
+                <span class="distributor-account-status"><span aria-hidden="true"></span> Cuenta activa</span>
             </div>
 
             <nav class="distributor-dashboard-nav" aria-label="Secciones del panel">
@@ -48,13 +52,13 @@
                 <button class="admin-secondary" type="button" data-distributor-view="payments" aria-controls="distributor-payments-panel" aria-pressed="false">Cuentas para pagos</button>
             </nav>
 
-            <section id="distributor-catalog-panel" class="admin-panel admin-catalog" data-distributor-panel="catalog">
+            <section id="distributor-catalog-panel" class="admin-panel admin-catalog distributor-content-panel" data-distributor-panel="catalog">
                 <div class="catalog-header">
                     <h2 class="catalog-heading">Catálogo de productos</h2>
                     <button id="product-form-toggle" class="admin-primary" type="button">Agregar producto</button>
                 </div>
                 <p id="products-status" class="admin-status" aria-live="polite"></p>
-                <div id="distributor-products" class="admin-products"></div>
+                <div id="distributor-products" class="admin-products distributor-products"></div>
                 <form id="distributor-product-form" class="product-form distributor-product-form" hidden>
                     <div class="form-heading">
                         <h2>Agregar producto</h2>
@@ -85,7 +89,7 @@
                 </form>
             </section>
 
-            <section id="distributor-orders-panel" class="admin-panel admin-orders" data-distributor-panel="orders" hidden aria-labelledby="distributor-orders-title">
+            <section id="distributor-orders-panel" class="admin-panel admin-orders distributor-content-panel" data-distributor-panel="orders" hidden aria-labelledby="distributor-orders-title">
                 <div class="orders-heading">
                     <div>
                         <h2 id="distributor-orders-title">Pedidos recibidos</h2>
@@ -100,7 +104,7 @@
                 <div id="distributor-orders-list" class="admin-orders-list"></div>
             </section>
 
-            <section id="distributor-whatsapp-panel" class="admin-panel whatsapp-settings" data-distributor-panel="whatsapp" hidden>
+            <section id="distributor-whatsapp-panel" class="admin-panel whatsapp-settings distributor-content-panel" data-distributor-panel="whatsapp" hidden>
                 <h2>Contacto por WhatsApp</h2>
                 <p class="panel-intro">Este número se usará en el botón de WhatsApp de la tienda.</p>
                 <form id="whatsapp-settings-form">
@@ -114,7 +118,7 @@
                 </form>
             </section>
 
-            <section id="distributor-payments-panel" class="admin-panel payment-settings" data-distributor-panel="payments" hidden>
+            <section id="distributor-payments-panel" class="admin-panel payment-settings distributor-content-panel" data-distributor-panel="payments" hidden>
                 <h2>Cuentas para recibir pagos</h2>
                 <p class="panel-intro">Estas cuentas se mostrarán a los clientes en el carrito.</p>
                 <form id="payment-accounts-form">

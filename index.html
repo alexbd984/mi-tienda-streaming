@@ -6,21 +6,31 @@
     <title>Tienda de Streaming</title>
     <link rel="stylesheet" href="style.css">
 </head>
-<body>
-    <header>
-        <h1>🎬 Mi Tienda de Streaming</h1>
+<body class="store-page">
+    <header class="store-header">
+        <div class="store-brand">
+            <span class="store-brand-mark" aria-hidden="true">M</span>
+            <h1>Mi Tienda de Streaming</h1>
+        </div>
         <nav class="header-actions" aria-label="Navegación principal">
             <button id="btn-carrito" class="btn-carrito" type="button">
                 🛒 Carrito (<span id="contador-carrito">0</span>)
             </button>
             <a id="distributor-login-link" class="btn-distribuidor" href="/distributor">Distribuidores</a>
             <span id="distributor-welcome" class="distributor-welcome" hidden></span>
-            <button id="btn-distributor-logout" class="btn-carrito distributor-logout" type="button" hidden>Cerrar sesión</button>
             <a class="btn-admin" href="/admin.html">Administración</a>
         </nav>
     </header>
 
-    <main>
+    <main class="store-main">
+        <section class="store-hero" aria-labelledby="store-hero-title">
+            <div>
+                <span class="store-eyebrow">CATÁLOGO DISPONIBLE</span>
+                <h2 id="store-hero-title">Encuentra tu próximo plan</h2>
+                <p>Elige un servicio, agrégalo al carrito y completa tu pedido.</p>
+            </div>
+            <a class="store-hero-link" href="#productos">Ver catálogo <span aria-hidden="true">↓</span></a>
+        </section>
         <p id="products-status" class="products-status" aria-live="polite"></p>
         <section id="productos" class="productos-grid">
             <!-- Los productos se cargan dinámicamente -->

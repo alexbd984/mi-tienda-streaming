@@ -76,7 +76,6 @@ function guardarCarrito() {
 async function initializeDistributorAccess() {
     const loginLink = document.getElementById("distributor-login-link");
     const welcome = document.getElementById("distributor-welcome");
-    const logoutButton = document.getElementById("btn-distributor-logout");
     try {
         const response = await fetch("/api/distributor/session", { credentials: "same-origin" });
         if (!response.ok) throw new Error("No se pudo consultar la sesión de distribuidor.");
@@ -85,25 +84,9 @@ async function initializeDistributorAccess() {
         loginLink.hidden = true;
         welcome.textContent = `Distribuidor: ${session.name}`;
         welcome.hidden = false;
-        logoutButton.hidden = false;
     } catch (error) {
         console.error(error);
     }
-
-    logoutButton.addEventListener("click", async () => {
-        logoutButton.disabled = true;
-        try {
-            const response = await fetch("/api/distributor/logout", {
-                method: "POST",
-                credentials: "same-origin"
-            });
-            if (!response.ok) throw new Error("No se pudo cerrar la sesión de distribuidor.");
-            window.location.reload();
-        } catch (error) {
-            console.error(error);
-            logoutButton.disabled = false;
-        }
-    });
 }
 
 function mostrarSeguimientoPedido(pedido) {

@@ -5,29 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Administración de productos</title>
     <link rel="stylesheet" href="/admin.css">
-    <style>
-        .dashboard-heading > div {
-            flex: 1;
-            padding: 22px 24px;
-            border: 1px solid rgba(255, 255, 255, 0.75);
-            border-radius: 14px;
-            background: rgba(255, 255, 255, 0.95);
-            box-shadow: 0 8px 24px rgba(35, 42, 90, 0.16);
-        }
-
-        .dashboard-heading > div .sobrelinea {
-            color: #596bd0;
-        }
-
-        .dashboard-heading > div .panel-intro {
-            margin-bottom: 0;
-        }
-    </style>
     <script src="/admin.js" defer></script>
 </head>
-<body>
-    <header>
-        <h1>🎬 Administración de productos</h1>
+<body class="admin-page">
+    <header class="admin-header">
+        <div class="admin-brand">
+            <span class="admin-brand-mark" aria-hidden="true">M</span>
+            <h1>Administración de productos</h1>
+        </div>
         <div class="admin-nav">
             <button id="btn-logout" class="btn-logout" type="button" hidden>Cerrar sesión</button>
         </div>
@@ -50,9 +35,9 @@
         </section>
 
         <section id="dashboard" hidden>
-            <div class="dashboard-heading">
+            <div class="dashboard-heading admin-dashboard-hero">
                 <div>
-                    <span class="sobrelinea">PANEL DE ADMINISTRACIÓN</span>
+                    <span class="sobrelinea">GESTIÓN DE LA TIENDA</span>
                     <h1>Productos de la tienda</h1>
                     <p class="panel-intro">Modifica nombres, descripciones, precios e imágenes.</p>
                 </div>
