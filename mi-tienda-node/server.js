@@ -50,11 +50,6 @@ if (!fs.existsSync(paymentAccountsFile)) {
         metodosAdicionales: []
     }, null, 2));
 }
-if (process.env.PAYMENT_NEQUI !== undefined) {
-    const paymentAccounts = JSON.parse(fs.readFileSync(paymentAccountsFile, "utf8"));
-    paymentAccounts.nequi = process.env.PAYMENT_NEQUI.trim();
-    writePaymentAccounts(paymentAccounts);
-}
 if (!fs.existsSync(ordersFile)) fs.writeFileSync(ordersFile, "[]");
 if (!fs.existsSync(distributorsFile)) fs.writeFileSync(distributorsFile, "[]");
 
@@ -504,6 +499,22 @@ function requireAdmin(req, res) {
     return true;
 }
 
+function requireDistributor(req, res) {
+    const sessionId = parseCookies(req.headers.cookie).distributor_session;
+    const session = sessionId ? sessions.get(sessionId) : null;
+    const isActive = session?.role === "distributor" &&
+        readDistributors().some(item => item.id === session.distributorId && item.active);
+    if (!isActive) {
+        sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
+        return false;
+    }
+    return true;
+}
+
+function requireRouteRole(role, req, res) {
+    return role === "distributor" ? requireDistributor(req, res) : requireAdmin(req, res);
+}
+
 function setSessionCookie(req, res, name, value, maxAge) {
     const secure = req.headers["x-forwarded-proto"] === "https" ? "; Secure" : "";
     res.setHeader("Set-Cookie", `${name}=${value}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}${secure}`);
@@ -550,15 +561,17 @@ async function handleRequest(req, res) {
         return;
     }
 
-    if (pathname === "/api/admin/payment-accounts" && req.method === "GET") {
-        if (!requireAdmin(req, res)) return;
+    const paymentAccountsRole = pathname.match(/^\/api\/(admin|distributor)\/payment-accounts$/)?.[1];
+    if (paymentAccountsRole && req.method === "GET") {
+        if (!requireRouteRole(paymentAccountsRole, req, res)) return;
         try { sendJson(res, 200, readPaymentAccounts()); }
         catch { sendJson(res, 500, { error: "No se pudieron leer las cuentas de pago." }); }
         return;
     }
 
-    if (pathname === "/api/admin/whatsapp" && req.method === "PUT") {
-        if (!requireAdmin(req, res)) return;
+    const whatsappRole = pathname.match(/^\/api\/(admin|distributor)\/whatsapp$/)?.[1];
+    if (whatsappRole && req.method === "PUT") {
+        if (!requireRouteRole(whatsappRole, req, res)) return;
         try {
             const data = JSON.parse((await readBody(req)).toString("utf8"));
             const whatsapp = String(data.whatsapp || "").trim();
@@ -648,11 +661,11 @@ async function handleRequest(req, res) {
         return;
     }
 
-    const paymentAccountDeleteMatch = pathname.match(/^\/api\/admin\/payment-accounts\/([A-Za-z0-9_-]+)$/);
+    const paymentAccountDeleteMatch = pathname.match(/^\/api\/(admin|distributor)\/payment-accounts\/([A-Za-z0-9_-]+)$/);
     if (paymentAccountDeleteMatch && req.method === "DELETE") {
-        if (!requireAdmin(req, res)) return;
+        if (!requireRouteRole(paymentAccountDeleteMatch[1], req, res)) return;
         try {
-            const methodId = paymentAccountDeleteMatch[1];
+            const methodId = paymentAccountDeleteMatch[2];
             const accounts = readPaymentAccounts();
             if (["nequi", "daviplata", "breb"].includes(methodId)) {
                 if (!String(accounts[methodId] || "").trim()) {
@@ -677,8 +690,8 @@ async function handleRequest(req, res) {
         return;
     }
 
-    if (pathname === "/api/admin/payment-accounts" && req.method === "PUT") {
-        if (!requireAdmin(req, res)) return;
+    if (paymentAccountsRole && req.method === "PUT") {
+        if (!requireRouteRole(paymentAccountsRole, req, res)) return;
         try {
             const data = JSON.parse((await readBody(req)).toString("utf8"));
             const additionalMethods = data.metodosAdicionales === undefined ? [] : data.metodosAdicionales;
@@ -915,8 +928,9 @@ async function handleRequest(req, res) {
         return;
     }
 
-    if (pathname === "/api/admin/orders" && req.method === "GET") {
-        if (!requireAdmin(req, res)) return;
+    const orderListRole = pathname.match(/^\/api\/(admin|distributor)\/orders$/)?.[1];
+    if (orderListRole && req.method === "GET") {
+        if (!requireRouteRole(orderListRole, req, res)) return;
         try {
             const orders = readOrders()
                 .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
@@ -936,12 +950,12 @@ async function handleRequest(req, res) {
         return;
     }
 
-    const deleteOrderMatch = pathname.match(/^\/api\/admin\/orders\/([^/]+)$/);
+    const deleteOrderMatch = pathname.match(/^\/api\/(admin|distributor)\/orders\/([^/]+)$/);
     if (deleteOrderMatch && req.method === "DELETE") {
-        if (!requireAdmin(req, res)) return;
+        if (!requireRouteRole(deleteOrderMatch[1], req, res)) return;
         try {
             const orders = readOrders();
-            const orderIndex = orders.findIndex(item => item.id === deleteOrderMatch[1]);
+            const orderIndex = orders.findIndex(item => item.id === deleteOrderMatch[2]);
             if (orderIndex === -1) {
                 sendJson(res, 404, { error: "Pedido no encontrado." });
                 return;
@@ -980,11 +994,11 @@ async function handleRequest(req, res) {
         return;
     }
 
-    const receiptMatch = pathname.match(/^\/api\/admin\/orders\/([^/]+)\/receipt$/);
+    const receiptMatch = pathname.match(/^\/api\/(admin|distributor)\/orders\/([^/]+)\/receipt$/);
     if (receiptMatch && req.method === "GET") {
-        if (!requireAdmin(req, res)) return;
+        if (!requireRouteRole(receiptMatch[1], req, res)) return;
         try {
-            const order = readOrders().find(item => item.id === receiptMatch[1]);
+            const order = readOrders().find(item => item.id === receiptMatch[2]);
             if (!order || !order.comprobante) {
                 sendJson(res, 404, { error: "Comprobante no encontrado." });
                 return;
@@ -1013,9 +1027,9 @@ async function handleRequest(req, res) {
         return;
     }
 
-    const deliverOrderMatch = pathname.match(/^\/api\/admin\/orders\/([^/]+)\/deliver$/);
+    const deliverOrderMatch = pathname.match(/^\/api\/(admin|distributor)\/orders\/([^/]+)\/deliver$/);
     if (deliverOrderMatch && req.method === "POST") {
-        if (!requireAdmin(req, res)) return;
+        if (!requireRouteRole(deliverOrderMatch[1], req, res)) return;
         try {
             const payload = JSON.parse((await readBody(req, 64 * 1024)).toString("utf8"));
             const deliveryText = String(payload.deliveryText || "").trim();
@@ -1024,7 +1038,7 @@ async function handleRequest(req, res) {
                 return;
             }
             const orders = readOrders();
-            const order = orders.find(item => item.id === deliverOrderMatch[1]);
+            const order = orders.find(item => item.id === deliverOrderMatch[2]);
             if (!order) {
                 sendJson(res, 404, { error: "Pedido no encontrado." });
                 return;
@@ -1063,9 +1077,9 @@ async function handleRequest(req, res) {
         return;
     }
 
-    const retryEmailMatch = pathname.match(/^\/api\/admin\/orders\/([^/]+)\/email$/);
+    const retryEmailMatch = pathname.match(/^\/api\/(admin|distributor)\/orders\/([^/]+)\/email$/);
     if (retryEmailMatch && req.method === "POST") {
-        if (!requireAdmin(req, res)) return;
+        if (!requireRouteRole(retryEmailMatch[1], req, res)) return;
         const smtpConfig = getSmtpConfig();
         if (!smtpConfig) {
             sendJson(res, 503, { error: "Correo no configurado. Revisa SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS y SMTP_FROM." });
@@ -1073,7 +1087,7 @@ async function handleRequest(req, res) {
         }
         try {
             const orders = readOrders();
-            const order = orders.find(item => item.id === retryEmailMatch[1]);
+            const order = orders.find(item => item.id === retryEmailMatch[2]);
             if (!order || order.status !== "delivered" || !order.deliveryText) {
                 sendJson(res, 409, { error: "El pedido debe estar entregado antes de reenviar el correo." });
                 return;
@@ -1274,10 +1288,15 @@ async function handleRequest(req, res) {
         return;
     }
 
-    const productMatch = pathname.match(/^\/api\/admin\/products(?:\/([^/]+))?$/);
+    const productMatch = pathname.match(/^\/api\/(admin|distributor)\/products(?:\/([^/]+))?$/);
     if (productMatch && ["POST", "PUT", "DELETE"].includes(req.method)) {
-        if (!requireAdmin(req, res)) return;
-        const id = productMatch[1] ? Number(productMatch[1]) : null;
+        const role = productMatch[1];
+        if (!requireRouteRole(role, req, res)) return;
+        if (role === "distributor" && req.method === "PUT") {
+            sendJson(res, 403, { error: "Los distribuidores no pueden editar productos existentes." });
+            return;
+        }
+        const id = productMatch[2] ? Number(productMatch[2]) : null;
 
         if (req.method === "DELETE") {
             const products = readProducts();

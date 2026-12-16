@@ -3,19 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Acceso de distribuidores</title>
+    <title>Panel de distribuidores</title>
     <link rel="stylesheet" href="/admin.css">
     <script src="/distributor.js" defer></script>
 </head>
 <body>
     <header>
-        <h1>Acceso de distribuidores</h1>
+        <h1>Panel de distribuidores</h1>
+        <div id="distributor-nav" class="admin-nav" hidden>
+            <a href="/" target="_blank" rel="noopener">Abrir tienda</a>
+            <button id="distributor-logout" class="btn-logout" type="button">Cerrar sesión</button>
+        </div>
     </header>
+
     <main class="admin-main">
-        <section class="admin-panel login-panel">
+        <section id="distributor-login-panel" class="admin-panel login-panel">
             <span class="sobrelinea">CUENTA DE DISTRIBUIDOR</span>
             <h1>Iniciar sesión</h1>
-            <p class="panel-intro">Ingresa para consultar el catálogo y realizar pedidos con los precios actuales.</p>
+            <p class="panel-intro">Ingresa para gestionar el catálogo, los pedidos y la información de la tienda.</p>
             <a class="login-store-link" href="/">Volver a la tienda</a>
             <form id="login-form">
                 <label for="distributor-email">Correo de acceso</label>
@@ -25,6 +30,149 @@
                 <button class="admin-primary" type="submit">Ingresar</button>
                 <p id="login-status" class="admin-status" aria-live="polite"></p>
             </form>
+        </section>
+
+        <section id="distributor-dashboard" hidden>
+            <div class="dashboard-heading">
+                <div>
+                    <span class="sobrelinea">CUENTA DE DISTRIBUIDOR</span>
+                    <h1>Hola, <span id="distributor-display-name"></span></h1>
+                    <p class="panel-intro">Administra el catálogo, los pedidos recibidos y los datos de contacto y pago.</p>
+                </div>
+            </div>
+
+            <nav class="distributor-dashboard-nav" aria-label="Secciones del panel">
+                <button class="admin-secondary" type="button" data-distributor-view="catalog" aria-controls="distributor-catalog-panel" aria-pressed="true">Catálogo</button>
+                <button class="admin-secondary" type="button" data-distributor-view="orders" aria-controls="distributor-orders-panel" aria-pressed="false">Pedidos recibidos</button>
+                <button class="admin-secondary" type="button" data-distributor-view="whatsapp" aria-controls="distributor-whatsapp-panel" aria-pressed="false">WhatsApp</button>
+                <button class="admin-secondary" type="button" data-distributor-view="payments" aria-controls="distributor-payments-panel" aria-pressed="false">Cuentas para pagos</button>
+            </nav>
+
+            <section id="distributor-catalog-panel" class="admin-panel admin-catalog" data-distributor-panel="catalog">
+                <div class="catalog-header">
+                    <h2 class="catalog-heading">Catálogo de productos</h2>
+                    <button id="product-form-toggle" class="admin-primary" type="button">Agregar producto</button>
+                </div>
+                <p id="products-status" class="admin-status" aria-live="polite"></p>
+                <div id="distributor-products" class="admin-products"></div>
+                <form id="distributor-product-form" class="product-form distributor-product-form" hidden>
+                    <div class="form-heading">
+                        <h2>Agregar producto</h2>
+                        <button id="product-form-cancel" class="admin-secondary" type="button">Cancelar</button>
+                    </div>
+                    <div class="form-fields">
+                        <div class="form-field">
+                            <label for="product-name">Nombre</label>
+                            <input id="product-name" name="nombre" maxlength="100" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="product-price">Precio</label>
+                            <input id="product-price" name="precio" type="number" min="0.01" max="100000000" step="0.01" required>
+                        </div>
+                        <div class="form-field form-field-wide">
+                            <label for="product-description">Descripción</label>
+                            <textarea id="product-description" name="descripcion" rows="2" maxlength="250"></textarea>
+                        </div>
+                        <div class="form-field form-field-wide">
+                            <label for="product-image">Imagen del producto</label>
+                            <input id="product-image" name="image" type="file" accept="image/png,image/jpeg,image/webp" required>
+                            <small class="field-help">JPG, PNG o WebP · máximo 5 MB.</small>
+                            <img id="image-preview" class="image-preview" alt="Vista previa de la imagen" hidden>
+                        </div>
+                    </div>
+                    <p id="product-form-status" class="admin-status" aria-live="polite"></p>
+                    <button id="product-save" class="admin-primary" type="submit">Guardar producto</button>
+                </form>
+            </section>
+
+            <section id="distributor-orders-panel" class="admin-panel admin-orders" data-distributor-panel="orders" hidden aria-labelledby="distributor-orders-title">
+                <div class="orders-heading">
+                    <div>
+                        <h2 id="distributor-orders-title">Pedidos recibidos</h2>
+                        <p id="orders-description" class="panel-intro">Los pedidos pendientes aparecen aquí automáticamente.</p>
+                    </div>
+                    <div class="orders-controls">
+                        <span id="orders-count" class="orders-count" aria-live="polite">0 pendientes</span>
+                        <button id="orders-view-toggle" class="admin-secondary" type="button">Ver archivados</button>
+                    </div>
+                </div>
+                <p id="orders-status" class="admin-status" aria-live="polite"></p>
+                <div id="distributor-orders-list" class="admin-orders-list"></div>
+            </section>
+
+            <section id="distributor-whatsapp-panel" class="admin-panel whatsapp-settings" data-distributor-panel="whatsapp" hidden>
+                <h2>Contacto por WhatsApp</h2>
+                <p class="panel-intro">Este número se usará en el botón de WhatsApp de la tienda.</p>
+                <form id="whatsapp-settings-form">
+                    <div class="form-field payment-whatsapp-field">
+                        <label for="whatsapp-number">Número de WhatsApp (incluye código de país)</label>
+                        <input id="whatsapp-number" name="whatsapp" type="tel" inputmode="numeric" pattern="[0-9]{8,15}" maxlength="15" placeholder="573001234567" required>
+                        <small>Escribe solo números, sin espacios ni signos.</small>
+                    </div>
+                    <p id="whatsapp-status" class="admin-status" aria-live="polite"></p>
+                    <button id="whatsapp-save" class="admin-primary" type="submit">Guardar WhatsApp</button>
+                </form>
+            </section>
+
+            <section id="distributor-payments-panel" class="admin-panel payment-settings" data-distributor-panel="payments" hidden>
+                <h2>Cuentas para recibir pagos</h2>
+                <p class="panel-intro">Estas cuentas se mostrarán a los clientes en el carrito.</p>
+                <form id="payment-accounts-form">
+                    <div class="payment-account-fields">
+                        <div class="payment-account-group">
+                            <div class="form-field">
+                                <label for="account-nequi-name">Nombre del banco o método</label>
+                                <input id="account-nequi-name" name="nequiNombre" maxlength="40" required>
+                            </div>
+                            <div class="form-field">
+                                <label for="account-nequi">Número de cuenta o celular</label>
+                                <input id="account-nequi" name="nequi" type="text" inputmode="tel" maxlength="40" placeholder="Número de cuenta o celular">
+                            </div>
+                        </div>
+                        <div class="payment-account-group">
+                            <div class="form-field">
+                                <label for="account-daviplata-name">Nombre del banco o método</label>
+                                <input id="account-daviplata-name" name="daviplataNombre" maxlength="40" required>
+                            </div>
+                            <div class="form-field">
+                                <label for="account-daviplata">Número de cuenta o celular</label>
+                                <input id="account-daviplata" name="daviplata" type="text" inputmode="tel" maxlength="40" placeholder="Número de cuenta o celular">
+                            </div>
+                        </div>
+                        <div class="payment-account-group">
+                            <div class="form-field">
+                                <label for="account-breb-name">Nombre del banco o método</label>
+                                <input id="account-breb-name" name="brebNombre" maxlength="40" required>
+                            </div>
+                            <div class="form-field">
+                                <label for="account-breb">Llave Bre-B</label>
+                                <input id="account-breb" name="breb" type="text" maxlength="60" placeholder="Llave Bre-B">
+                            </div>
+                        </div>
+                    </div>
+                    <div id="additional-payment-methods" class="additional-payment-methods"></div>
+                    <p id="payment-accounts-status" class="admin-status" aria-live="polite"></p>
+                    <div class="payment-account-actions">
+                        <button id="btn-add-payment-method" class="admin-primary" type="button">Agregar banco</button>
+                        <button id="btn-save-payment-accounts" class="admin-primary" type="submit">Guardar cuentas</button>
+                    </div>
+                    <div class="payment-delete-actions">
+                        <select id="payment-method-to-delete" aria-label="Selecciona el banco que deseas eliminar">
+                            <option value="">Selecciona un banco</option>
+                        </select>
+                        <button id="btn-delete-payment-method" class="admin-secondary payment-method-remove" type="button" aria-label="Eliminar banco seleccionado" title="Eliminar banco" disabled></button>
+                    </div>
+                </form>
+            </section>
+
+            <dialog id="order-details-dialog" class="order-dialog" aria-labelledby="order-details-title">
+                <div class="order-dialog-heading">
+                    <h2 id="order-details-title">Detalle del pedido</h2>
+                    <button id="order-details-close" class="admin-secondary" type="button">Cerrar</button>
+                </div>
+                <p id="order-details-status" class="admin-status" aria-live="polite"></p>
+                <div id="order-details-content"></div>
+            </dialog>
         </section>
     </main>
 </body>
