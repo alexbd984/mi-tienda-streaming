@@ -4,6 +4,7 @@ mi-tienda-node/node_modules/
 mi-tienda-node/.env
 .env.*
 mi-tienda-node/.env.*
+!mi-tienda-node/.env.example
 mi-tienda-node/.env.tmp
 mi-tienda-node/uploads/*.tmp
 mi-tienda-node/data/receipts/*
