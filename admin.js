@@ -16,8 +16,10 @@ let ordersRefreshTimer = null;
 let knownOrderIds = null;
 let ordersView = "pending";
 let cachedOrders = [];
-let storeBrandingPreviewUrl = null;
-let savedStoreLogo = "";
+let newDistributorLogoPreviewUrl = null;
+let savedAdminLogo = "";
+let adminBrandingPreviewUrl = null;
+let activeAdminView = "catalog";
 const maxAdditionalPaymentMethods = 10;
 const fixedPaymentMethods = [
     { id: "nequi", nameInputId: "account-nequi-name", accountInputId: "account-nequi" },
@@ -43,6 +45,92 @@ async function request(url, options = {}) {
     return data;
 }
 
+function applyAdminBranding(branding) {
+    const name = String(branding.name || "").trim() || "Mi Tienda de Streaming";
+    elemento("admin-brand-name").textContent = name;
+    document.title = `${name} | Administración`;
+
+    const mark = elemento("admin-brand-mark");
+    const logo = elemento("admin-brand-logo");
+    const logoPath = String(branding.logo || "");
+    if (/^\/uploads\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(logoPath)) {
+        logo.src = logoPath;
+        logo.hidden = false;
+        mark.hidden = true;
+    } else {
+        logo.removeAttribute("src");
+        logo.hidden = true;
+        mark.hidden = false;
+    }
+}
+
+async function loadPublicAdminBranding() {
+    try {
+        applyAdminBranding(await request("/api/store-branding"));
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+function setAdminBrandingControlsDisabled(disabled) {
+    elemento("admin-store-branding-form").querySelectorAll("input, button").forEach(control => {
+        control.disabled = disabled;
+    });
+}
+
+function updateAdminBrandingPreview() {
+    const preview = elemento("admin-store-logo-preview");
+    const emptyMessage = elemento("admin-store-logo-empty");
+    const removeLogo = elemento("admin-store-logo-remove");
+    const selectedFile = elemento("admin-store-logo").files[0];
+
+    if (adminBrandingPreviewUrl) {
+        URL.revokeObjectURL(adminBrandingPreviewUrl);
+        adminBrandingPreviewUrl = null;
+    }
+
+    if (selectedFile) {
+        adminBrandingPreviewUrl = URL.createObjectURL(selectedFile);
+        preview.src = adminBrandingPreviewUrl;
+        preview.hidden = false;
+        emptyMessage.hidden = true;
+        removeLogo.checked = false;
+        removeLogo.disabled = true;
+    } else if (removeLogo.checked && savedAdminLogo) {
+        preview.removeAttribute("src");
+        preview.hidden = true;
+        emptyMessage.textContent = "El logo se quitará al guardar.";
+        emptyMessage.hidden = false;
+        removeLogo.disabled = false;
+    } else {
+        if (savedAdminLogo) preview.src = savedAdminLogo;
+        else preview.removeAttribute("src");
+        preview.hidden = !savedAdminLogo;
+        emptyMessage.textContent = "Aún no hay un logo configurado.";
+        emptyMessage.hidden = Boolean(savedAdminLogo);
+        removeLogo.disabled = !savedAdminLogo;
+    }
+}
+
+async function loadAdminBranding() {
+    setAdminBrandingControlsDisabled(true);
+    elemento("admin-store-branding-status").textContent = "Cargando identidad de la tienda...";
+    try {
+        const branding = await request("/api/admin/store-branding");
+        elemento("admin-store-name").value = branding.name || "";
+        savedAdminLogo = branding.logo || "";
+        elemento("admin-store-logo").value = "";
+        elemento("admin-store-logo-remove").checked = false;
+        applyAdminBranding(branding);
+        elemento("admin-store-branding-status").textContent = "";
+    } catch (error) {
+        elemento("admin-store-branding-status").textContent = error.message;
+    } finally {
+        setAdminBrandingControlsDisabled(false);
+        updateAdminBrandingPreview();
+    }
+}
+
 function showLogin(message = "") {
     loginPanel.hidden = false;
     dashboard.hidden = true;
@@ -50,21 +138,80 @@ function showLogin(message = "") {
     elemento("login-status").textContent = message;
 }
 
+function setActiveAdminView(view) {
+    activeAdminView = view;
+    document.querySelectorAll("[data-admin-view]").forEach(button => {
+        button.setAttribute("aria-pressed", String(button.dataset.adminView === view));
+    });
+    document.querySelectorAll("[data-admin-panel]").forEach(panel => {
+        panel.hidden = panel.dataset.adminPanel !== view;
+    });
+}
+
 async function showDashboard() {
     loginPanel.hidden = true;
     dashboard.hidden = false;
     elemento("btn-logout").hidden = false;
+    setActiveAdminView(activeAdminView);
     await Promise.all([
         loadProducts(),
         loadPaymentAccounts(),
         loadEmailSettings(),
         loadOrders(),
         loadDistributors(),
-        loadStoreBranding()
+        loadAdminBranding()
     ]);
     if (ordersRefreshTimer) clearInterval(ordersRefreshTimer);
     ordersRefreshTimer = setInterval(loadOrders, 15000);
 }
+
+document.querySelectorAll("[data-admin-view]").forEach(button => {
+    button.addEventListener("click", () => setActiveAdminView(button.dataset.adminView));
+});
+
+elemento("admin-store-logo").addEventListener("change", () => {
+    const file = elemento("admin-store-logo").files[0];
+    if (file && !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        elemento("admin-store-logo").value = "";
+        elemento("admin-store-branding-status").textContent = "Selecciona un logo JPG, PNG o WebP.";
+    } else if (file && file.size > 5 * 1024 * 1024) {
+        elemento("admin-store-logo").value = "";
+        elemento("admin-store-branding-status").textContent = "El logo no puede superar 5 MB.";
+    } else {
+        elemento("admin-store-branding-status").textContent = "";
+    }
+    updateAdminBrandingPreview();
+});
+
+elemento("admin-store-logo-remove").addEventListener("change", updateAdminBrandingPreview);
+
+elemento("admin-store-branding-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    setAdminBrandingControlsDisabled(true);
+    elemento("admin-store-branding-status").textContent = "Guardando identidad...";
+    try {
+        const formData = new FormData();
+        formData.append("name", elemento("admin-store-name").value.trim());
+        const file = elemento("admin-store-logo").files[0];
+        if (file) formData.append("logo", file);
+        if (elemento("admin-store-logo-remove").checked) formData.append("removeLogo", "true");
+        const branding = await request("/api/admin/store-branding", {
+            method: "PUT",
+            body: formData
+        });
+        elemento("admin-store-name").value = branding.name;
+        elemento("admin-store-logo").value = "";
+        elemento("admin-store-logo-remove").checked = false;
+        savedAdminLogo = branding.logo || "";
+        applyAdminBranding(branding);
+        elemento("admin-store-branding-status").textContent = "Nombre y logo guardados correctamente.";
+    } catch (error) {
+        elemento("admin-store-branding-status").textContent = error.message;
+    } finally {
+        setAdminBrandingControlsDisabled(false);
+        updateAdminBrandingPreview();
+    }
+});
 
 function crearElemento(tag, className = "", text = "") {
     const node = document.createElement(tag);
@@ -147,61 +294,37 @@ function setEmailTestControlsDisabled(disabled) {
     });
 }
 
-function setStoreBrandingControlsDisabled(disabled) {
-    elemento("admin-store-branding-form").querySelectorAll("input, button").forEach(control => {
-        control.disabled = disabled;
-    });
-}
-
-function updateStoreBrandingPreview() {
-    const preview = elemento("admin-store-logo-preview");
-    const emptyMessage = elemento("admin-store-logo-empty");
-    const removeLogo = elemento("admin-store-logo-remove");
-    const selectedFile = elemento("admin-store-logo").files[0];
-    if (storeBrandingPreviewUrl) {
-        URL.revokeObjectURL(storeBrandingPreviewUrl);
-        storeBrandingPreviewUrl = null;
+function updateNewDistributorLogoPreview() {
+    const preview = elemento("distributor-logo-preview");
+    const emptyMessage = elemento("distributor-logo-empty");
+    const selectedFile = elemento("distributor-logo").files[0];
+    if (newDistributorLogoPreviewUrl) {
+        URL.revokeObjectURL(newDistributorLogoPreviewUrl);
+        newDistributorLogoPreviewUrl = null;
     }
 
-    if (selectedFile) {
-        storeBrandingPreviewUrl = URL.createObjectURL(selectedFile);
-        preview.src = storeBrandingPreviewUrl;
-        preview.hidden = false;
-        emptyMessage.hidden = true;
-        removeLogo.checked = false;
-        removeLogo.disabled = true;
-    } else if (removeLogo.checked) {
+    if (!selectedFile) {
         preview.removeAttribute("src");
         preview.hidden = true;
-        emptyMessage.textContent = "El logo se quitará al guardar.";
+        emptyMessage.textContent = "Puedes agregar el logo ahora o más tarde.";
         emptyMessage.hidden = false;
-        removeLogo.disabled = !savedStoreLogo;
-    } else {
-        if (savedStoreLogo) preview.src = savedStoreLogo;
-        else preview.removeAttribute("src");
-        preview.hidden = !savedStoreLogo;
-        emptyMessage.textContent = "Aún no hay un logo configurado.";
-        emptyMessage.hidden = Boolean(savedStoreLogo);
-        removeLogo.disabled = !savedStoreLogo;
+        return;
     }
-}
 
-async function loadStoreBranding() {
-    setStoreBrandingControlsDisabled(true);
-    elemento("admin-store-branding-status").textContent = "Cargando identidad de la tienda...";
-    try {
-        const branding = await request("/api/admin/store-branding");
-        elemento("admin-store-name").value = branding.name || "";
-        savedStoreLogo = branding.logo || "";
-        elemento("admin-store-logo").value = "";
-        elemento("admin-store-logo-remove").checked = false;
-        elemento("admin-store-branding-status").textContent = "";
-    } catch (error) {
-        elemento("admin-store-branding-status").textContent = error.message;
-    } finally {
-        setStoreBrandingControlsDisabled(false);
-        updateStoreBrandingPreview();
+    if (!["image/jpeg", "image/png", "image/webp"].includes(selectedFile.type) || selectedFile.size > 5 * 1024 * 1024) {
+        preview.removeAttribute("src");
+        preview.hidden = true;
+        emptyMessage.hidden = false;
+        emptyMessage.textContent = selectedFile.size > 5 * 1024 * 1024
+            ? "El logo no puede superar 5 MB."
+            : "Selecciona un logo JPG, PNG o WebP.";
+        return;
     }
+
+    newDistributorLogoPreviewUrl = URL.createObjectURL(selectedFile);
+    preview.src = newDistributorLogoPreviewUrl;
+    preview.hidden = false;
+    emptyMessage.hidden = true;
 }
 
 async function loadEmailSettings() {
@@ -720,47 +843,16 @@ elemento("whatsapp-settings-form").addEventListener("submit", async event => {
     }
 });
 
-elemento("admin-store-logo").addEventListener("change", () => {
-    const file = elemento("admin-store-logo").files[0];
-    if (file && !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-        elemento("admin-store-logo").value = "";
-        elemento("admin-store-branding-status").textContent = "Selecciona un logo JPG, PNG o WebP.";
-    } else if (file && file.size > 5 * 1024 * 1024) {
-        elemento("admin-store-logo").value = "";
-        elemento("admin-store-branding-status").textContent = "El logo no puede superar 5 MB.";
+elemento("distributor-logo").addEventListener("change", () => {
+    const logo = elemento("distributor-logo").files[0];
+    if (logo && logo.size > 5 * 1024 * 1024) {
+        elemento("distributor-status").textContent = "El logo no puede superar 5 MB.";
+    } else if (logo && !["image/jpeg", "image/png", "image/webp"].includes(logo.type)) {
+        elemento("distributor-status").textContent = "Selecciona un logo JPG, PNG o WebP.";
     } else {
-        elemento("admin-store-branding-status").textContent = "";
+        elemento("distributor-status").textContent = "";
     }
-    updateStoreBrandingPreview();
-});
-
-elemento("admin-store-logo-remove").addEventListener("change", updateStoreBrandingPreview);
-
-elemento("admin-store-branding-form").addEventListener("submit", async event => {
-    event.preventDefault();
-    setStoreBrandingControlsDisabled(true);
-    elemento("admin-store-branding-status").textContent = "Guardando identidad...";
-    try {
-        const formData = new FormData();
-        formData.append("name", elemento("admin-store-name").value.trim());
-        const file = elemento("admin-store-logo").files[0];
-        if (file) formData.append("logo", file);
-        if (elemento("admin-store-logo-remove").checked) formData.append("removeLogo", "true");
-        const branding = await request("/api/admin/store-branding", {
-            method: "PUT",
-            body: formData
-        });
-        elemento("admin-store-name").value = branding.name;
-        elemento("admin-store-logo").value = "";
-        elemento("admin-store-logo-remove").checked = false;
-        savedStoreLogo = branding.logo || "";
-        elemento("admin-store-branding-status").textContent = "Nombre y logo guardados correctamente.";
-    } catch (error) {
-        elemento("admin-store-branding-status").textContent = error.message;
-    } finally {
-        setStoreBrandingControlsDisabled(false);
-        updateStoreBrandingPreview();
-    }
+    updateNewDistributorLogoPreview();
 });
 
 elemento("distributor-form").addEventListener("submit", async event => {
@@ -770,17 +862,20 @@ elemento("distributor-form").addEventListener("submit", async event => {
     submitButton.disabled = true;
     elemento("distributor-status").textContent = "Creando distribuidor...";
     try {
+        const formData = new FormData();
+        formData.append("name", elemento("distributor-name").value.trim());
+        formData.append("storeName", elemento("distributor-store-name").value.trim());
+        formData.append("email", elemento("distributor-email").value.trim());
+        formData.append("phone", elemento("distributor-phone").value.trim());
+        formData.append("password", elemento("distributor-password").value);
+        const logo = elemento("distributor-logo").files[0];
+        if (logo) formData.append("logo", logo);
         await request("/api/admin/distributors", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                name: elemento("distributor-name").value.trim(),
-                email: elemento("distributor-email").value.trim(),
-                phone: elemento("distributor-phone").value.trim(),
-                password: elemento("distributor-password").value
-            })
+            body: formData
         });
         form.reset();
+        updateNewDistributorLogoPreview();
         elemento("distributor-status").textContent = "Distribuidor creado. Comparte sus datos de acceso de forma privada.";
         await loadDistributors();
         if (!elemento("distributor-status").textContent) {
@@ -1126,6 +1221,7 @@ async function initializeAdmin() {
     const paymentDeleteButton = elemento("btn-delete-payment-method");
     paymentDeleteButton.innerHTML = trashIconSvg;
 
+    loadPublicAdminBranding();
     try {
         const session = await request("/api/admin/session");
         if (!session.authenticated) {

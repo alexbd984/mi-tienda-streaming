@@ -687,11 +687,13 @@ header h1 {
 }
 
 .store-page .productos-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 225px), 1fr));
-    gap: 18px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 220px));
+    justify-content: center;
+    gap: 14px;
 }
 
 .store-page .producto {
+    max-width: 220px;
     border: 1px solid #e9ecf3;
     border-radius: 14px;
     background: #fff;
@@ -706,11 +708,9 @@ header h1 {
 }
 
 .store-page .producto img {
-    aspect-ratio: 1.25;
-    padding: 12px;
-    border-bottom: 1px solid #eef0f5;
+    aspect-ratio: 1;
     background: #f7f8fc;
-    object-fit: contain;
+    object-fit: cover;
 }
 
 .store-page .producto-info {

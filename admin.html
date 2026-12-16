@@ -10,8 +10,12 @@
 <body class="admin-page">
     <header class="admin-header">
         <div class="admin-brand">
-            <span class="admin-brand-mark" aria-hidden="true">M</span>
-            <h1>Administración de productos</h1>
+            <span id="admin-brand-mark" class="admin-brand-mark" aria-hidden="true">M</span>
+            <img id="admin-brand-logo" class="admin-brand-logo" alt="" hidden>
+            <div class="admin-brand-copy">
+                <h1 id="admin-brand-name">Mi Tienda de Streaming</h1>
+                <span class="admin-brand-context">Administración</span>
+            </div>
         </div>
         <div class="admin-nav">
             <button id="btn-logout" class="btn-logout" type="button" hidden>Cerrar sesión</button>
@@ -43,33 +47,17 @@
                 </div>
             </div>
 
-            <section class="admin-panel branding-settings" aria-labelledby="admin-store-branding-title">
-                <h2 id="admin-store-branding-title">Nombre y logo de la tienda</h2>
-                <p class="panel-intro">Esta identidad aparecerá en la cabecera de la tienda principal.</p>
-                <form id="admin-store-branding-form" class="branding-form">
-                    <div class="form-field email-config-field">
-                        <label for="admin-store-name">Nombre de la tienda</label>
-                        <input id="admin-store-name" name="name" maxlength="100" required>
-                    </div>
-                    <div class="form-field email-config-field">
-                        <label for="admin-store-logo">Logo de la tienda</label>
-                        <input id="admin-store-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp">
-                        <small class="field-help">JPG, PNG o WebP · máximo 5 MB.</small>
-                        <div class="branding-logo-preview">
-                            <img id="admin-store-logo-preview" class="image-preview" alt="Vista previa del logo de la tienda" hidden>
-                            <span id="admin-store-logo-empty">Aún no hay un logo configurado.</span>
-                        </div>
-                        <label class="branding-remove-logo">
-                            <input id="admin-store-logo-remove" type="checkbox">
-                            Quitar logo actual
-                        </label>
-                    </div>
-                    <p id="admin-store-branding-status" class="admin-status" aria-live="polite"></p>
-                    <button id="admin-store-branding-save" class="admin-primary" type="submit">Guardar nombre y logo</button>
-                </form>
-            </section>
+            <nav class="admin-dashboard-nav" aria-label="Secciones de administración">
+                <button class="admin-secondary" type="button" data-admin-view="catalog" aria-controls="admin-catalog-panel" aria-pressed="true">Catálogo</button>
+                <button class="admin-secondary" type="button" data-admin-view="orders" aria-controls="admin-orders-panel" aria-pressed="false">Pedidos recibidos</button>
+                <button class="admin-secondary" type="button" data-admin-view="distributors" aria-controls="admin-distributors-panel" aria-pressed="false">Distribuidores</button>
+                <button class="admin-secondary" type="button" data-admin-view="whatsapp" aria-controls="admin-whatsapp-panel" aria-pressed="false">WhatsApp</button>
+                <button class="admin-secondary" type="button" data-admin-view="payments" aria-controls="admin-payments-panel" aria-pressed="false">Cuentas para pagos</button>
+                <button class="admin-secondary" type="button" data-admin-view="email" aria-controls="admin-email-panel" aria-pressed="false">Correo</button>
+                <button class="admin-secondary" type="button" data-admin-view="branding" aria-controls="admin-branding-panel" aria-pressed="false">Nombre y logo</button>
+            </nav>
 
-            <section class="admin-panel admin-orders" aria-labelledby="orders-title">
+            <section id="admin-orders-panel" class="admin-panel admin-orders" data-admin-panel="orders" hidden aria-labelledby="orders-title">
                 <div class="orders-heading">
                     <div>
                         <h2 id="orders-title">Pedidos recibidos</h2>
@@ -84,16 +72,47 @@
                 <div id="admin-orders-list" class="admin-orders-list"></div>
             </section>
 
-            <section id="catalogo-productos" class="admin-panel admin-catalog" aria-labelledby="catalogo-productos-title">
-                <div class="catalog-header">
-                    <h2 id="catalogo-productos-title" class="catalog-heading">Catálogo de productos</h2>
-                    <button id="btn-nuevo" class="admin-primary" type="button">Agregar producto</button>
-                </div>
-                <p id="products-status" class="admin-status" aria-live="polite"></p>
-                <div id="admin-products" class="admin-products"></div>
-            </section>
+            <div id="admin-catalog-panel" data-admin-panel="catalog">
+                <section id="catalogo-productos" class="admin-panel admin-catalog" aria-labelledby="catalogo-productos-title">
+                    <div class="catalog-header">
+                        <h2 id="catalogo-productos-title" class="catalog-heading">Catálogo de productos</h2>
+                        <button id="btn-nuevo" class="admin-primary" type="button">Agregar producto</button>
+                    </div>
+                    <p id="products-status" class="admin-status" aria-live="polite"></p>
+                    <div id="admin-products" class="admin-products"></div>
+                </section>
 
-            <section class="admin-panel distributor-settings" aria-labelledby="distributors-title">
+                <form id="product-form" class="admin-panel product-form" hidden>
+                    <div class="form-heading">
+                        <h2 id="form-title">Nuevo producto</h2>
+                        <button id="btn-cancelar" class="admin-secondary" type="button">Cancelar</button>
+                    </div>
+                    <div class="form-fields">
+                        <div class="form-field">
+                            <label for="product-name">Nombre</label>
+                            <input id="product-name" name="nombre" maxlength="100" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="product-price">Precio</label>
+                            <input id="product-price" name="precio" type="number" min="0.01" max="100000000" step="0.01" required>
+                        </div>
+                        <div class="form-field form-field-wide">
+                            <label for="product-description">Descripción</label>
+                            <textarea id="product-description" name="descripcion" rows="2" maxlength="250"></textarea>
+                        </div>
+                        <div class="form-field form-field-wide">
+                            <label for="product-image">Imagen del producto</label>
+                            <input id="product-image" name="image" type="file" accept="image/png,image/jpeg,image/webp">
+                            <small class="field-help">JPG, PNG o WebP · máximo 5 MB. Al editar, puedes conservar la imagen actual.</small>
+                            <img id="image-preview" class="image-preview" alt="Vista previa de la imagen" hidden>
+                        </div>
+                    </div>
+                    <p id="form-status" class="admin-status" aria-live="polite"></p>
+                    <button id="btn-guardar" class="admin-primary" type="submit">Guardar producto</button>
+                </form>
+            </div>
+
+            <section id="admin-distributors-panel" class="admin-panel distributor-settings" data-admin-panel="distributors" hidden aria-labelledby="distributors-title">
                 <div class="distributor-section-heading">
                     <div>
                         <h2 id="distributors-title">Distribuidores</h2>
@@ -114,12 +133,25 @@
                                 <input id="distributor-name" name="name" maxlength="100" required>
                             </div>
                             <div class="form-field distributor-field">
+                                <label for="distributor-store-name">Nombre de la tienda para clientes (opcional)</label>
+                                <input id="distributor-store-name" name="storeName" maxlength="100" placeholder="Se usará el nombre del distribuidor si lo dejas vacío">
+                            </div>
+                            <div class="form-field distributor-field">
                                 <label for="distributor-email">Correo de acceso</label>
                                 <input id="distributor-email" name="email" type="email" maxlength="254" autocomplete="email" required>
                             </div>
                             <div class="form-field distributor-field">
                                 <label for="distributor-phone">Teléfono o WhatsApp (opcional)</label>
                                 <input id="distributor-phone" name="phone" type="tel" maxlength="30">
+                            </div>
+                            <div class="form-field distributor-field">
+                                <label for="distributor-logo">Logo para la tienda de clientes (opcional)</label>
+                                <input id="distributor-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp">
+                                <small>JPG, PNG o WebP · máximo 5 MB. También podrá cambiarlo después.</small>
+                                <div class="branding-logo-preview">
+                                    <img id="distributor-logo-preview" class="image-preview" alt="Vista previa del logo del distribuidor" hidden>
+                                    <span id="distributor-logo-empty">Puedes agregar el logo ahora o más tarde.</span>
+                                </div>
                             </div>
                             <div class="form-field distributor-field">
                                 <label for="distributor-password">Contraseña inicial</label>
@@ -159,7 +191,7 @@
                 </form>
             </dialog>
 
-            <section class="admin-panel payment-settings">
+            <section id="admin-payments-panel" class="admin-panel payment-settings" data-admin-panel="payments" hidden>
                 <h2>Cuentas para recibir pagos</h2>
                 <p class="panel-intro">Estas cuentas se mostrarán a los clientes en el carrito.</p>
                 <form id="payment-accounts-form">
@@ -210,7 +242,7 @@
                 </form>
             </section>
 
-            <section class="admin-panel whatsapp-settings">
+            <section id="admin-whatsapp-panel" class="admin-panel whatsapp-settings" data-admin-panel="whatsapp" hidden>
                 <h2>Contacto por WhatsApp</h2>
                 <p class="panel-intro">Este número se usará en el botón flotante de la tienda.</p>
                 <form id="whatsapp-settings-form">
@@ -224,7 +256,7 @@
                 </form>
             </section>
 
-            <section class="admin-panel email-settings">
+            <section id="admin-email-panel" class="admin-panel email-settings" data-admin-panel="email" hidden>
                 <h2>Envío de correos con Gmail</h2>
                 <p class="panel-intro">Se confirma la compra al cliente, se avisa a este Gmail y se envían los datos que escribas al entregar el pedido. La contraseña de aplicación se guarda en el servidor y no se vuelve a mostrar.</p>
                 <form id="email-settings-form">
@@ -250,6 +282,32 @@
                 </form>
             </section>
 
+            <section id="admin-branding-panel" class="admin-panel branding-settings" data-admin-panel="branding" hidden aria-labelledby="admin-branding-title">
+                <h2 id="admin-branding-title">Nombre y logo de la tienda principal</h2>
+                <p class="panel-intro">Se mostrarán en la tienda principal y en la cabecera de administración.</p>
+                <form id="admin-store-branding-form" class="branding-form">
+                    <div class="form-field email-config-field">
+                        <label for="admin-store-name">Nombre de la tienda</label>
+                        <input id="admin-store-name" name="name" maxlength="100" required>
+                    </div>
+                    <div class="form-field email-config-field">
+                        <label for="admin-store-logo">Logo de la tienda</label>
+                        <input id="admin-store-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp">
+                        <small class="field-help">JPG, PNG o WebP · máximo 5 MB.</small>
+                        <div class="branding-logo-preview">
+                            <img id="admin-store-logo-preview" class="image-preview" alt="Vista previa del logo de la tienda" hidden>
+                            <span id="admin-store-logo-empty">Aún no hay un logo configurado.</span>
+                        </div>
+                        <label class="branding-remove-logo">
+                            <input id="admin-store-logo-remove" type="checkbox">
+                            Quitar logo actual
+                        </label>
+                    </div>
+                    <p id="admin-store-branding-status" class="admin-status" aria-live="polite"></p>
+                    <button id="admin-store-branding-save" class="admin-primary" type="submit">Guardar nombre y logo</button>
+                </form>
+            </section>
+
             <dialog id="order-details-dialog" class="order-dialog" aria-labelledby="order-details-title">
                 <div class="order-dialog-heading">
                     <h2 id="order-details-title">Detalle del pedido</h2>
@@ -258,35 +316,6 @@
                 <p id="order-details-status" class="admin-status" aria-live="polite"></p>
                 <div id="order-details-content"></div>
             </dialog>
-
-            <form id="product-form" class="admin-panel product-form" hidden>
-                <div class="form-heading">
-                    <h2 id="form-title">Nuevo producto</h2>
-                    <button id="btn-cancelar" class="admin-secondary" type="button">Cancelar</button>
-                </div>
-                <div class="form-fields">
-                    <div class="form-field">
-                        <label for="product-name">Nombre</label>
-                        <input id="product-name" name="nombre" maxlength="100" required>
-                    </div>
-                    <div class="form-field">
-                        <label for="product-price">Precio</label>
-                        <input id="product-price" name="precio" type="number" min="0.01" max="100000000" step="0.01" required>
-                    </div>
-                    <div class="form-field form-field-wide">
-                        <label for="product-description">Descripción</label>
-                        <textarea id="product-description" name="descripcion" rows="2" maxlength="250"></textarea>
-                    </div>
-                    <div class="form-field form-field-wide">
-                        <label for="product-image">Imagen del producto</label>
-                        <input id="product-image" name="image" type="file" accept="image/png,image/jpeg,image/webp">
-                        <small class="field-help">JPG, PNG o WebP · máximo 5 MB. Al editar, puedes conservar la imagen actual.</small>
-                        <img id="image-preview" class="image-preview" alt="Vista previa de la imagen" hidden>
-                    </div>
-                </div>
-                <p id="form-status" class="admin-status" aria-live="polite"></p>
-                <button id="btn-guardar" class="admin-primary" type="submit">Guardar producto</button>
-            </form>
 
         </section>
     </main>

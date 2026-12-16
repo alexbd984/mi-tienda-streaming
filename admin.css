@@ -64,6 +64,29 @@ header h1 {
     gap: 12px;
 }
 
+.distributor-brand-copy,
+.admin-brand-copy {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+}
+
+.distributor-brand-logo,
+.admin-brand-logo {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 auto;
+    border-radius: 13px;
+    object-fit: contain;
+}
+
+.distributor-brand-logo[hidden],
+.admin-brand-logo[hidden],
+.distributor-brand-mark[hidden],
+.admin-brand-mark[hidden] {
+    display: none;
+}
+
 .distributor-brand-mark {
     display: grid;
     width: 42px;
@@ -82,6 +105,12 @@ header h1 {
     color: #20283a;
     font-size: 19px;
     letter-spacing: -0.02em;
+}
+
+.distributor-brand-context,
+.admin-brand-context {
+    color: #667085;
+    font-size: 12px;
 }
 
 .distributor-page .admin-nav {
@@ -315,7 +344,8 @@ header h1 {
     margin-bottom: 0;
 }
 
-.distributor-dashboard-nav {
+.distributor-dashboard-nav,
+.admin-dashboard-nav {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
@@ -327,7 +357,8 @@ header h1 {
     box-shadow: 0 5px 18px rgba(31, 42, 77, 0.05);
 }
 
-.distributor-page .distributor-dashboard-nav button {
+.distributor-page .distributor-dashboard-nav button,
+.admin-page .admin-dashboard-nav button {
     min-height: 42px;
     padding: 10px 16px;
     border: 1px solid transparent;
@@ -337,12 +368,14 @@ header h1 {
     transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
 
-.distributor-page .distributor-dashboard-nav button:hover:not([aria-pressed="true"]) {
+.distributor-page .distributor-dashboard-nav button:hover:not([aria-pressed="true"]),
+.admin-page .admin-dashboard-nav button:hover:not([aria-pressed="true"]) {
     background: #f3f5fb;
     color: #34415f;
 }
 
-.distributor-page .distributor-dashboard-nav button[aria-pressed="true"] {
+.distributor-page .distributor-dashboard-nav button[aria-pressed="true"],
+.admin-page .admin-dashboard-nav button[aria-pressed="true"] {
     background: #6678e5;
     color: #fff;
     box-shadow: 0 5px 12px rgba(79, 96, 201, 0.22);
@@ -383,14 +416,14 @@ header h1 {
 
 .distributor-page .distributor-products {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 225px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 220px));
     align-items: stretch;
-    justify-content: stretch;
-    gap: 18px;
+    justify-content: center;
+    gap: 14px;
 }
 
 .distributor-page .admin-product {
-    max-width: none;
+    max-width: 220px;
     border: 1px solid #e9ecf3;
     border-radius: 14px;
     background: #fff;
@@ -405,11 +438,9 @@ header h1 {
 }
 
 .distributor-page .admin-product > img {
-    aspect-ratio: 1.25;
-    padding: 12px;
-    border-bottom: 1px solid #eef0f5;
+    aspect-ratio: 1;
     background: #f7f8fc;
-    object-fit: contain;
+    object-fit: cover;
 }
 
 .distributor-page .admin-product-info {
@@ -1382,14 +1413,16 @@ header h1 {
         padding: 8px 11px;
     }
 
-    .distributor-dashboard-nav {
+    .distributor-dashboard-nav,
+    .admin-dashboard-nav {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 6px;
         padding: 6px;
     }
 
-    .distributor-page .distributor-dashboard-nav button {
+    .distributor-page .distributor-dashboard-nav button,
+    .admin-page .admin-dashboard-nav button {
         min-height: 42px;
         padding: 8px 5px;
         font-size: 12px;
@@ -1707,14 +1740,14 @@ header h1 {
 
 .admin-page .admin-products {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 225px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 220px));
     align-items: stretch;
-    justify-content: stretch;
-    gap: 18px;
+    justify-content: center;
+    gap: 14px;
 }
 
 .admin-page .admin-product {
-    max-width: none;
+    max-width: 220px;
     border: 1px solid #e9ecf3;
     border-radius: 14px;
     background: #fff;
@@ -1729,11 +1762,9 @@ header h1 {
 }
 
 .admin-page .admin-product > img {
-    aspect-ratio: 1.25;
-    padding: 12px;
-    border-bottom: 1px solid #eef0f5;
+    aspect-ratio: 1;
     background: #f7f8fc;
-    object-fit: contain;
+    object-fit: cover;
 }
 
 .admin-page .admin-product-info {
@@ -1835,6 +1866,12 @@ header h1 {
     }
 
     .admin-page .admin-brand-mark {
+        width: 38px;
+        height: 38px;
+    }
+
+    .admin-brand-logo,
+    .distributor-brand-logo {
         width: 38px;
         height: 38px;
     }

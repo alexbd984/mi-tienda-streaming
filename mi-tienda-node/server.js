@@ -1439,13 +1439,33 @@ async function handleRequest(req, res) {
 
     if (pathname === "/api/admin/distributors" && req.method === "POST") {
         if (!requireAdmin(req, res)) return;
+        let uploadedLogo = "";
+        let distributorSaved = false;
         try {
-            const data = JSON.parse((await readBody(req, 16 * 1024)).toString("utf8"));
+            const contentTypeHeader = req.headers["content-type"] || "";
+            let data;
+            let file = null;
+            if (contentTypeHeader.startsWith("multipart/form-data")) {
+                const body = await readBody(req, 6 * 1024 * 1024);
+                ({ fields: data, file } = parseMultipart(body, contentTypeHeader));
+            } else {
+                data = JSON.parse((await readBody(req, 16 * 1024)).toString("utf8"));
+            }
             const name = String(data.name || "").trim();
+            const storeName = String(data.storeName || "").trim();
             const email = String(data.email || "").trim().toLowerCase();
             const phone = String(data.phone || "").trim();
             const password = String(data.password || "");
-            if (!name || name.length > 100 ||
+            if (file && (
+                file.fieldName !== "logo" ||
+                !["image/jpeg", "image/png", "image/webp"].includes(file.mime) ||
+                file.content.length > 5 * 1024 * 1024 ||
+                !validImageFile(file)
+            )) {
+                sendJson(res, 400, { error: "El logo debe ser una imagen JPG, PNG o WebP válida de máximo 5 MB." });
+                return;
+            }
+            if (!name || name.length > 100 || storeName.length > 100 ||
                 !/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/.test(email) ||
                 email.length > 254 || phone.length > 30 || password.length < 8 || password.length > 128) {
                 sendJson(res, 400, { error: "Ingresa nombre, correo válido y una contraseña de 8 a 128 caracteres." });
@@ -1466,12 +1486,26 @@ async function handleRequest(req, res) {
                 active: true,
                 products: readProducts().map(product => ({ ...product })),
                 paymentAccounts: cloneInitialPaymentAccounts(),
-                storefront: { name, logo: "" }
+                storefront: { name: storeName || name, logo: "" }
             };
+            if (file) {
+                uploadedLogo = saveImageUpload(file);
+                distributor.storefront.logo = uploadedLogo;
+            }
             distributors.push(distributor);
             writeDistributors(distributors);
+            distributorSaved = true;
             sendJson(res, 201, sanitizeDistributor(distributor));
         } catch (error) {
+            if (!distributorSaved && uploadedLogo) {
+                try {
+                    fs.unlinkSync(path.join(uploadsDir, path.basename(uploadedLogo)));
+                } catch (cleanupError) {
+                    if (cleanupError.code !== "ENOENT") {
+                        console.error("No se pudo limpiar el logo del distribuidor no creado:", cleanupError.message);
+                    }
+                }
+            }
             console.error("No se pudo crear el distribuidor:", error.message);
             sendJson(res, 500, { error: "No se pudo crear el distribuidor." });
         }
@@ -1521,6 +1555,7 @@ async function handleRequest(req, res) {
             }
             const [removed] = distributors.splice(distributorIndex, 1);
             writeDistributors(distributors);
+            removeUnusedUpload(removed.storefront?.logo);
             for (const [sessionId, session] of sessions) {
                 if (session.role === "distributor" && session.distributorId === removed.id) {
                     sessions.delete(sessionId);
