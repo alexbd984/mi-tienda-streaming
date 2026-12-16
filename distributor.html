@@ -14,7 +14,7 @@
             <h1>Panel de distribuidores</h1>
         </div>
         <div id="distributor-nav" class="admin-nav" hidden>
-            <a href="/" target="_blank" rel="noopener">Abrir tienda</a>
+            <a id="distributor-store-link" href="/" target="_blank" rel="noopener">Abrir tienda de clientes</a>
             <button id="distributor-logout" class="btn-logout" type="button">Cerrar sesión</button>
         </div>
     </header>
@@ -40,13 +40,14 @@
                 <div>
                     <span class="sobrelinea">ESPACIO DE TRABAJO</span>
                     <h1>Hola, <span id="distributor-display-name"></span></h1>
-                    <p class="panel-intro">Gestiona el catálogo, los pedidos y la información de tu tienda desde un solo lugar.</p>
+                    <p class="panel-intro">Gestiona tu catálogo, pedidos y datos de pago de forma independiente desde un solo lugar.</p>
                 </div>
                 <span class="distributor-account-status"><span aria-hidden="true"></span> Cuenta activa</span>
             </div>
 
             <nav class="distributor-dashboard-nav" aria-label="Secciones del panel">
                 <button class="admin-secondary" type="button" data-distributor-view="catalog" aria-controls="distributor-catalog-panel" aria-pressed="true">Catálogo</button>
+                <button class="admin-secondary" type="button" data-distributor-view="branding" aria-controls="distributor-branding-panel" aria-pressed="false">Nombre y logo</button>
                 <button class="admin-secondary" type="button" data-distributor-view="orders" aria-controls="distributor-orders-panel" aria-pressed="false">Pedidos recibidos</button>
                 <button class="admin-secondary" type="button" data-distributor-view="whatsapp" aria-controls="distributor-whatsapp-panel" aria-pressed="false">WhatsApp</button>
                 <button class="admin-secondary" type="button" data-distributor-view="payments" aria-controls="distributor-payments-panel" aria-pressed="false">Cuentas para pagos</button>
@@ -89,6 +90,32 @@
                 </form>
             </section>
 
+            <section id="distributor-branding-panel" class="admin-panel branding-settings distributor-content-panel" data-distributor-panel="branding" hidden aria-labelledby="distributor-branding-title">
+                <h2 id="distributor-branding-title">Nombre y logo de tu tienda</h2>
+                <p class="panel-intro">Se mostrarán en la cabecera de tu página para clientes.</p>
+                <form id="distributor-store-branding-form" class="branding-form">
+                    <div class="form-field email-config-field">
+                        <label for="distributor-store-name">Nombre de la tienda</label>
+                        <input id="distributor-store-name" name="name" maxlength="100" required>
+                    </div>
+                    <div class="form-field email-config-field">
+                        <label for="distributor-store-logo">Logo de la tienda</label>
+                        <input id="distributor-store-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp">
+                        <small class="field-help">JPG, PNG o WebP · máximo 5 MB.</small>
+                        <div class="branding-logo-preview">
+                            <img id="distributor-store-logo-preview" class="image-preview" alt="Vista previa del logo de la tienda" hidden>
+                            <span id="distributor-store-logo-empty">Aún no hay un logo configurado.</span>
+                        </div>
+                        <label class="branding-remove-logo">
+                            <input id="distributor-store-logo-remove" type="checkbox">
+                            Quitar logo actual
+                        </label>
+                    </div>
+                    <p id="distributor-store-branding-status" class="admin-status" aria-live="polite"></p>
+                    <button id="distributor-store-branding-save" class="admin-primary" type="submit">Guardar nombre y logo</button>
+                </form>
+            </section>
+
             <section id="distributor-orders-panel" class="admin-panel admin-orders distributor-content-panel" data-distributor-panel="orders" hidden aria-labelledby="distributor-orders-title">
                 <div class="orders-heading">
                     <div>
@@ -97,7 +124,7 @@
                     </div>
                     <div class="orders-controls">
                         <span id="orders-count" class="orders-count" aria-live="polite">0 pendientes</span>
-                        <button id="orders-view-toggle" class="admin-secondary" type="button">Ver archivados</button>
+                        <button id="orders-view-toggle" class="admin-secondary" type="button">Confirmados</button>
                     </div>
                 </div>
                 <p id="orders-status" class="admin-status" aria-live="polite"></p>
@@ -106,7 +133,7 @@
 
             <section id="distributor-whatsapp-panel" class="admin-panel whatsapp-settings distributor-content-panel" data-distributor-panel="whatsapp" hidden>
                 <h2>Contacto por WhatsApp</h2>
-                <p class="panel-intro">Este número se usará en el botón de WhatsApp de la tienda.</p>
+                <p class="panel-intro">Este número aparecerá en el botón de WhatsApp de tu tienda para clientes.</p>
                 <form id="whatsapp-settings-form">
                     <div class="form-field payment-whatsapp-field">
                         <label for="whatsapp-number">Número de WhatsApp (incluye código de país)</label>
@@ -120,7 +147,7 @@
 
             <section id="distributor-payments-panel" class="admin-panel payment-settings distributor-content-panel" data-distributor-panel="payments" hidden>
                 <h2>Cuentas para recibir pagos</h2>
-                <p class="panel-intro">Estas cuentas se mostrarán a los clientes en el carrito.</p>
+                <p class="panel-intro">Estas cuentas se mostrarán a los clientes en el carrito de tu tienda.</p>
                 <form id="payment-accounts-form">
                     <div class="payment-account-fields">
                         <div class="payment-account-group">

@@ -48,8 +48,77 @@ let carrito = [];
 let cuentasPago = {};
 let comprobantePreviewUrl = null;
 let seguimientoPedidoTimer = null;
+const distributorStoreId = window.location.pathname.match(/^\/tienda\/([A-Za-z0-9_-]+)\/?$/)?.[1] || null;
+const carritoStorageKey = distributorStoreId ? `tienda-carrito-${distributorStoreId}` : "tienda-carrito";
+let distributorStoreDataPromise = null;
 const comprobanteInput = document.getElementById("comprobante-pago");
 const comprobantePreview = document.getElementById("comprobante-preview");
+
+if (distributorStoreId) {
+    document.getElementById("distributor-login-link").hidden = true;
+    document.querySelector(".btn-admin").hidden = true;
+    document.getElementById("distributor-welcome").hidden = true;
+    document.querySelector(".btn-whatsapp").hidden = true;
+}
+
+async function loadDistributorStoreData() {
+    if (!distributorStoreDataPromise) {
+        distributorStoreDataPromise = (async () => {
+            const response = await fetch(`/api/store/${encodeURIComponent(distributorStoreId)}`);
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "No se pudo cargar la tienda del distribuidor.");
+            if (!Array.isArray(data.products) || !data.paymentAccounts || typeof data.paymentAccounts !== "object") {
+                throw new Error("La tienda del distribuidor devolvió datos incompletos.");
+            }
+            applyStoreBranding(data.branding || { name: data.name, logo: "" });
+            const whatsappNumber = String(data.paymentAccounts.whatsapp || "").trim();
+            if (/^[0-9]{8,15}$/.test(whatsappNumber)) {
+                document.querySelector(".btn-whatsapp").href = `https://wa.me/${whatsappNumber}`;
+                document.querySelector(".btn-whatsapp").hidden = false;
+            }
+            return data;
+        })();
+    }
+    return distributorStoreDataPromise;
+}
+
+function applyStoreBranding(branding) {
+    const name = String(branding.name || "").trim();
+    if (name) {
+        document.getElementById("store-brand-name").textContent = name;
+        document.title = name;
+    }
+
+    const mark = document.querySelector(".store-brand-mark");
+    const logo = document.getElementById("store-brand-logo");
+    const logoPath = String(branding.logo || "");
+    if (!/^\/uploads\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(logoPath)) {
+        logo.removeAttribute("src");
+        logo.hidden = true;
+        mark.hidden = false;
+        return;
+    }
+
+    logo.onerror = () => {
+        logo.removeAttribute("src");
+        logo.hidden = true;
+        mark.hidden = false;
+    };
+    logo.src = logoPath;
+    logo.hidden = false;
+    mark.hidden = true;
+}
+
+async function loadMainStoreBranding() {
+    try {
+        const response = await fetch("/api/store-branding", { cache: "no-store" });
+        const branding = await response.json();
+        if (!response.ok) throw new Error(branding.error || "No se pudo cargar la identidad de la tienda.");
+        applyStoreBranding(branding);
+    } catch (error) {
+        console.error(error);
+    }
+}
 
 function limpiarVistaPreviaComprobante() {
     if (comprobantePreviewUrl) {
@@ -62,7 +131,7 @@ function limpiarVistaPreviaComprobante() {
 
 function cargarCarrito() {
     try {
-        const guardado = JSON.parse(localStorage.getItem("tienda-carrito"));
+        const guardado = JSON.parse(localStorage.getItem(carritoStorageKey));
         if (Array.isArray(guardado)) carrito = guardado;
     } catch {
         carrito = [];
@@ -70,10 +139,11 @@ function cargarCarrito() {
 }
 
 function guardarCarrito() {
-    localStorage.setItem("tienda-carrito", JSON.stringify(carrito));
+    localStorage.setItem(carritoStorageKey, JSON.stringify(carrito));
 }
 
 async function initializeDistributorAccess() {
+    if (distributorStoreId) return;
     const loginLink = document.getElementById("distributor-login-link");
     const welcome = document.getElementById("distributor-welcome");
     try {
@@ -137,51 +207,71 @@ function iniciarSeguimientoPedido(pedido) {
 }
 
 // 🎨 Renderizar productos
-function renderProductos() {
+async function renderProductos() {
     const contenedor = document.getElementById('productos');
     const estado = document.getElementById('products-status');
     estado.textContent = "Cargando productos...";
-    fetch('/api/products', { credentials: 'same-origin' })
-        .then(async response => {
+    try {
+        let productosRemotos;
+        if (distributorStoreId) {
+            productosRemotos = (await loadDistributorStoreData()).products;
+        } else {
+            const response = await fetch('/api/products', { credentials: 'same-origin' });
             if (!response.ok) throw new Error("No se pudieron cargar los productos.");
-            return response.json();
-        })
-        .then(productosRemotos => {
-            if (!Array.isArray(productosRemotos) || productosRemotos.length === 0) {
-                estado.textContent = "Aún no hay productos disponibles.";
-                contenedor.innerHTML = "";
-                return;
-            }
-            productos.splice(0, productos.length, ...productosRemotos);
-            pintarProductos(contenedor);
-            estado.textContent = "";
-        })
-        .catch(error => {
-            estado.textContent = error.message;
-            pintarProductos(contenedor);
-        });
+            productosRemotos = await response.json();
+        }
+        if (!Array.isArray(productosRemotos) || productosRemotos.length === 0) {
+            estado.textContent = "Aún no hay productos disponibles.";
+            contenedor.replaceChildren();
+            return;
+        }
+        productos.splice(0, productos.length, ...productosRemotos);
+        pintarProductos(contenedor);
+        estado.textContent = "";
+    } catch (error) {
+        estado.textContent = error.message;
+        if (distributorStoreId) contenedor.replaceChildren();
+        else pintarProductos(contenedor);
+    }
 }
 
 function pintarProductos(contenedor) {
-    contenedor.innerHTML = productos.map(p => `
-        <div class="producto">
-            <img src="${p.imagen}" alt="${p.nombre}" loading="lazy" onerror="this.src='https://placehold.co/300x200/667eea/FFFFFF?text=Producto'">
-            <div class="producto-info">
-                <h3>${p.nombre}</h3>
-                <p>${p.descripcion}</p>
-                <div class="precio">$${p.precio}</div>
-                <button class="btn-agregar" onclick="agregarCarrito(${p.id})">
-                    Agregar al carrito
-                </button>
-            </div>
-        </div>
-    `).join('');
+    contenedor.replaceChildren(...productos.map(producto => {
+        const card = document.createElement("article");
+        card.className = "producto";
+        const image = document.createElement("img");
+        image.src = producto.imagen;
+        image.alt = producto.nombre;
+        image.loading = "lazy";
+        image.addEventListener("error", () => {
+            image.src = "https://placehold.co/300x200/667eea/FFFFFF?text=Producto";
+        }, { once: true });
+
+        const info = document.createElement("div");
+        info.className = "producto-info";
+        const name = document.createElement("h3");
+        name.textContent = producto.nombre;
+        const description = document.createElement("p");
+        description.textContent = producto.descripcion || "";
+        const price = document.createElement("div");
+        price.className = "precio";
+        price.textContent = `$${producto.precio}`;
+        const addButton = document.createElement("button");
+        addButton.className = "btn-agregar";
+        addButton.type = "button";
+        addButton.textContent = "Agregar al carrito";
+        addButton.addEventListener("click", () => agregarCarrito(producto.id));
+        info.append(name, description, price, addButton);
+        card.append(image, info);
+        return card;
+    }));
 }
 
 // 🛒 Agregar al carrito
 function agregarCarrito(id) {
-    const producto = productos.find(p => p.id === id);
-    const existente = carrito.find(item => item.id === id);
+    const producto = productos.find(p => String(p.id) === String(id));
+    if (!producto) return;
+    const existente = carrito.find(item => String(item.id) === String(id));
     
     if (existente) {
         existente.cantidad++;
@@ -248,9 +338,14 @@ async function cargarCuentasPago() {
     const contenedor = document.getElementById("metodos-pago");
     contenedor.replaceChildren(document.createTextNode("Cargando cuentas de pago..."));
     try {
-        const response = await fetch("/api/payment-accounts");
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "No se pudieron cargar las cuentas de pago.");
+        let data;
+        if (distributorStoreId) {
+            data = (await loadDistributorStoreData()).paymentAccounts;
+        } else {
+            const response = await fetch("/api/payment-accounts");
+            data = await response.json();
+            if (!response.ok) throw new Error(data.error || "No se pudieron cargar las cuentas de pago.");
+        }
         cuentasPago = data;
         const whatsappNumber = String(cuentasPago.whatsapp || "").trim();
         if (/^[0-9]{8,15}$/.test(whatsappNumber)) {
@@ -306,7 +401,9 @@ async function cargarCuentasPago() {
         if (!metodosPagoDisponibles.some(metodo => String(metodo.cuenta || "").trim())) {
             const aviso = document.createElement("p");
             aviso.className = "payment-setup-notice";
-            aviso.textContent = "El administrador aún no ha configurado las cuentas de pago.";
+            aviso.textContent = distributorStoreId
+                ? "El distribuidor aún no ha configurado las cuentas de pago."
+                : "El administrador aún no ha configurado las cuentas de pago.";
             contenedor.append(aviso);
         }
     } catch (error) {
@@ -347,7 +444,10 @@ async function enviarPedido(event) {
         formData.append("metodoPago", metodoPago.value);
         formData.append("productos", JSON.stringify(carrito.map(item => ({ id: item.id, cantidad: item.cantidad }))));
         formData.append("comprobante", comprobanteInput.files[0]);
-        const response = await fetch("/api/orders", {
+        const orderUrl = distributorStoreId
+            ? `/api/store/${encodeURIComponent(distributorStoreId)}/orders`
+            : "/api/orders";
+        const response = await fetch(orderUrl, {
             method: "POST",
             body: formData
         });
@@ -438,3 +538,4 @@ actualizarCarrito();
 renderProductos();
 cargarCuentasPago();
 initializeDistributorAccess();
+if (!distributorStoreId) loadMainStoreBranding();

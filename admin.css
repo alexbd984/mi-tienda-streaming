@@ -1283,6 +1283,39 @@ header h1 {
     object-fit: contain;
 }
 
+.branding-form {
+    display: grid;
+    gap: 12px;
+    max-width: 560px;
+}
+
+.branding-logo-preview {
+    display: flex;
+    min-height: 72px;
+    align-items: center;
+    color: #667085;
+    font-size: 13px;
+}
+
+.branding-logo-preview .image-preview {
+    max-height: 100px;
+}
+
+.branding-remove-logo {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    gap: 8px;
+    color: #4b5563;
+    font-size: 13px;
+}
+
+.branding-remove-logo input {
+    width: auto;
+    min-height: auto;
+    margin: 0;
+}
+
 @media (max-width: 600px) {
     body {
         padding: 12px;

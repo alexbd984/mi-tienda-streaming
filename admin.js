@@ -16,6 +16,8 @@ let ordersRefreshTimer = null;
 let knownOrderIds = null;
 let ordersView = "pending";
 let cachedOrders = [];
+let storeBrandingPreviewUrl = null;
+let savedStoreLogo = "";
 const maxAdditionalPaymentMethods = 10;
 const fixedPaymentMethods = [
     { id: "nequi", nameInputId: "account-nequi-name", accountInputId: "account-nequi" },
@@ -52,7 +54,14 @@ async function showDashboard() {
     loginPanel.hidden = true;
     dashboard.hidden = false;
     elemento("btn-logout").hidden = false;
-    await Promise.all([loadProducts(), loadPaymentAccounts(), loadEmailSettings(), loadOrders(), loadDistributors()]);
+    await Promise.all([
+        loadProducts(),
+        loadPaymentAccounts(),
+        loadEmailSettings(),
+        loadOrders(),
+        loadDistributors(),
+        loadStoreBranding()
+    ]);
     if (ordersRefreshTimer) clearInterval(ordersRefreshTimer);
     ordersRefreshTimer = setInterval(loadOrders, 15000);
 }
@@ -136,6 +145,63 @@ function setEmailTestControlsDisabled(disabled) {
     elemento("email-test-form").querySelectorAll("input, button").forEach(control => {
         control.disabled = disabled;
     });
+}
+
+function setStoreBrandingControlsDisabled(disabled) {
+    elemento("admin-store-branding-form").querySelectorAll("input, button").forEach(control => {
+        control.disabled = disabled;
+    });
+}
+
+function updateStoreBrandingPreview() {
+    const preview = elemento("admin-store-logo-preview");
+    const emptyMessage = elemento("admin-store-logo-empty");
+    const removeLogo = elemento("admin-store-logo-remove");
+    const selectedFile = elemento("admin-store-logo").files[0];
+    if (storeBrandingPreviewUrl) {
+        URL.revokeObjectURL(storeBrandingPreviewUrl);
+        storeBrandingPreviewUrl = null;
+    }
+
+    if (selectedFile) {
+        storeBrandingPreviewUrl = URL.createObjectURL(selectedFile);
+        preview.src = storeBrandingPreviewUrl;
+        preview.hidden = false;
+        emptyMessage.hidden = true;
+        removeLogo.checked = false;
+        removeLogo.disabled = true;
+    } else if (removeLogo.checked) {
+        preview.removeAttribute("src");
+        preview.hidden = true;
+        emptyMessage.textContent = "El logo se quitará al guardar.";
+        emptyMessage.hidden = false;
+        removeLogo.disabled = !savedStoreLogo;
+    } else {
+        if (savedStoreLogo) preview.src = savedStoreLogo;
+        else preview.removeAttribute("src");
+        preview.hidden = !savedStoreLogo;
+        emptyMessage.textContent = "Aún no hay un logo configurado.";
+        emptyMessage.hidden = Boolean(savedStoreLogo);
+        removeLogo.disabled = !savedStoreLogo;
+    }
+}
+
+async function loadStoreBranding() {
+    setStoreBrandingControlsDisabled(true);
+    elemento("admin-store-branding-status").textContent = "Cargando identidad de la tienda...";
+    try {
+        const branding = await request("/api/admin/store-branding");
+        elemento("admin-store-name").value = branding.name || "";
+        savedStoreLogo = branding.logo || "";
+        elemento("admin-store-logo").value = "";
+        elemento("admin-store-logo-remove").checked = false;
+        elemento("admin-store-branding-status").textContent = "";
+    } catch (error) {
+        elemento("admin-store-branding-status").textContent = error.message;
+    } finally {
+        setStoreBrandingControlsDisabled(false);
+        updateStoreBrandingPreview();
+    }
 }
 
 async function loadEmailSettings() {
@@ -654,6 +720,49 @@ elemento("whatsapp-settings-form").addEventListener("submit", async event => {
     }
 });
 
+elemento("admin-store-logo").addEventListener("change", () => {
+    const file = elemento("admin-store-logo").files[0];
+    if (file && !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        elemento("admin-store-logo").value = "";
+        elemento("admin-store-branding-status").textContent = "Selecciona un logo JPG, PNG o WebP.";
+    } else if (file && file.size > 5 * 1024 * 1024) {
+        elemento("admin-store-logo").value = "";
+        elemento("admin-store-branding-status").textContent = "El logo no puede superar 5 MB.";
+    } else {
+        elemento("admin-store-branding-status").textContent = "";
+    }
+    updateStoreBrandingPreview();
+});
+
+elemento("admin-store-logo-remove").addEventListener("change", updateStoreBrandingPreview);
+
+elemento("admin-store-branding-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    setStoreBrandingControlsDisabled(true);
+    elemento("admin-store-branding-status").textContent = "Guardando identidad...";
+    try {
+        const formData = new FormData();
+        formData.append("name", elemento("admin-store-name").value.trim());
+        const file = elemento("admin-store-logo").files[0];
+        if (file) formData.append("logo", file);
+        if (elemento("admin-store-logo-remove").checked) formData.append("removeLogo", "true");
+        const branding = await request("/api/admin/store-branding", {
+            method: "PUT",
+            body: formData
+        });
+        elemento("admin-store-name").value = branding.name;
+        elemento("admin-store-logo").value = "";
+        elemento("admin-store-logo-remove").checked = false;
+        savedStoreLogo = branding.logo || "";
+        elemento("admin-store-branding-status").textContent = "Nombre y logo guardados correctamente.";
+    } catch (error) {
+        elemento("admin-store-branding-status").textContent = error.message;
+    } finally {
+        setStoreBrandingControlsDisabled(false);
+        updateStoreBrandingPreview();
+    }
+});
+
 elemento("distributor-form").addEventListener("submit", async event => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -873,7 +982,7 @@ ordersList.addEventListener("click", event => {
 
 elemento("orders-view-toggle").addEventListener("click", () => {
     ordersView = ordersView === "pending" ? "archived" : "pending";
-    elemento("orders-view-toggle").textContent = ordersView === "archived" ? "Ver pendientes" : "Ver archivados";
+    elemento("orders-view-toggle").textContent = ordersView === "archived" ? "Ver pendientes" : "Confirmados";
     elemento("orders-description").textContent = ordersView === "archived"
         ? "Pedidos entregados archivados."
         : "Los pedidos pendientes aparecen aquí automáticamente.";
@@ -923,7 +1032,7 @@ orderDetailsDialog.addEventListener("click", async event => {
         elemento("orders-status").textContent = result.emailStatus === "sent"
             ? "Pedido entregado en la página y enviado por correo; quedó archivado."
             : result.emailStatus === "failed"
-                ? "Pedido entregado en la página y archivado; falló el correo. Puedes reintentarlo en «Ver archivados»."
+                ? "Pedido entregado en la página y archivado; falló el correo. Puedes reintentarlo en «Confirmados»."
                 : "Pedido entregado en la página y archivado; configura SMTP para enviar el correo.";
     } catch (error) {
         elemento("order-details-status").textContent = error.message;

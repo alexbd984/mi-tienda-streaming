@@ -546,7 +546,22 @@ header h1 {
     box-shadow: 0 5px 12px rgba(83, 101, 215, 0.22);
 }
 
+.store-brand-logo {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 auto;
+    border-radius: 13px;
+    object-fit: contain;
+}
+
+.store-page .store-brand-mark[hidden],
+.store-page .store-brand-logo[hidden] {
+    display: none;
+}
+
 .store-page .store-header h1 {
+    min-width: 0;
+    overflow-wrap: anywhere;
     color: #20283a;
     font-size: clamp(18px, 2vw, 22px);
     letter-spacing: -0.025em;
@@ -574,6 +589,12 @@ header h1 {
     text-decoration: none;
     white-space: nowrap;
     transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.store-page .btn-distribuidor[hidden],
+.store-page .btn-admin[hidden],
+.store-page .distributor-welcome[hidden] {
+    display: none;
 }
 
 .store-page .btn-carrito {
@@ -736,6 +757,10 @@ header h1 {
     right: 26px;
     bottom: 26px;
     box-shadow: 0 8px 22px rgba(21, 148, 83, 0.25);
+}
+
+.store-page .btn-whatsapp[hidden] {
+    display: none;
 }
 
 .store-page .modal {

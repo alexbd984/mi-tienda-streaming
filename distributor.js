@@ -15,6 +15,8 @@ let knownOrderIds = null;
 let ordersView = "pending";
 let cachedOrders = [];
 let previewObjectUrl = null;
+let storeBrandingPreviewUrl = null;
+let savedStoreLogo = "";
 const maxAdditionalPaymentMethods = 10;
 const fixedPaymentMethods = [
     { id: "nequi", nameInputId: "account-nequi-name", accountInputId: "account-nequi" },
@@ -61,12 +63,13 @@ function showLogin(message = "") {
     elemento("login-status").textContent = message;
 }
 
-async function showDashboard(name) {
+async function showDashboard(name, distributorId) {
     loginPanel.hidden = true;
     dashboard.hidden = false;
     elemento("distributor-nav").hidden = false;
     elemento("distributor-display-name").textContent = name || "distribuidor";
-    await Promise.all([loadProducts(), loadPaymentAccounts(), loadOrders()]);
+    elemento("distributor-store-link").href = `/tienda/${encodeURIComponent(distributorId)}`;
+    await Promise.all([loadProducts(), loadPaymentAccounts(), loadOrders(), loadStoreBranding()]);
     if (ordersRefreshTimer) clearInterval(ordersRefreshTimer);
     ordersRefreshTimer = setInterval(loadOrders, 15000);
 }
@@ -119,11 +122,68 @@ function renderProducts(products) {
 async function loadProducts() {
     elemento("products-status").textContent = "Cargando productos...";
     try {
-        const products = await request("/api/products");
+        const products = await request("/api/distributor/products");
         renderProducts(products);
         elemento("products-status").textContent = "";
     } catch (error) {
         elemento("products-status").textContent = error.message;
+    }
+}
+
+function setStoreBrandingControlsDisabled(disabled) {
+    elemento("distributor-store-branding-form").querySelectorAll("input, button").forEach(control => {
+        control.disabled = disabled;
+    });
+}
+
+function updateStoreBrandingPreview() {
+    const preview = elemento("distributor-store-logo-preview");
+    const emptyMessage = elemento("distributor-store-logo-empty");
+    const removeLogo = elemento("distributor-store-logo-remove");
+    const selectedFile = elemento("distributor-store-logo").files[0];
+    if (storeBrandingPreviewUrl) {
+        URL.revokeObjectURL(storeBrandingPreviewUrl);
+        storeBrandingPreviewUrl = null;
+    }
+
+    if (selectedFile) {
+        storeBrandingPreviewUrl = URL.createObjectURL(selectedFile);
+        preview.src = storeBrandingPreviewUrl;
+        preview.hidden = false;
+        emptyMessage.hidden = true;
+        removeLogo.checked = false;
+        removeLogo.disabled = true;
+    } else if (removeLogo.checked) {
+        preview.removeAttribute("src");
+        preview.hidden = true;
+        emptyMessage.textContent = "El logo se quitará al guardar.";
+        emptyMessage.hidden = false;
+        removeLogo.disabled = !savedStoreLogo;
+    } else {
+        if (savedStoreLogo) preview.src = savedStoreLogo;
+        else preview.removeAttribute("src");
+        preview.hidden = !savedStoreLogo;
+        emptyMessage.textContent = "Aún no hay un logo configurado.";
+        emptyMessage.hidden = Boolean(savedStoreLogo);
+        removeLogo.disabled = !savedStoreLogo;
+    }
+}
+
+async function loadStoreBranding() {
+    setStoreBrandingControlsDisabled(true);
+    elemento("distributor-store-branding-status").textContent = "Cargando identidad de la tienda...";
+    try {
+        const branding = await request("/api/distributor/store-branding");
+        elemento("distributor-store-name").value = branding.name || "";
+        savedStoreLogo = branding.logo || "";
+        elemento("distributor-store-logo").value = "";
+        elemento("distributor-store-logo-remove").checked = false;
+        elemento("distributor-store-branding-status").textContent = "";
+    } catch (error) {
+        elemento("distributor-store-branding-status").textContent = error.message;
+    } finally {
+        setStoreBrandingControlsDisabled(false);
+        updateStoreBrandingPreview();
     }
 }
 
@@ -460,7 +520,7 @@ loginForm.addEventListener("submit", async event => {
             })
         });
         elemento("distributor-password").value = "";
-        await showDashboard(result.name);
+        await showDashboard(result.name, result.id);
     } catch (error) {
         elemento("login-status").textContent = error.message;
     } finally {
@@ -558,7 +618,7 @@ productList.addEventListener("click", async event => {
 
 elemento("orders-view-toggle").addEventListener("click", () => {
     ordersView = ordersView === "pending" ? "archived" : "pending";
-    elemento("orders-view-toggle").textContent = ordersView === "archived" ? "Ver pendientes" : "Ver archivados";
+    elemento("orders-view-toggle").textContent = ordersView === "archived" ? "Ver pendientes" : "Confirmados";
     elemento("orders-description").textContent = ordersView === "archived"
         ? "Pedidos entregados archivados."
         : "Los pedidos pendientes aparecen aquí automáticamente.";
@@ -631,7 +691,7 @@ orderDetailsDialog.addEventListener("click", async event => {
         elemento("orders-status").textContent = result.emailStatus === "sent"
             ? "Pedido entregado en la página y enviado por correo; quedó archivado."
             : result.emailStatus === "failed"
-                ? "Pedido entregado en la página y archivado; falló el correo. Puedes reintentarlo en «Ver archivados»."
+                ? "Pedido entregado en la página y archivado; falló el correo. Puedes reintentarlo en «Confirmados»."
                 : "Pedido entregado en la página y archivado; configura SMTP para enviar el correo.";
     } catch (error) {
         elemento("order-details-status").textContent = error.message;
@@ -685,6 +745,49 @@ elemento("whatsapp-settings-form").addEventListener("submit", async event => {
     }
 });
 
+elemento("distributor-store-logo").addEventListener("change", () => {
+    const file = elemento("distributor-store-logo").files[0];
+    if (file && !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        elemento("distributor-store-logo").value = "";
+        elemento("distributor-store-branding-status").textContent = "Selecciona un logo JPG, PNG o WebP.";
+    } else if (file && file.size > 5 * 1024 * 1024) {
+        elemento("distributor-store-logo").value = "";
+        elemento("distributor-store-branding-status").textContent = "El logo no puede superar 5 MB.";
+    } else {
+        elemento("distributor-store-branding-status").textContent = "";
+    }
+    updateStoreBrandingPreview();
+});
+
+elemento("distributor-store-logo-remove").addEventListener("change", updateStoreBrandingPreview);
+
+elemento("distributor-store-branding-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    setStoreBrandingControlsDisabled(true);
+    elemento("distributor-store-branding-status").textContent = "Guardando identidad...";
+    try {
+        const formData = new FormData();
+        formData.append("name", elemento("distributor-store-name").value.trim());
+        const file = elemento("distributor-store-logo").files[0];
+        if (file) formData.append("logo", file);
+        if (elemento("distributor-store-logo-remove").checked) formData.append("removeLogo", "true");
+        const branding = await request("/api/distributor/store-branding", {
+            method: "PUT",
+            body: formData
+        });
+        elemento("distributor-store-name").value = branding.name;
+        elemento("distributor-store-logo").value = "";
+        elemento("distributor-store-logo-remove").checked = false;
+        savedStoreLogo = branding.logo || "";
+        elemento("distributor-store-branding-status").textContent = "Nombre y logo guardados correctamente.";
+    } catch (error) {
+        elemento("distributor-store-branding-status").textContent = error.message;
+    } finally {
+        setStoreBrandingControlsDisabled(false);
+        updateStoreBrandingPreview();
+    }
+});
+
 elemento("btn-add-payment-method").addEventListener("click", () => {
     const methods = getAdditionalPaymentMethods();
     if (methods.length >= maxAdditionalPaymentMethods) {
@@ -731,7 +834,7 @@ elemento("payment-accounts-form").addEventListener("input", event => {
 async function checkDistributorSession() {
     try {
         const session = await request("/api/distributor/session");
-        if (session.authenticated) await showDashboard(session.name);
+        if (session.authenticated) await showDashboard(session.name, session.id);
     } catch (error) {
         elemento("login-status").textContent = error.message;
     }

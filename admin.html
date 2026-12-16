@@ -43,6 +43,32 @@
                 </div>
             </div>
 
+            <section class="admin-panel branding-settings" aria-labelledby="admin-store-branding-title">
+                <h2 id="admin-store-branding-title">Nombre y logo de la tienda</h2>
+                <p class="panel-intro">Esta identidad aparecerá en la cabecera de la tienda principal.</p>
+                <form id="admin-store-branding-form" class="branding-form">
+                    <div class="form-field email-config-field">
+                        <label for="admin-store-name">Nombre de la tienda</label>
+                        <input id="admin-store-name" name="name" maxlength="100" required>
+                    </div>
+                    <div class="form-field email-config-field">
+                        <label for="admin-store-logo">Logo de la tienda</label>
+                        <input id="admin-store-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp">
+                        <small class="field-help">JPG, PNG o WebP · máximo 5 MB.</small>
+                        <div class="branding-logo-preview">
+                            <img id="admin-store-logo-preview" class="image-preview" alt="Vista previa del logo de la tienda" hidden>
+                            <span id="admin-store-logo-empty">Aún no hay un logo configurado.</span>
+                        </div>
+                        <label class="branding-remove-logo">
+                            <input id="admin-store-logo-remove" type="checkbox">
+                            Quitar logo actual
+                        </label>
+                    </div>
+                    <p id="admin-store-branding-status" class="admin-status" aria-live="polite"></p>
+                    <button id="admin-store-branding-save" class="admin-primary" type="submit">Guardar nombre y logo</button>
+                </form>
+            </section>
+
             <section class="admin-panel admin-orders" aria-labelledby="orders-title">
                 <div class="orders-heading">
                     <div>
@@ -51,7 +77,7 @@
                     </div>
                     <div class="orders-controls">
                         <span id="orders-count" class="orders-count" aria-live="polite">0 pendientes</span>
-                        <button id="orders-view-toggle" class="admin-secondary" type="button">Ver archivados</button>
+                        <button id="orders-view-toggle" class="admin-secondary" type="button">Confirmados</button>
                     </div>
                 </div>
                 <p id="orders-status" class="admin-status" aria-live="polite"></p>

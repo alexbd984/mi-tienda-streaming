@@ -25,6 +25,7 @@ const dataDir = path.join(__dirname, "data");
 const environmentFile = path.join(__dirname, ".env");
 const dataFile = path.join(dataDir, "products.json");
 const paymentAccountsFile = path.join(dataDir, "payment-accounts.json");
+const storeBrandingFile = path.join(dataDir, "store-branding.json");
 const ordersFile = path.join(dataDir, "orders.json");
 const orderSequenceFile = path.join(dataDir, "order-sequence.json");
 const distributorsFile = path.join(dataDir, "distributors.json");
@@ -48,6 +49,12 @@ if (!fs.existsSync(paymentAccountsFile)) {
         breb: "",
         whatsapp: "573134875438",
         metodosAdicionales: []
+    }, null, 2));
+}
+if (!fs.existsSync(storeBrandingFile)) {
+    fs.writeFileSync(storeBrandingFile, JSON.stringify({
+        name: "Mi Tienda de Streaming",
+        logo: ""
     }, null, 2));
 }
 if (!fs.existsSync(ordersFile)) fs.writeFileSync(ordersFile, "[]");
@@ -86,7 +93,35 @@ function writeOrders(orders) {
 }
 
 function readDistributors() {
-    return JSON.parse(fs.readFileSync(distributorsFile, "utf8"));
+    const distributors = JSON.parse(fs.readFileSync(distributorsFile, "utf8"));
+    const needsCatalog = distributors.some(distributor => !Array.isArray(distributor.products));
+    const needsAccounts = distributors.some(distributor =>
+        !distributor.paymentAccounts || typeof distributor.paymentAccounts !== "object"
+    );
+    const needsStorefront = distributors.some(distributor =>
+        !distributor.storefront || typeof distributor.storefront !== "object"
+    );
+    if (!needsCatalog && !needsAccounts && !needsStorefront) return distributors;
+
+    const initialCatalog = needsCatalog ? readProducts() : [];
+    const initialAccounts = needsAccounts ? readPaymentAccounts() : {};
+    let updated = false;
+    for (const distributor of distributors) {
+        if (!Array.isArray(distributor.products)) {
+            distributor.products = initialCatalog.map(product => ({ ...product }));
+            updated = true;
+        }
+        if (!distributor.paymentAccounts || typeof distributor.paymentAccounts !== "object") {
+            distributor.paymentAccounts = emptyDistributorPaymentAccounts(initialAccounts);
+            updated = true;
+        }
+        if (!distributor.storefront || typeof distributor.storefront !== "object") {
+            distributor.storefront = { name: distributor.name || "Tienda de distribuidor", logo: "" };
+            updated = true;
+        }
+    }
+    if (updated) writeDistributors(distributors);
+    return distributors;
 }
 
 function writeDistributors(distributors) {
@@ -107,8 +142,47 @@ function verifyDistributorPassword(password, storedHash) {
 }
 
 function sanitizeDistributor(distributor) {
-    const { passwordHash, ...safeDistributor } = distributor;
+    const { passwordHash, products, paymentAccounts, storefront, ...safeDistributor } = distributor;
     return safeDistributor;
+}
+
+function getActiveDistributor(req, distributors) {
+    const sessionId = parseCookies(req.headers.cookie).distributor_session;
+    const session = sessionId ? sessions.get(sessionId) : null;
+    if (session?.role !== "distributor") return null;
+    return (distributors || readDistributors()).find(item => item.id === session.distributorId && item.active) || null;
+}
+
+function cloneInitialPaymentAccounts() {
+    return emptyDistributorPaymentAccounts(readPaymentAccounts());
+}
+
+function emptyDistributorPaymentAccounts(defaults) {
+    return {
+        nequiNombre: defaults.nequiNombre || "Nequi",
+        nequi: "",
+        daviplataNombre: defaults.daviplataNombre || "Daviplata",
+        daviplata: "",
+        brebNombre: defaults.brebNombre || "Bre-B",
+        breb: "",
+        whatsapp: "",
+        metodosAdicionales: []
+    };
+}
+
+function removeUnusedUpload(imagePath) {
+    if (typeof imagePath !== "string" || !imagePath.startsWith("/uploads/")) return;
+    const filename = path.basename(imagePath);
+    const isUsedGlobally = readProducts().some(product => product.imagen === imagePath);
+    const isUsedByDistributor = readDistributors().some(distributor =>
+        distributor.products.some(product => product.imagen === imagePath) ||
+        distributor.storefront?.logo === imagePath
+    );
+    const isUsedByMainStore = readStoreBranding().logo === imagePath;
+    if (!isUsedGlobally && !isUsedByDistributor && !isUsedByMainStore) {
+        const oldPath = path.join(uploadsDir, filename);
+        if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+    }
 }
 
 function reserveNextOrderId(orders) {
@@ -143,6 +217,15 @@ function writePaymentAccounts(accounts) {
     fs.renameSync(`${paymentAccountsFile}.tmp`, paymentAccountsFile);
 }
 
+function readStoreBranding() {
+    return JSON.parse(fs.readFileSync(storeBrandingFile, "utf8"));
+}
+
+function writeStoreBranding(branding) {
+    fs.writeFileSync(`${storeBrandingFile}.tmp`, JSON.stringify(branding, null, 2));
+    fs.renameSync(`${storeBrandingFile}.tmp`, storeBrandingFile);
+}
+
 function validImageFile(file) {
     if (file.mime === "image/jpeg") {
         return file.content.length >= 3 && file.content[0] === 0xff && file.content[1] === 0xd8 && file.content[2] === 0xff;
@@ -156,6 +239,13 @@ function validImageFile(file) {
             file.content.toString("ascii", 8, 12) === "WEBP";
     }
     return false;
+}
+
+function saveImageUpload(file) {
+    const extension = file.mime === "image/png" ? ".png" : file.mime === "image/webp" ? ".webp" : ".jpg";
+    const filename = `${Date.now()}-${crypto.randomBytes(8).toString("hex")}${extension}`;
+    fs.writeFileSync(path.join(uploadsDir, filename), file.content, { flag: "wx" });
+    return `/uploads/${filename}`;
 }
 
 function getSmtpConfig() {
@@ -500,11 +590,7 @@ function requireAdmin(req, res) {
 }
 
 function requireDistributor(req, res) {
-    const sessionId = parseCookies(req.headers.cookie).distributor_session;
-    const session = sessionId ? sessions.get(sessionId) : null;
-    const isActive = session?.role === "distributor" &&
-        readDistributors().some(item => item.id === session.distributorId && item.active);
-    if (!isActive) {
+    if (!getActiveDistributor(req)) {
         sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
         return false;
     }
@@ -513,6 +599,14 @@ function requireDistributor(req, res) {
 
 function requireRouteRole(role, req, res) {
     return role === "distributor" ? requireDistributor(req, res) : requireAdmin(req, res);
+}
+
+function requireOrderOwnership(role, req, res, order) {
+    if (role !== "distributor") return true;
+    const distributor = getActiveDistributor(req);
+    if (distributor && order?.distributorId === distributor.id) return true;
+    sendJson(res, 404, { error: "Pedido no encontrado." });
+    return false;
 }
 
 function setSessionCookie(req, res, name, value, maxAge) {
@@ -555,6 +649,157 @@ async function handleRequest(req, res) {
         return;
     }
 
+    if (pathname === "/api/store-branding" && req.method === "GET") {
+        try {
+            res.setHeader("Cache-Control", "no-store");
+            sendJson(res, 200, readStoreBranding());
+        } catch {
+            sendJson(res, 500, { error: "No se pudo cargar la identidad de la tienda." });
+        }
+        return;
+    }
+
+    if (pathname === "/api/distributor/products" && req.method === "GET") {
+        if (!requireDistributor(req, res)) return;
+        try {
+            const distributor = getActiveDistributor(req);
+            if (!distributor) {
+                sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
+                return;
+            }
+            sendJson(res, 200, distributor.products);
+        } catch {
+            sendJson(res, 500, { error: "No se pudo leer el catálogo del distribuidor." });
+        }
+        return;
+    }
+
+    const publicStoreMatch = pathname.match(/^\/api\/store\/([A-Za-z0-9_-]+)$/);
+    if (publicStoreMatch && req.method === "GET") {
+        try {
+            const distributor = readDistributors().find(item =>
+                item.id === publicStoreMatch[1] && item.active
+            );
+            if (!distributor) {
+                sendJson(res, 404, { error: "Esta tienda no está disponible." });
+                return;
+            }
+            res.setHeader("Cache-Control", "no-store");
+            sendJson(res, 200, {
+                id: distributor.id,
+                name: distributor.storefront.name || distributor.name,
+                branding: distributor.storefront,
+                products: distributor.products,
+                paymentAccounts: distributor.paymentAccounts
+            });
+        } catch {
+            sendJson(res, 500, { error: "No se pudo cargar la tienda del distribuidor." });
+        }
+        return;
+    }
+
+    const storeBrandingRole = pathname.match(/^\/api\/(admin|distributor)\/store-branding$/)?.[1];
+    if (storeBrandingRole && req.method === "GET") {
+        if (!requireRouteRole(storeBrandingRole, req, res)) return;
+        res.setHeader("Cache-Control", "private, no-store");
+        try {
+            if (storeBrandingRole === "admin") {
+                sendJson(res, 200, readStoreBranding());
+                return;
+            }
+            const distributor = getActiveDistributor(req);
+            if (!distributor) {
+                sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
+                return;
+            }
+            sendJson(res, 200, distributor.storefront);
+        } catch {
+            sendJson(res, 500, { error: "No se pudo cargar la identidad de la tienda." });
+        }
+        return;
+    }
+
+    if (storeBrandingRole && req.method === "PUT") {
+        if (!requireRouteRole(storeBrandingRole, req, res)) return;
+        let uploadedLogo = "";
+        let brandingSaved = false;
+        try {
+            const contentTypeHeader = req.headers["content-type"] || "";
+            if (!contentTypeHeader.startsWith("multipart/form-data")) {
+                sendJson(res, 415, { error: "Envía el nombre y el logo en formato de formulario." });
+                return;
+            }
+            const body = await readBody(req, 6 * 1024 * 1024);
+            const { fields, file } = parseMultipart(body, contentTypeHeader);
+            const name = String(fields.name || "").trim();
+            if (!name || name.length > 100) {
+                sendJson(res, 400, { error: "El nombre de la tienda es obligatorio y debe tener hasta 100 caracteres." });
+                return;
+            }
+            if (file && (
+                file.fieldName !== "logo" ||
+                !["image/jpeg", "image/png", "image/webp"].includes(file.mime) ||
+                file.content.length > 5 * 1024 * 1024 ||
+                !validImageFile(file)
+            )) {
+                sendJson(res, 400, { error: "El logo debe ser una imagen JPG, PNG o WebP válida de máximo 5 MB." });
+                return;
+            }
+
+            let distributors = null;
+            let distributor = null;
+            let currentBranding;
+            if (storeBrandingRole === "admin") {
+                currentBranding = readStoreBranding();
+            } else {
+                distributors = readDistributors();
+                distributor = getActiveDistributor(req, distributors);
+                if (!distributor) {
+                    sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
+                    return;
+                }
+                currentBranding = distributor.storefront;
+            }
+
+            const oldLogo = currentBranding.logo || "";
+            const branding = {
+                name,
+                logo: fields.removeLogo === "true" ? "" : oldLogo
+            };
+            if (file) {
+                uploadedLogo = saveImageUpload(file);
+                branding.logo = uploadedLogo;
+            }
+
+            if (storeBrandingRole === "admin") {
+                writeStoreBranding(branding);
+            } else {
+                distributor.storefront = branding;
+                writeDistributors(distributors);
+            }
+            brandingSaved = true;
+            if (oldLogo && oldLogo !== branding.logo) removeUnusedUpload(oldLogo);
+            sendJson(res, 200, branding);
+        } catch (error) {
+            if (!brandingSaved && uploadedLogo) {
+                try {
+                    fs.unlinkSync(path.join(uploadsDir, path.basename(uploadedLogo)));
+                } catch (cleanupError) {
+                    if (cleanupError.code !== "ENOENT") {
+                        console.error("No se pudo limpiar el logo no guardado:", cleanupError.message);
+                    }
+                }
+            }
+            console.error("No se pudo guardar la identidad de la tienda:", error.message);
+            sendJson(res, 500, {
+                error: brandingSaved
+                    ? "La identidad se guardó, pero no se pudo limpiar el logo anterior."
+                    : "No se pudo guardar la identidad de la tienda."
+            });
+        }
+        return;
+    }
+
     if (pathname === "/api/payment-accounts" && req.method === "GET") {
         try { sendJson(res, 200, readPaymentAccounts()); }
         catch { sendJson(res, 500, { error: "No se pudieron leer las cuentas de pago." }); }
@@ -564,7 +809,14 @@ async function handleRequest(req, res) {
     const paymentAccountsRole = pathname.match(/^\/api\/(admin|distributor)\/payment-accounts$/)?.[1];
     if (paymentAccountsRole && req.method === "GET") {
         if (!requireRouteRole(paymentAccountsRole, req, res)) return;
-        try { sendJson(res, 200, readPaymentAccounts()); }
+        try {
+            const distributor = paymentAccountsRole === "distributor" ? getActiveDistributor(req) : null;
+            if (paymentAccountsRole === "distributor" && !distributor) {
+                sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
+                return;
+            }
+            sendJson(res, 200, distributor ? distributor.paymentAccounts : readPaymentAccounts());
+        }
         catch { sendJson(res, 500, { error: "No se pudieron leer las cuentas de pago." }); }
         return;
     }
@@ -579,9 +831,25 @@ async function handleRequest(req, res) {
                 sendJson(res, 400, { error: "Ingresa un número de WhatsApp con código de país, solo con dígitos." });
                 return;
             }
-            const accounts = readPaymentAccounts();
+            const distributor = whatsappRole === "distributor" ? getActiveDistributor(req) : null;
+            if (whatsappRole === "distributor" && !distributor) {
+                sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
+                return;
+            }
+            const accounts = distributor ? distributor.paymentAccounts : readPaymentAccounts();
             accounts.whatsapp = whatsapp;
-            writePaymentAccounts(accounts);
+            if (distributor) {
+                const distributors = readDistributors();
+                const current = distributors.find(item => item.id === distributor.id);
+                if (!current) {
+                    sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
+                    return;
+                }
+                current.paymentAccounts = accounts;
+                writeDistributors(distributors);
+            } else {
+                writePaymentAccounts(accounts);
+            }
             sendJson(res, 200, { whatsapp });
         } catch {
             sendJson(res, 500, { error: "No se pudo guardar el número de WhatsApp." });
@@ -666,7 +934,12 @@ async function handleRequest(req, res) {
         if (!requireRouteRole(paymentAccountDeleteMatch[1], req, res)) return;
         try {
             const methodId = paymentAccountDeleteMatch[2];
-            const accounts = readPaymentAccounts();
+            const distributor = paymentAccountDeleteMatch[1] === "distributor" ? getActiveDistributor(req) : null;
+            if (paymentAccountDeleteMatch[1] === "distributor" && !distributor) {
+                sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
+                return;
+            }
+            const accounts = distributor ? distributor.paymentAccounts : readPaymentAccounts();
             if (["nequi", "daviplata", "breb"].includes(methodId)) {
                 if (!String(accounts[methodId] || "").trim()) {
                     sendJson(res, 404, { error: "El método de pago ya no está configurado." });
@@ -682,7 +955,18 @@ async function handleRequest(req, res) {
                 }
                 accounts.metodosAdicionales = remainingMethods;
             }
-            writePaymentAccounts(accounts);
+            if (distributor) {
+                const distributors = readDistributors();
+                const current = distributors.find(item => item.id === distributor.id);
+                if (!current) {
+                    sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
+                    return;
+                }
+                current.paymentAccounts = accounts;
+                writeDistributors(distributors);
+            } else {
+                writePaymentAccounts(accounts);
+            }
             sendJson(res, 200, accounts);
         } catch {
             sendJson(res, 500, { error: "No se pudo eliminar el método de pago." });
@@ -695,13 +979,20 @@ async function handleRequest(req, res) {
         try {
             const data = JSON.parse((await readBody(req)).toString("utf8"));
             const additionalMethods = data.metodosAdicionales === undefined ? [] : data.metodosAdicionales;
-            const currentAccounts = readPaymentAccounts();
-            const whatsapp = String(data.whatsapp ?? currentAccounts.whatsapp ?? "573134875438").trim();
+            const distributor = paymentAccountsRole === "distributor" ? getActiveDistributor(req) : null;
+            if (paymentAccountsRole === "distributor" && !distributor) {
+                sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
+                return;
+            }
+            const currentAccounts = distributor ? distributor.paymentAccounts : readPaymentAccounts();
+            const whatsapp = String(
+                data.whatsapp ?? currentAccounts.whatsapp ?? (paymentAccountsRole === "distributor" ? "" : "573134875438")
+            ).trim();
             if (!Array.isArray(additionalMethods) || additionalMethods.length > 10) {
                 sendJson(res, 400, { error: "Puedes guardar hasta 10 bancos adicionales." });
                 return;
             }
-            if (!/^[0-9]{8,15}$/.test(whatsapp)) {
+            if ((paymentAccountsRole === "admin" || whatsapp) && !/^[0-9]{8,15}$/.test(whatsapp)) {
                 sendJson(res, 400, { error: "Ingresa un número de WhatsApp con código de país, solo con dígitos." });
                 return;
             }
@@ -740,7 +1031,18 @@ async function handleRequest(req, res) {
                 whatsapp,
                 metodosAdicionales: normalizedMethods
             };
-            writePaymentAccounts(accounts);
+            if (distributor) {
+                const distributors = readDistributors();
+                const current = distributors.find(item => item.id === distributor.id);
+                if (!current) {
+                    sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
+                    return;
+                }
+                current.paymentAccounts = accounts;
+                writeDistributors(distributors);
+            } else {
+                writePaymentAccounts(accounts);
+            }
             sendJson(res, 200, accounts);
         } catch {
             sendJson(res, 400, { error: "No se pudieron guardar las cuentas de pago." });
@@ -748,9 +1050,17 @@ async function handleRequest(req, res) {
         return;
     }
 
-    if (pathname === "/api/orders" && req.method === "POST") {
+    const storefrontOrderMatch = pathname.match(/^\/api\/store\/([A-Za-z0-9_-]+)\/orders$/);
+    if ((pathname === "/api/orders" || storefrontOrderMatch) && req.method === "POST") {
         let receiptPath = null;
         try {
+            const storeDistributor = storefrontOrderMatch
+                ? readDistributors().find(item => item.id === storefrontOrderMatch[1] && item.active)
+                : null;
+            if (storefrontOrderMatch && !storeDistributor) {
+                sendJson(res, 404, { error: "Esta tienda no está disponible." });
+                return;
+            }
             const contentTypeHeader = req.headers["content-type"] || "";
             if (!contentTypeHeader.startsWith("multipart/form-data")) {
                 sendJson(res, 415, { error: "Adjunta el comprobante de pago para registrar el pedido." });
@@ -771,7 +1081,7 @@ async function handleRequest(req, res) {
                 sendJson(res, 400, { error: "Ingresa un nombre y un correo electrónico válidos." });
                 return;
             }
-            const accounts = readPaymentAccounts();
+            const accounts = storeDistributor ? storeDistributor.paymentAccounts : readPaymentAccounts();
             const additionalMethod = (Array.isArray(accounts.metodosAdicionales) ? accounts.metodosAdicionales : [])
                 .find(method => method.id === metodoPago);
             if (!["nequi", "daviplata", "breb"].includes(metodoPago) && !additionalMethod) {
@@ -805,7 +1115,7 @@ async function handleRequest(req, res) {
                 ? additionalMethod.nombre
                 : String(accounts[`${metodoPago}Nombre`] || defaultPaymentNames[metodoPago]);
 
-            const products = readProducts();
+            const products = storeDistributor ? storeDistributor.products : readProducts();
             const lineItems = [];
             for (const item of payload.productos) {
                 const product = products.find(entry => Number(entry.id) === Number(item.id));
@@ -841,17 +1151,10 @@ async function handleRequest(req, res) {
                 confirmationEmailStatus: "not_configured",
                 adminNotificationEmailStatus: "not_configured"
             };
-            const distributorSessionId = parseCookies(req.headers.cookie).distributor_session;
-            const distributorSession = distributorSessionId ? sessions.get(distributorSessionId) : null;
-            if (distributorSession?.role === "distributor") {
-                const distributor = readDistributors().find(item =>
-                    item.id === distributorSession.distributorId && item.active
-                );
-                if (distributor) {
-                    order.distributorId = distributor.id;
-                    order.distributorName = distributor.name;
-                    order.distributorEmail = distributor.email;
-                }
+            if (storeDistributor) {
+                order.distributorId = storeDistributor.id;
+                order.distributorName = storeDistributor.name;
+                order.distributorEmail = storeDistributor.email;
             }
             const extension = file.mime === "image/png" ? ".png" : file.mime === "image/webp" ? ".webp" : ".jpg";
             const receiptFilename = `${crypto.randomBytes(16).toString("hex")}${extension}`;
@@ -932,7 +1235,13 @@ async function handleRequest(req, res) {
     if (orderListRole && req.method === "GET") {
         if (!requireRouteRole(orderListRole, req, res)) return;
         try {
+            const distributor = orderListRole === "distributor" ? getActiveDistributor(req) : null;
+            if (orderListRole === "distributor" && !distributor) {
+                sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
+                return;
+            }
             const orders = readOrders()
+                .filter(order => orderListRole !== "distributor" || order.distributorId === distributor.id)
                 .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
                 .map(order => {
                     const { trackingTokenHash, ...safeOrder } = order;
@@ -960,6 +1269,7 @@ async function handleRequest(req, res) {
                 sendJson(res, 404, { error: "Pedido no encontrado." });
                 return;
             }
+            if (!requireOrderOwnership(deleteOrderMatch[1], req, res, orders[orderIndex])) return;
             if (orders[orderIndex].status === "delivered") {
                 sendJson(res, 409, { error: "No se pueden eliminar pedidos archivados." });
                 return;
@@ -999,7 +1309,12 @@ async function handleRequest(req, res) {
         if (!requireRouteRole(receiptMatch[1], req, res)) return;
         try {
             const order = readOrders().find(item => item.id === receiptMatch[2]);
-            if (!order || !order.comprobante) {
+            if (!order) {
+                sendJson(res, 404, { error: "Comprobante no encontrado." });
+                return;
+            }
+            if (!requireOrderOwnership(receiptMatch[1], req, res, order)) return;
+            if (!order.comprobante) {
                 sendJson(res, 404, { error: "Comprobante no encontrado." });
                 return;
             }
@@ -1043,6 +1358,7 @@ async function handleRequest(req, res) {
                 sendJson(res, 404, { error: "Pedido no encontrado." });
                 return;
             }
+            if (!requireOrderOwnership(deliverOrderMatch[1], req, res, order)) return;
             if (order.status === "delivered") {
                 sendJson(res, 409, { error: "Este pedido ya fue entregado." });
                 return;
@@ -1088,7 +1404,12 @@ async function handleRequest(req, res) {
         try {
             const orders = readOrders();
             const order = orders.find(item => item.id === retryEmailMatch[2]);
-            if (!order || order.status !== "delivered" || !order.deliveryText) {
+            if (!order) {
+                sendJson(res, 404, { error: "Pedido no encontrado." });
+                return;
+            }
+            if (!requireOrderOwnership(retryEmailMatch[1], req, res, order)) return;
+            if (order.status !== "delivered" || !order.deliveryText) {
                 sendJson(res, 409, { error: "El pedido debe estar entregado antes de reenviar el correo." });
                 return;
             }
@@ -1142,7 +1463,10 @@ async function handleRequest(req, res) {
                 phone,
                 passwordHash: hashDistributorPassword(password),
                 createdAt: new Date().toISOString(),
-                active: true
+                active: true,
+                products: readProducts().map(product => ({ ...product })),
+                paymentAccounts: cloneInitialPaymentAccounts(),
+                storefront: { name, logo: "" }
             };
             distributors.push(distributor);
             writeDistributors(distributors);
@@ -1217,7 +1541,7 @@ async function handleRequest(req, res) {
             ? readDistributors().find(item => item.id === session.distributorId && item.active)
             : null;
         sendJson(res, 200, distributor
-            ? { authenticated: true, name: distributor.name }
+            ? { authenticated: true, id: distributor.id, name: distributor.name }
             : { authenticated: false });
         return;
     }
@@ -1239,7 +1563,7 @@ async function handleRequest(req, res) {
                 createdAt: Date.now()
             });
             setSessionCookie(req, res, "distributor_session", sessionId, 60 * 60 * 8);
-            sendJson(res, 200, { authenticated: true, name: distributor.name });
+            sendJson(res, 200, { authenticated: true, id: distributor.id, name: distributor.name });
         } catch {
             sendJson(res, 400, { error: "No se pudo iniciar sesión de distribuidor." });
         }
@@ -1292,6 +1616,14 @@ async function handleRequest(req, res) {
     if (productMatch && ["POST", "PUT", "DELETE"].includes(req.method)) {
         const role = productMatch[1];
         if (!requireRouteRole(role, req, res)) return;
+        const distributors = role === "distributor" ? readDistributors() : null;
+        const distributor = distributors
+            ? getActiveDistributor(req, distributors)
+            : null;
+        if (role === "distributor" && !distributor) {
+            sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
+            return;
+        }
         if (role === "distributor" && req.method === "PUT") {
             sendJson(res, 403, { error: "Los distribuidores no pueden editar productos existentes." });
             return;
@@ -1299,15 +1631,17 @@ async function handleRequest(req, res) {
         const id = productMatch[2] ? Number(productMatch[2]) : null;
 
         if (req.method === "DELETE") {
-            const products = readProducts();
+            const products = distributor ? distributor.products : readProducts();
             const index = products.findIndex(product => Number(product.id) === id);
             if (index === -1) { sendJson(res, 404, { error: "Producto no encontrado." }); return; }
             const [removed] = products.splice(index, 1);
-            if (removed.imagen.startsWith("/uploads/")) {
-                const oldPath = path.join(uploadsDir, path.basename(removed.imagen));
-                if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+            if (distributor) {
+                distributor.products = products;
+                writeDistributors(distributors);
+            } else {
+                writeProducts(products);
             }
-            writeProducts(products);
+            removeUnusedUpload(removed.imagen);
             res.writeHead(204);
             res.end();
             return;
@@ -1339,7 +1673,7 @@ async function handleRequest(req, res) {
                 return;
             }
 
-            const products = readProducts();
+            const products = distributor ? distributor.products : readProducts();
             let index = -1;
             if (req.method === "PUT") {
                 index = products.findIndex(product => Number(product.id) === id);
@@ -1351,26 +1685,34 @@ async function handleRequest(req, res) {
             }
 
             let imagePath = index >= 0 ? products[index].imagen : "";
+            const previousImagePath = imagePath;
             if (file) {
                 const extension = file.mime === "image/png" ? ".png" : file.mime === "image/webp" ? ".webp" : ".jpg";
                 const safeName = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${extension}`;
                 fs.writeFileSync(path.join(uploadsDir, safeName), file.content);
-                if (index >= 0 && imagePath.startsWith("/uploads/")) {
-                    const oldPath = path.join(uploadsDir, path.basename(imagePath));
-                    if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
-                }
                 imagePath = `/uploads/${safeName}`;
             }
 
             if (req.method === "PUT") {
                 products[index] = { ...products[index], nombre, descripcion, precio, imagen: imagePath };
-                writeProducts(products);
+                if (distributor) {
+                    distributor.products = products;
+                    writeDistributors(distributors);
+                } else {
+                    writeProducts(products);
+                }
+                if (file) removeUnusedUpload(previousImagePath);
                 sendJson(res, 200, products[index]);
             } else {
                 const newId = products.reduce((max, product) => Math.max(max, Number(product.id) || 0), 0) + 1;
                 const product = { id: newId, nombre, descripcion, precio, imagen: imagePath };
                 products.push(product);
-                writeProducts(products);
+                if (distributor) {
+                    distributor.products = products;
+                    writeDistributors(distributors);
+                } else {
+                    writeProducts(products);
+                }
                 sendJson(res, 201, product);
             }
         } catch (error) {
@@ -1387,9 +1729,20 @@ async function handleRequest(req, res) {
     }
 
     let filePath;
+    const distributorStoreMatch = pathname.match(/^\/tienda\/([A-Za-z0-9_-]+)\/?$/);
     if (pathname === "/" || pathname === "") filePath = path.join(rootDir, "index.html");
     else if (pathname === "/admin") filePath = path.join(rootDir, "admin.html");
     else if (pathname === "/distributor") filePath = path.join(rootDir, "distributor.html");
+    else if (distributorStoreMatch) {
+        const distributor = readDistributors().find(item =>
+            item.id === distributorStoreMatch[1] && item.active
+        );
+        if (!distributor) {
+            sendJson(res, 404, { error: "Esta tienda no está disponible." });
+            return;
+        }
+        filePath = path.join(rootDir, "index.html");
+    }
     else {
         const requestedFile = pathname.replace(/^\/+/, "");
         if (!publicFiles.has(requestedFile)) {
