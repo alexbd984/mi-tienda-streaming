@@ -51,11 +51,25 @@
 
             <nav class="distributor-dashboard-nav" aria-label="Secciones del panel">
                 <button class="admin-secondary" type="button" data-distributor-view="catalog" aria-controls="distributor-catalog-panel" aria-pressed="true">Catálogo</button>
+                <button class="admin-secondary" type="button" data-distributor-view="storefront" aria-controls="distributor-storefront-panel" aria-pressed="false">Tienda de clientes</button>
                 <button class="admin-secondary" type="button" data-distributor-view="branding" aria-controls="distributor-branding-panel" aria-pressed="false">Nombre y logo</button>
                 <button class="admin-secondary" type="button" data-distributor-view="orders" aria-controls="distributor-orders-panel" aria-pressed="false">Pedidos recibidos</button>
                 <button class="admin-secondary" type="button" data-distributor-view="whatsapp" aria-controls="distributor-whatsapp-panel" aria-pressed="false">WhatsApp</button>
                 <button class="admin-secondary" type="button" data-distributor-view="payments" aria-controls="distributor-payments-panel" aria-pressed="false">Cuentas para pagos</button>
             </nav>
+
+            <section id="distributor-storefront-panel" class="admin-panel branding-settings distributor-content-panel" data-distributor-panel="storefront" hidden aria-labelledby="distributor-storefront-title">
+                <h2 id="distributor-storefront-title">Tienda para tus clientes</h2>
+                <p class="panel-intro">Comparte este enlace para que tus clientes vean tu catálogo y realicen compras. Los pedidos aparecerán en «Pedidos recibidos» de este panel.</p>
+                <div class="distributor-storefront-share">
+                    <div class="form-field email-config-field">
+                        <label for="distributor-customer-store-url">Enlace de tu tienda</label>
+                        <input id="distributor-customer-store-url" type="url" readonly>
+                    </div>
+                    <button id="distributor-customer-store-copy" class="admin-primary" type="button">Copiar enlace</button>
+                </div>
+                <p id="distributor-customer-store-status" class="admin-status" role="status" aria-live="polite"></p>
+            </section>
 
             <section id="distributor-catalog-panel" class="admin-panel admin-catalog distributor-content-panel" data-distributor-panel="catalog">
                 <div class="catalog-header">

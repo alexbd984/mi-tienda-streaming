@@ -49,6 +49,7 @@ let cuentasPago = {};
 let comprobantePreviewUrl = null;
 let seguimientoPedidoTimer = null;
 const distributorStoreId = window.location.pathname.match(/^\/tienda\/([A-Za-z0-9_-]+)\/?$/)?.[1] || null;
+const orderResponsible = distributorStoreId ? "distribuidor" : "administrador";
 const carritoStorageKey = distributorStoreId ? `tienda-carrito-${distributorStoreId}` : "tienda-carrito";
 let distributorStoreDataPromise = null;
 const comprobanteInput = document.getElementById("comprobante-pago");
@@ -161,7 +162,7 @@ async function initializeDistributorAccess() {
 
 function mostrarSeguimientoPedido(pedido) {
     document.getElementById("tracking-id").textContent = `Número de pedido: ${pedido.id}`;
-    document.getElementById("tracking-status").textContent = "Pedido recibido. Esperando el texto del administrador...";
+    document.getElementById("tracking-status").textContent = `Pedido recibido. Esperando la respuesta del ${orderResponsible}...`;
     document.getElementById("delivery-response").hidden = true;
     document.getElementById("modal-estado-pedido").classList.remove("oculto");
     iniciarSeguimientoPedido(pedido);
@@ -178,8 +179,8 @@ async function consultarEstadoPedido(pedido) {
 
         if (data.status === "delivered") {
             document.getElementById("tracking-status").textContent = data.emailStatus === "sent"
-                ? "El administrador entregó tu pedido y envió los datos a tu correo. Revisa spam o correo no deseado."
-                : "El administrador entregó tu pedido. Los datos también están disponibles aquí, pero no se pudo confirmar el envío por correo.";
+                ? `El ${orderResponsible} entregó tu pedido y envió los datos a tu correo. Revisa spam o correo no deseado.`
+                : `El ${orderResponsible} entregó tu pedido. Los datos también están disponibles aquí, pero no se pudo confirmar el envío por correo.`;
             document.getElementById("delivery-text").textContent = data.deliveryText;
             document.getElementById("delivery-response").hidden = false;
             if (seguimientoPedidoTimer) {
@@ -193,7 +194,7 @@ async function consultarEstadoPedido(pedido) {
                 not_configured: "El correo de confirmación todavía no está configurado."
             }[data.confirmationEmailStatus] || "";
             document.getElementById("tracking-status").textContent =
-                `Pedido recibido. Esperando la entrega del administrador. ${emailStatusMessage}`.trim();
+                `Pedido recibido. Esperando la entrega del ${orderResponsible}. ${emailStatusMessage}`.trim();
         }
     } catch (error) {
         document.getElementById("tracking-status").textContent = `${error.message} Volveremos a intentar automáticamente.`;

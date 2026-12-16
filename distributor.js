@@ -103,7 +103,9 @@ async function showDashboard(name, distributorId) {
     dashboard.hidden = false;
     elemento("distributor-nav").hidden = false;
     elemento("distributor-display-name").textContent = name || "distribuidor";
-    elemento("distributor-store-link").href = `/tienda/${encodeURIComponent(distributorId)}`;
+    const storeUrl = new URL(`/tienda/${encodeURIComponent(distributorId)}`, window.location.origin).href;
+    elemento("distributor-store-link").href = storeUrl;
+    elemento("distributor-customer-store-url").value = storeUrl;
     await Promise.all([loadProducts(), loadPaymentAccounts(), loadOrders(), loadStoreBranding()]);
     if (ordersRefreshTimer) clearInterval(ordersRefreshTimer);
     ordersRefreshTimer = setInterval(loadOrders, 15000);
@@ -618,6 +620,22 @@ elemento("distributor-logout").addEventListener("click", async () => {
         await loadPublicDistributorBranding();
     } catch (error) {
         elemento("products-status").textContent = error.message;
+    }
+});
+
+elemento("distributor-customer-store-copy").addEventListener("click", async () => {
+    const storeUrl = elemento("distributor-customer-store-url");
+    const status = elemento("distributor-customer-store-status");
+    try {
+        if (!navigator.clipboard?.writeText) {
+            throw new Error("el navegador no permite copiar automáticamente");
+        }
+        await navigator.clipboard.writeText(storeUrl.value);
+        status.textContent = "Enlace copiado. Compártelo con tus clientes.";
+    } catch (error) {
+        storeUrl.focus();
+        storeUrl.select();
+        status.textContent = `${error.message}. El enlace quedó seleccionado para copiarlo manualmente.`;
     }
 });
 

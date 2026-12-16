@@ -484,7 +484,7 @@ async function sendOrderConfirmationEmail(config, order) {
         ...productLines,
         `Total: ${formatOrderCurrency(order.total)}`,
         "",
-        "El administrador revisará tu pedido. Recibirás otro correo con los datos del producto cuando se complete la entrega.",
+        "El responsable de la tienda revisará tu pedido. Recibirás otro correo con los datos del producto cuando se complete la entrega.",
         "",
         "Si no ves el correo, revisa la carpeta de spam o correo no deseado."
     ].join("\n");
