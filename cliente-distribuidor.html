@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tienda del distribuidor</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body class="store-page">
+    <header class="store-header">
+        <div class="store-brand">
+            <span class="store-brand-mark" aria-hidden="true">M</span>
+            <img id="store-brand-logo" class="store-brand-logo" alt="" hidden>
+            <h1 id="store-brand-name">Tienda del distribuidor</h1>
+        </div>
+        <nav class="header-actions" aria-label="Navegación principal">
+            <button id="btn-carrito" class="btn-carrito" type="button">
+                🛒 Carrito (<span id="contador-carrito">0</span>)
+            </button>
+            <a id="distributor-login-link" class="btn-distribuidor" href="/distributor">Distribuidores</a>
+            <span id="distributor-welcome" class="distributor-welcome" hidden></span>
+            <a class="btn-admin" href="/admin.html">Administración</a>
+        </nav>
+    </header>
+
+    <main class="store-main">
+        <section class="store-hero" aria-labelledby="store-hero-title">
+            <div>
+                <span class="store-eyebrow">CATÁLOGO DISPONIBLE</span>
+                <h2 id="store-hero-title">Encuentra tu próximo plan</h2>
+                <p>Elige un servicio, agrégalo al carrito y completa tu pedido.</p>
+            </div>
+            <a class="store-hero-link" href="#productos">Ver catálogo <span aria-hidden="true">↓</span></a>
+        </section>
+        <p id="products-status" class="products-status" aria-live="polite"></p>
+        <section id="productos" class="productos-grid">
+            <!-- Los productos se cargan dinámicamente -->
+        </section>
+    </main>
+
+    <a class="btn-whatsapp" href="https://wa.me/573134875438" target="_blank" rel="noopener noreferrer" aria-label="Contactar por WhatsApp, abre una nueva pestaña">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M16 3.5a12.1 12.1 0 0 0-10.4 18.3L4.2 28l6.4-1.7A12.1 12.1 0 1 0 16 3.5Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+            <path d="M11.1 9.8c.3-.6.7-.7 1-.7h.8c.3 0 .5.2.7.5l1.1 2.6c.1.3.1.6-.1.8l-.8 1c-.2.2-.2.5-.1.8.8 1.4 2 2.5 3.4 3.2.3.2.5.1.8-.1l1-1.1c.2-.3.5-.3.8-.2l2.5 1.2c.3.1.4.4.4.7-.1.8-.5 1.6-1.1 2.1-.7.5-1.5.7-2.3.5-2.5-.5-5.1-2.4-7-4.6-1.8-2.2-2.8-4.7-2.3-6.4.2-.6.6-1.2 1.2-1.6Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/>
+        </svg>
+    </a>
+
+    <div id="modal-carrito" class="modal oculto">
+        <div class="modal-contenido">
+            <h2>Tu Carrito</h2>
+            <p id="cart-empty-message" class="cart-empty-message" hidden>Tu carrito está vacío. Selecciona tu compra para continuar.</p>
+            <form id="order-form">
+                <div id="lista-carrito"></div>
+                <div class="total">
+                    <strong>Total: $<span id="total-compra">0</span></strong>
+                </div>
+
+                <h3>Datos de contacto</h3>
+                <label class="sr-only" for="nombre-cliente">Tu nombre</label>
+                <input type="text" id="nombre-cliente" name="nombre" placeholder="Tu nombre" maxlength="100" required>
+                <label class="sr-only" for="email-cliente">Tu correo</label>
+                <input type="email" id="email-cliente" name="email" placeholder="Tu correo" maxlength="254" required>
+
+                <h3>Elige cómo pagar</h3>
+                <div id="metodos-pago" class="metodos-pago" aria-live="polite">
+                    <p>Cargando cuentas de pago...</p>
+                </div>
+                <div class="comprobante-field">
+                    <label for="comprobante-pago">Comprobante de pago</label>
+                    <input id="comprobante-pago" name="comprobante" type="file" accept="image/png,image/jpeg,image/webp" required>
+                    <small>Sube una imagen JPG, PNG o WebP de máximo 5 MB.</small>
+                    <img id="comprobante-preview" class="comprobante-preview" alt="Vista previa del comprobante" hidden>
+                </div>
+                <p id="order-status" class="order-status" role="status" aria-live="polite"></p>
+                <button id="btn-confirmar-pedido" class="btn-confirmar" type="submit">Confirmar pedido</button>
+            </form>
+
+            <button id="btn-cerrar" class="btn-cerrar" type="button">Cerrar</button>
+        </div>
+    </div>
+
+    <div id="modal-estado-pedido" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="tracking-title">
+        <section class="modal-contenido estado-pedido-panel">
+            <h2 id="tracking-title">Estado de tu pedido</h2>
+            <p id="tracking-id" class="tracking-id"></p>
+            <p id="tracking-status" class="order-status" role="status" aria-live="polite">Esperando confirmación del administrador...</p>
+            <div id="delivery-response" class="delivery-response" hidden>
+                <h3>Mensaje del administrador</h3>
+                <p id="delivery-text" class="delivery-text"></p>
+                <p id="screenshot-reminder" class="screenshot-reminder">Toma una captura de pantalla para guardar los datos de tu cuenta.</p>
+            </div>
+            <button id="btn-cerrar-seguimiento" class="btn-cerrar" type="button">Cerrar</button>
+        </section>
+    </div>
+
+    <script src="/script.js"></script>
+</body>
+</html>

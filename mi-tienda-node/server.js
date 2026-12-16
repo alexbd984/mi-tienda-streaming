@@ -1776,7 +1776,7 @@ async function handleRequest(req, res) {
             sendJson(res, 404, { error: "Esta tienda no está disponible." });
             return;
         }
-        filePath = path.join(rootDir, "index.html");
+        filePath = path.join(rootDir, "cliente-distribuidor.html");
     }
     else {
         const requestedFile = pathname.replace(/^\/+/, "");
