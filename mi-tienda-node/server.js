@@ -1659,10 +1659,6 @@ async function handleRequest(req, res) {
             sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
             return;
         }
-        if (role === "distributor" && req.method === "PUT") {
-            sendJson(res, 403, { error: "Los distribuidores no pueden editar productos existentes." });
-            return;
-        }
         const id = productMatch[2] ? Number(productMatch[2]) : null;
 
         if (req.method === "DELETE") {

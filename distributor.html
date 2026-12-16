@@ -66,7 +66,7 @@
                 <div id="distributor-products" class="admin-products distributor-products"></div>
                 <form id="distributor-product-form" class="product-form distributor-product-form" hidden>
                     <div class="form-heading">
-                        <h2>Agregar producto</h2>
+                        <h2 id="product-form-title">Agregar producto</h2>
                         <button id="product-form-cancel" class="admin-secondary" type="button">Cancelar</button>
                     </div>
                     <div class="form-fields">
@@ -85,7 +85,7 @@
                         <div class="form-field form-field-wide">
                             <label for="product-image">Imagen del producto</label>
                             <input id="product-image" name="image" type="file" accept="image/png,image/jpeg,image/webp" required>
-                            <small class="field-help">JPG, PNG o WebP · máximo 5 MB.</small>
+                            <small class="field-help">JPG, PNG o WebP · máximo 5 MB. Al editar, déjalo vacío para conservar la imagen actual.</small>
                             <img id="image-preview" class="image-preview" alt="Vista previa de la imagen" hidden>
                         </div>
                     </div>

@@ -10,6 +10,9 @@ const ordersList = elemento("distributor-orders-list");
 const orderDetailsDialog = elemento("order-details-dialog");
 const orderDetailsContent = elemento("order-details-content");
 
+let editingProductId = null;
+let editingProductImage = "";
+let cachedProducts = [];
 let ordersRefreshTimer = null;
 let knownOrderIds = null;
 let ordersView = "pending";
@@ -26,6 +29,7 @@ const fixedPaymentMethods = [
 ];
 
 const trashIconSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3m-9 0 1 15h8l1-15M10 10v7m4-7v7"/></svg>';
+const pencilIconSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l11-11a2.828 2.828 0 0 0-4-4L4 16v4Zm9.5-13.5 4 4M3 21h18"/></svg>';
 
 async function request(url, options = {}) {
     const response = await fetch(url, {
@@ -137,13 +141,19 @@ function renderProducts(products) {
         );
 
         const actions = crearElemento("div", "admin-product-actions");
+        const editButton = crearElemento("button", "btn-edit");
+        editButton.type = "button";
+        editButton.innerHTML = pencilIconSvg;
+        editButton.dataset.productEdit = product.id;
+        editButton.setAttribute("aria-label", `Editar producto ${product.nombre}`);
+        editButton.title = "Editar producto";
         const deleteButton = crearElemento("button", "btn-delete");
         deleteButton.type = "button";
         deleteButton.innerHTML = trashIconSvg;
         deleteButton.dataset.productDelete = product.id;
         deleteButton.setAttribute("aria-label", `Eliminar producto ${product.nombre}`);
         deleteButton.title = "Eliminar producto";
-        actions.append(deleteButton);
+        actions.append(editButton, deleteButton);
         details.append(actions);
         card.append(image, details);
         productList.append(card);
@@ -154,6 +164,7 @@ async function loadProducts() {
     elemento("products-status").textContent = "Cargando productos...";
     try {
         const products = await request("/api/distributor/products");
+        cachedProducts = products;
         renderProducts(products);
         elemento("products-status").textContent = "";
     } catch (error) {
@@ -228,9 +239,45 @@ function clearPreview() {
     imagePreview.hidden = true;
 }
 
+function restoreProductImagePreview() {
+    clearPreview();
+    if (editingProductImage) {
+        imagePreview.src = editingProductImage;
+        imagePreview.hidden = false;
+    }
+}
+
+function openProductForm(product = null) {
+    productForm.reset();
+    clearPreview();
+    editingProductId = product ? product.id : null;
+    editingProductImage = product ? product.imagen : "";
+    imageInput.required = !product;
+    elemento("product-form-title").textContent = product ? "Editar producto" : "Agregar producto";
+    elemento("product-save").textContent = product ? "Guardar cambios" : "Guardar producto";
+
+    if (product) {
+        elemento("product-name").value = product.nombre;
+        elemento("product-description").value = product.descripcion || "";
+        elemento("product-price").value = product.precio;
+        imagePreview.src = product.imagen;
+        imagePreview.hidden = false;
+        elemento("product-form-status").textContent = "Si no eliges otra imagen, se conservará la actual.";
+    } else {
+        elemento("product-form-status").textContent = "";
+    }
+
+    productForm.hidden = false;
+    productForm.scrollIntoView({ behavior: "smooth", block: "start" });
+    elemento("product-name").focus();
+}
+
 function closeProductForm() {
     productForm.hidden = true;
     productForm.reset();
+    imageInput.required = true;
+    editingProductId = null;
+    editingProductImage = "";
     clearPreview();
     elemento("product-form-status").textContent = "";
 }
@@ -579,30 +626,28 @@ document.querySelectorAll("[data-distributor-view]").forEach(button => {
 });
 
 elemento("product-form-toggle").addEventListener("click", () => {
-    productForm.reset();
-    clearPreview();
-    elemento("product-form-status").textContent = "";
-    productForm.hidden = false;
-    productForm.scrollIntoView({ behavior: "smooth", block: "start" });
-    elemento("product-name").focus();
+    openProductForm();
 });
 
 elemento("product-form-cancel").addEventListener("click", closeProductForm);
 
 imageInput.addEventListener("change", () => {
     const file = imageInput.files[0];
-    if (!file) return;
+    if (!file) {
+        restoreProductImagePreview();
+        return;
+    }
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
     if (!allowedTypes.includes(file.type)) {
         imageInput.value = "";
+        restoreProductImagePreview();
         elemento("product-form-status").textContent = "Selecciona una imagen JPG, PNG o WebP.";
-        clearPreview();
         return;
     }
     if (file.size > 5 * 1024 * 1024) {
         imageInput.value = "";
+        restoreProductImagePreview();
         elemento("product-form-status").textContent = "La imagen no puede superar 5 MB.";
-        clearPreview();
         return;
     }
     clearPreview();
@@ -624,10 +669,16 @@ productForm.addEventListener("submit", async event => {
     if (imageInput.files[0]) formData.append("image", imageInput.files[0]);
 
     try {
-        await request("/api/distributor/products", { method: "POST", body: formData });
+        const url = editingProductId
+            ? `/api/distributor/products/${encodeURIComponent(editingProductId)}`
+            : "/api/distributor/products";
+        await request(url, { method: editingProductId ? "PUT" : "POST", body: formData });
+        const savedAsEdit = Boolean(editingProductId);
         closeProductForm();
         await loadProducts();
-        elemento("products-status").textContent = "Producto agregado correctamente.";
+        elemento("products-status").textContent = savedAsEdit
+            ? "Producto actualizado correctamente."
+            : "Producto agregado correctamente.";
     } catch (error) {
         elemento("product-form-status").textContent = error.message;
     } finally {
@@ -636,11 +687,24 @@ productForm.addEventListener("submit", async event => {
 });
 
 productList.addEventListener("click", async event => {
-    const button = event.target.closest("button[data-product-delete]");
-    if (!button || !window.confirm("¿Eliminar este producto de la tienda?")) return;
+    const button = event.target.closest("button");
+    if (!button) return;
+
+    if (button.dataset.productEdit) {
+        const product = cachedProducts.find(item => String(item.id) === button.dataset.productEdit);
+        if (!product) {
+            elemento("products-status").textContent = "No se encontró el producto seleccionado.";
+            return;
+        }
+        openProductForm(product);
+        return;
+    }
+
+    if (!button.dataset.productDelete || !window.confirm("¿Eliminar este producto de la tienda?")) return;
     button.disabled = true;
     try {
         await request(`/api/distributor/products/${encodeURIComponent(button.dataset.productDelete)}`, { method: "DELETE" });
+        if (String(editingProductId) === button.dataset.productDelete) closeProductForm();
         await loadProducts();
         elemento("products-status").textContent = "Producto eliminado.";
     } catch (error) {
