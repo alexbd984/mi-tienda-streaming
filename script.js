@@ -48,7 +48,13 @@ let carrito = [];
 let cuentasPago = {};
 let comprobantePreviewUrl = null;
 let seguimientoPedidoTimer = null;
-const distributorStoreId = window.location.pathname.match(/^\/tienda\/([A-Za-z0-9_-]+)\/?$/)?.[1] || null;
+const distributorStorePathId = window.location.pathname.match(/^\/tienda\/([A-Za-z0-9_-]+)\/?$/)?.[1] || null;
+const isDistributorStorePage = ["/cliente-distribuidor.html", "/cliente-distribuidor"].includes(window.location.pathname);
+const distributorStoreQueryId = isDistributorStorePage
+    ? new URLSearchParams(window.location.search).get("id")
+    : null;
+const distributorStoreId = distributorStorePathId ||
+    (distributorStoreQueryId && /^[A-Za-z0-9_-]+$/.test(distributorStoreQueryId) ? distributorStoreQueryId : null);
 const orderResponsible = distributorStoreId ? "distribuidor" : "administrador";
 const carritoStorageKey = distributorStoreId ? `tienda-carrito-${distributorStoreId}` : "tienda-carrito";
 let distributorStoreDataPromise = null;

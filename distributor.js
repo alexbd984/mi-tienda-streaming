@@ -103,7 +103,7 @@ async function showDashboard(name, distributorId) {
     dashboard.hidden = false;
     elemento("distributor-nav").hidden = false;
     elemento("distributor-display-name").textContent = name || "distribuidor";
-    const storeUrl = new URL(`/tienda/${encodeURIComponent(distributorId)}`, window.location.origin).href;
+    const storeUrl = new URL(`/cliente-distribuidor.html?id=${encodeURIComponent(distributorId)}`, window.location.origin).href;
     elemento("distributor-store-link").href = storeUrl;
     elemento("distributor-customer-store-url").value = storeUrl;
     await Promise.all([loadProducts(), loadPaymentAccounts(), loadOrders(), loadStoreBranding()]);

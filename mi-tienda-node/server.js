@@ -1761,12 +1761,19 @@ async function handleRequest(req, res) {
 
     let filePath;
     const distributorStoreMatch = pathname.match(/^\/tienda\/([A-Za-z0-9_-]+)\/?$/);
+    const distributorStorePage = pathname === "/cliente-distribuidor.html" || pathname === "/cliente-distribuidor";
+    const distributorStoreId = distributorStoreMatch?.[1] ||
+        (distributorStorePage ? url.searchParams.get("id") : null);
     if (pathname === "/" || pathname === "") filePath = path.join(rootDir, "index.html");
     else if (pathname === "/admin") filePath = path.join(rootDir, "admin.html");
     else if (pathname === "/distributor") filePath = path.join(rootDir, "distributor.html");
-    else if (distributorStoreMatch) {
+    else if (distributorStoreMatch || distributorStorePage) {
+        if (!distributorStoreId || !/^[A-Za-z0-9_-]+$/.test(distributorStoreId)) {
+            sendJson(res, 400, { error: "El enlace de la tienda está incompleto. Solicita al distribuidor su enlace para clientes." });
+            return;
+        }
         const distributor = readDistributors().find(item =>
-            item.id === distributorStoreMatch[1] && item.active
+            item.id === distributorStoreId && item.active
         );
         if (!distributor) {
             sendJson(res, 404, { error: "Esta tienda no está disponible." });
