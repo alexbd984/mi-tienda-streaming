@@ -48,6 +48,8 @@ let carrito = [];
 let cuentasPago = {};
 let comprobantePreviewUrl = null;
 let seguimientoPedidoTimer = null;
+let busquedaCatalogo = "";
+let catalogoListo = false;
 const distributorStorePathId = window.location.pathname.match(/^\/tienda\/([A-Za-z0-9_-]+)\/?$/)?.[1] || null;
 const isDistributorStorePage = ["/cliente-distribuidor.html", "/cliente-distribuidor"].includes(window.location.pathname);
 const distributorStoreQueryId = isDistributorStorePage
@@ -65,7 +67,6 @@ if (distributorStoreId) {
     document.getElementById("distributor-login-link").hidden = true;
     document.querySelector(".btn-admin").hidden = true;
     document.getElementById("distributor-welcome").hidden = true;
-    document.querySelector(".btn-whatsapp").hidden = true;
 }
 
 async function loadDistributorStoreData() {
@@ -228,22 +229,50 @@ async function renderProductos() {
             productosRemotos = await response.json();
         }
         if (!Array.isArray(productosRemotos) || productosRemotos.length === 0) {
-            estado.textContent = "Aún no hay productos disponibles.";
-            contenedor.replaceChildren();
+            productos.splice(0, productos.length);
+            catalogoListo = true;
+            pintarProductos(contenedor);
             return;
         }
         productos.splice(0, productos.length, ...productosRemotos);
+        catalogoListo = true;
         pintarProductos(contenedor);
-        estado.textContent = "";
     } catch (error) {
         estado.textContent = error.message;
-        if (distributorStoreId) contenedor.replaceChildren();
-        else pintarProductos(contenedor);
+        if (distributorStoreId) {
+            productos.splice(0, productos.length);
+            contenedor.replaceChildren();
+            catalogoListo = false;
+        } else {
+            catalogoListo = true;
+            pintarProductos(contenedor);
+        }
     }
 }
 
+function normalizarTextoBusqueda(value) {
+    return String(value || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+}
+
 function pintarProductos(contenedor) {
-    contenedor.replaceChildren(...productos.map(producto => {
+    const termino = normalizarTextoBusqueda(busquedaCatalogo);
+    const productosFiltrados = productos.filter(producto =>
+        normalizarTextoBusqueda(`${producto.nombre} ${producto.descripcion || ""}`).includes(termino)
+    );
+    const estado = document.getElementById("products-status");
+    if (productosFiltrados.length === 0) {
+        contenedor.replaceChildren();
+        estado.textContent = termino
+            ? `No se encontraron productos para «${busquedaCatalogo}».`
+            : "Aún no hay productos disponibles.";
+        return;
+    }
+
+    estado.textContent = "";
+    contenedor.replaceChildren(...productosFiltrados.map(producto => {
         const card = document.createElement("article");
         card.className = "producto";
         const image = document.createElement("img");
@@ -537,6 +566,11 @@ document.addEventListener('keydown', event => {
 });
 
 document.getElementById("order-form").addEventListener("submit", enviarPedido);
+
+document.getElementById("catalog-search").addEventListener("input", event => {
+    busquedaCatalogo = event.target.value.trim();
+    if (catalogoListo) pintarProductos(document.getElementById("productos"));
+});
 
 cargarCarrito();
 actualizarCarrito();

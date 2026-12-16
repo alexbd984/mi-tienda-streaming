@@ -30,8 +30,15 @@
                 <h2 id="store-hero-title">Encuentra tu próximo plan</h2>
                 <p>Elige un servicio, agrégalo al carrito y completa tu pedido.</p>
             </div>
-            <a class="store-hero-link" href="#productos">Ver catálogo <span aria-hidden="true">↓</span></a>
         </section>
+        <label class="catalog-search">
+            <span class="sr-only">Buscar productos en el catálogo</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.8" cy="10.8" r="6.8"></circle>
+                <path d="m16 16 4.5 4.5"></path>
+            </svg>
+            <input id="catalog-search" type="search" placeholder="Buscar en el catálogo..." autocomplete="off" aria-controls="productos">
+        </label>
         <p id="products-status" class="products-status" aria-live="polite"></p>
         <section id="productos" class="productos-grid">
             <!-- Los productos se cargan dinámicamente -->

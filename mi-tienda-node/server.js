@@ -19,6 +19,18 @@ function loadEnvironmentFile() {
 
 loadEnvironmentFile();
 
+const {
+    closeStorage,
+    deleteFile: deleteStoredFile,
+    initializePersistentStorage,
+    isPersistentStorageEnabled,
+    readFile: readStoredFile,
+    readJson,
+    reserveSequenceValue,
+    saveFile: saveStoredFile,
+    writeJson
+} = require("./storage");
+
 const PORT = Number(process.env.PORT) || 3000;
 const rootDir = path.join(__dirname, "..");
 const dataDir = path.join(__dirname, "data");
@@ -39,7 +51,7 @@ const publicFiles = new Set([
 fs.mkdirSync(dataDir, { recursive: true });
 fs.mkdirSync(uploadsDir, { recursive: true });
 fs.mkdirSync(receiptsDir, { recursive: true });
-if (!fs.existsSync(paymentAccountsFile)) {
+if (!isPersistentStorageEnabled() && !fs.existsSync(paymentAccountsFile)) {
     fs.writeFileSync(paymentAccountsFile, JSON.stringify({
         nequiNombre: "Nequi",
         nequi: process.env.PAYMENT_NEQUI || "",
@@ -51,14 +63,14 @@ if (!fs.existsSync(paymentAccountsFile)) {
         metodosAdicionales: []
     }, null, 2));
 }
-if (!fs.existsSync(storeBrandingFile)) {
+if (!isPersistentStorageEnabled() && !fs.existsSync(storeBrandingFile)) {
     fs.writeFileSync(storeBrandingFile, JSON.stringify({
         name: "Mi Tienda de Streaming",
         logo: ""
     }, null, 2));
 }
-if (!fs.existsSync(ordersFile)) fs.writeFileSync(ordersFile, "[]");
-if (!fs.existsSync(distributorsFile)) fs.writeFileSync(distributorsFile, "[]");
+if (!isPersistentStorageEnabled() && !fs.existsSync(ordersFile)) fs.writeFileSync(ordersFile, "[]");
+if (!isPersistentStorageEnabled() && !fs.existsSync(distributorsFile)) fs.writeFileSync(distributorsFile, "[]");
 
 const sessions = new Map();
 const adminEmail = process.env.ADMIN_EMAIL || "admin@tienda.com";
@@ -74,26 +86,23 @@ const initialProducts = [
 ];
 
 function readProducts() {
-    if (!fs.existsSync(dataFile)) fs.writeFileSync(dataFile, JSON.stringify(initialProducts, null, 2));
-    return JSON.parse(fs.readFileSync(dataFile, "utf8"));
+    return readJson("products", dataFile, initialProducts);
 }
 
 function writeProducts(products) {
-    fs.writeFileSync(`${dataFile}.tmp`, JSON.stringify(products, null, 2));
-    fs.renameSync(`${dataFile}.tmp`, dataFile);
+    return writeJson("products", dataFile, products);
 }
 
 function readOrders() {
-    return JSON.parse(fs.readFileSync(ordersFile, "utf8"));
+    return readJson("orders", ordersFile, []);
 }
 
 function writeOrders(orders) {
-    fs.writeFileSync(`${ordersFile}.tmp`, JSON.stringify(orders, null, 2));
-    fs.renameSync(`${ordersFile}.tmp`, ordersFile);
+    return writeJson("orders", ordersFile, orders);
 }
 
 function readDistributors() {
-    const distributors = JSON.parse(fs.readFileSync(distributorsFile, "utf8"));
+    const distributors = readJson("distributors", distributorsFile, []);
     const needsCatalog = distributors.some(distributor => !Array.isArray(distributor.products));
     const needsAccounts = distributors.some(distributor =>
         !distributor.paymentAccounts || typeof distributor.paymentAccounts !== "object"
@@ -120,13 +129,15 @@ function readDistributors() {
             updated = true;
         }
     }
-    if (updated) writeDistributors(distributors);
+    if (updated && !isPersistentStorageEnabled()) {
+        fs.writeFileSync(`${distributorsFile}.tmp`, JSON.stringify(distributors, null, 2));
+        fs.renameSync(`${distributorsFile}.tmp`, distributorsFile);
+    }
     return distributors;
 }
 
 function writeDistributors(distributors) {
-    fs.writeFileSync(`${distributorsFile}.tmp`, JSON.stringify(distributors, null, 2));
-    fs.renameSync(`${distributorsFile}.tmp`, distributorsFile);
+    return writeJson("distributors", distributorsFile, distributors);
 }
 
 function hashDistributorPassword(password, salt = crypto.randomBytes(16).toString("hex")) {
@@ -170,7 +181,7 @@ function emptyDistributorPaymentAccounts(defaults) {
     };
 }
 
-function removeUnusedUpload(imagePath) {
+async function removeUnusedUpload(imagePath) {
     if (typeof imagePath !== "string" || !imagePath.startsWith("/uploads/")) return;
     const filename = path.basename(imagePath);
     const isUsedGlobally = readProducts().some(product => product.imagen === imagePath);
@@ -181,19 +192,17 @@ function removeUnusedUpload(imagePath) {
     const isUsedByMainStore = readStoreBranding().logo === imagePath;
     if (!isUsedGlobally && !isUsedByDistributor && !isUsedByMainStore) {
         const oldPath = path.join(uploadsDir, filename);
-        if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+        await deleteStoredFile(imagePath, oldPath);
     }
 }
 
-function reserveNextOrderId(orders) {
+async function reserveNextOrderId(orders) {
     let lastIssued = 0;
-    if (fs.existsSync(orderSequenceFile)) {
-        const sequence = JSON.parse(fs.readFileSync(orderSequenceFile, "utf8"));
-        if (!Number.isSafeInteger(sequence.lastIssued) || sequence.lastIssued < 0) {
-            throw new Error("El consecutivo de pedidos está dañado.");
-        }
-        lastIssued = sequence.lastIssued;
+    const sequence = readJson("orderSequence", orderSequenceFile, { lastIssued: 0 });
+    if (!Number.isSafeInteger(sequence.lastIssued) || sequence.lastIssued < 0) {
+        throw new Error("El consecutivo de pedidos está dañado.");
     }
+    lastIssued = sequence.lastIssued;
 
     orders.forEach(order => {
         const match = String(order.id || "").match(/^PED-(\d+)$/);
@@ -201,29 +210,43 @@ function reserveNextOrderId(orders) {
     });
     lastIssued = Math.max(lastIssued, orders.length);
 
-    const nextNumber = lastIssued + 1;
+    const firstNumber = lastIssued + 1;
+    const nextNumber = isPersistentStorageEnabled()
+        ? await reserveSequenceValue("order-number", firstNumber)
+        : firstNumber;
     if (!Number.isSafeInteger(nextNumber)) throw new Error("Se agotó el consecutivo de pedidos.");
-    fs.writeFileSync(`${orderSequenceFile}.tmp`, JSON.stringify({ lastIssued: nextNumber }, null, 2));
-    fs.renameSync(`${orderSequenceFile}.tmp`, orderSequenceFile);
+    if (!isPersistentStorageEnabled()) {
+        await writeJson("orderSequence", orderSequenceFile, { lastIssued: nextNumber });
+    }
     return `PED-${nextNumber}`;
 }
 
 function readPaymentAccounts() {
-    return JSON.parse(fs.readFileSync(paymentAccountsFile, "utf8"));
+    return readJson("paymentAccounts", paymentAccountsFile, {
+        nequiNombre: "Nequi",
+        nequi: process.env.PAYMENT_NEQUI || "",
+        daviplataNombre: "Daviplata",
+        daviplata: "",
+        brebNombre: "Bre-B",
+        breb: "",
+        whatsapp: "573134875438",
+        metodosAdicionales: []
+    });
 }
 
 function writePaymentAccounts(accounts) {
-    fs.writeFileSync(`${paymentAccountsFile}.tmp`, JSON.stringify(accounts, null, 2));
-    fs.renameSync(`${paymentAccountsFile}.tmp`, paymentAccountsFile);
+    return writeJson("paymentAccounts", paymentAccountsFile, accounts);
 }
 
 function readStoreBranding() {
-    return JSON.parse(fs.readFileSync(storeBrandingFile, "utf8"));
+    return readJson("storeBranding", storeBrandingFile, {
+        name: "Mi Tienda de Streaming",
+        logo: ""
+    });
 }
 
 function writeStoreBranding(branding) {
-    fs.writeFileSync(`${storeBrandingFile}.tmp`, JSON.stringify(branding, null, 2));
-    fs.renameSync(`${storeBrandingFile}.tmp`, storeBrandingFile);
+    return writeJson("storeBranding", storeBrandingFile, branding);
 }
 
 function validImageFile(file) {
@@ -241,11 +264,12 @@ function validImageFile(file) {
     return false;
 }
 
-function saveImageUpload(file) {
+async function saveImageUpload(file) {
     const extension = file.mime === "image/png" ? ".png" : file.mime === "image/webp" ? ".webp" : ".jpg";
     const filename = `${Date.now()}-${crypto.randomBytes(8).toString("hex")}${extension}`;
-    fs.writeFileSync(path.join(uploadsDir, filename), file.content, { flag: "wx" });
-    return `/uploads/${filename}`;
+    const imagePath = `/uploads/${filename}`;
+    await saveStoredFile(imagePath, path.join(uploadsDir, filename), file.content, file.mime);
+    return imagePath;
 }
 
 function getSmtpConfig() {
@@ -767,23 +791,23 @@ async function handleRequest(req, res) {
                 logo: fields.removeLogo === "true" ? "" : oldLogo
             };
             if (file) {
-                uploadedLogo = saveImageUpload(file);
+                uploadedLogo = await saveImageUpload(file);
                 branding.logo = uploadedLogo;
             }
 
             if (storeBrandingRole === "admin") {
-                writeStoreBranding(branding);
+                await writeStoreBranding(branding);
             } else {
                 distributor.storefront = branding;
-                writeDistributors(distributors);
+                await writeDistributors(distributors);
             }
             brandingSaved = true;
-            if (oldLogo && oldLogo !== branding.logo) removeUnusedUpload(oldLogo);
+            if (oldLogo && oldLogo !== branding.logo) await removeUnusedUpload(oldLogo);
             sendJson(res, 200, branding);
         } catch (error) {
             if (!brandingSaved && uploadedLogo) {
                 try {
-                    fs.unlinkSync(path.join(uploadsDir, path.basename(uploadedLogo)));
+                    await deleteStoredFile(uploadedLogo, path.join(uploadsDir, path.basename(uploadedLogo)));
                 } catch (cleanupError) {
                     if (cleanupError.code !== "ENOENT") {
                         console.error("No se pudo limpiar el logo no guardado:", cleanupError.message);
@@ -846,9 +870,9 @@ async function handleRequest(req, res) {
                     return;
                 }
                 current.paymentAccounts = accounts;
-                writeDistributors(distributors);
+                await writeDistributors(distributors);
             } else {
-                writePaymentAccounts(accounts);
+                await writePaymentAccounts(accounts);
             }
             sendJson(res, 200, { whatsapp });
         } catch {
@@ -963,9 +987,9 @@ async function handleRequest(req, res) {
                     return;
                 }
                 current.paymentAccounts = accounts;
-                writeDistributors(distributors);
+                await writeDistributors(distributors);
             } else {
-                writePaymentAccounts(accounts);
+                await writePaymentAccounts(accounts);
             }
             sendJson(res, 200, accounts);
         } catch {
@@ -1039,9 +1063,9 @@ async function handleRequest(req, res) {
                     return;
                 }
                 current.paymentAccounts = accounts;
-                writeDistributors(distributors);
+                await writeDistributors(distributors);
             } else {
-                writePaymentAccounts(accounts);
+                await writePaymentAccounts(accounts);
             }
             sendJson(res, 200, accounts);
         } catch {
@@ -1052,7 +1076,7 @@ async function handleRequest(req, res) {
 
     const storefrontOrderMatch = pathname.match(/^\/api\/store\/([A-Za-z0-9_-]+)\/orders$/);
     if ((pathname === "/api/orders" || storefrontOrderMatch) && req.method === "POST") {
-        let receiptPath = null;
+        let receiptKey = null;
         try {
             const storeDistributor = storefrontOrderMatch
                 ? readDistributors().find(item => item.id === storefrontOrderMatch[1] && item.active)
@@ -1136,7 +1160,7 @@ async function handleRequest(req, res) {
             const orders = readOrders();
             const trackingToken = crypto.randomBytes(32).toString("hex");
             const order = {
-                id: reserveNextOrderId(orders),
+                id: await reserveNextOrderId(orders),
                 nombre,
                 email,
                 metodoPago,
@@ -1158,11 +1182,11 @@ async function handleRequest(req, res) {
             }
             const extension = file.mime === "image/png" ? ".png" : file.mime === "image/webp" ? ".webp" : ".jpg";
             const receiptFilename = `${crypto.randomBytes(16).toString("hex")}${extension}`;
-            receiptPath = path.join(receiptsDir, receiptFilename);
-            fs.writeFileSync(receiptPath, file.content, { flag: "wx" });
+            receiptKey = `/receipts/${receiptFilename}`;
+            await saveStoredFile(receiptKey, path.join(receiptsDir, receiptFilename), file.content, file.mime);
             order.comprobante = { filename: receiptFilename, mime: file.mime };
             orders.push(order);
-            writeOrders(orders);
+            await writeOrders(orders);
             let confirmationEmailStatus = "not_configured";
             let adminNotificationEmailStatus = "not_configured";
             const smtpConfig = getSmtpConfig();
@@ -1186,7 +1210,7 @@ async function handleRequest(req, res) {
                 order.confirmationEmailStatus = confirmationEmailStatus;
                 order.adminNotificationEmailStatus = adminNotificationEmailStatus;
                 try {
-                    writeOrders(orders);
+                    await writeOrders(orders);
                 } catch (error) {
                     console.error("No se pudo guardar el estado del correo de confirmación:", error.message);
                 }
@@ -1200,7 +1224,13 @@ async function handleRequest(req, res) {
                 confirmationEmailStatus
             });
         } catch (error) {
-            if (receiptPath && fs.existsSync(receiptPath)) fs.unlinkSync(receiptPath);
+            if (receiptKey) {
+                try {
+                    await deleteStoredFile(receiptKey, path.join(receiptsDir, path.basename(receiptKey)));
+                } catch (cleanupError) {
+                    console.error("No se pudo limpiar el comprobante no guardado:", cleanupError.message);
+                }
+            }
             sendJson(res, 400, { error: error.message || "No se pudo registrar el pedido." });
         }
         return;
@@ -1279,20 +1309,21 @@ async function handleRequest(req, res) {
             const receiptFilename = typeof deletedOrder.comprobante?.filename === "string"
                 ? path.basename(deletedOrder.comprobante.filename)
                 : "";
-            writeOrders(orders);
+            await writeOrders(orders);
 
             if (receiptFilename && !orders.some(order =>
                 typeof order.comprobante?.filename === "string" &&
                 path.basename(order.comprobante.filename) === receiptFilename
             )) {
                 try {
-                    fs.unlinkSync(path.join(receiptsDir, receiptFilename));
+                    await deleteStoredFile(
+                        `/receipts/${receiptFilename}`,
+                        path.join(receiptsDir, receiptFilename)
+                    );
                 } catch (error) {
-                    if (error.code !== "ENOENT") {
-                        console.error("No se pudo eliminar el comprobante del pedido:", error.message);
-                        sendJson(res, 500, { error: "El pedido se eliminó, pero no se pudo borrar su comprobante." });
-                        return;
-                    }
+                    console.error("No se pudo eliminar el comprobante del pedido:", error.message);
+                    sendJson(res, 500, { error: "El pedido se eliminó, pero no se pudo borrar su comprobante." });
+                    return;
                 }
             }
 
@@ -1320,16 +1351,17 @@ async function handleRequest(req, res) {
             }
             const filename = path.basename(order.comprobante.filename);
             const receiptPath = path.join(receiptsDir, filename);
-            if (!fs.existsSync(receiptPath)) {
-                sendJson(res, 404, { error: "El archivo del comprobante no está disponible." });
-                return;
-            }
             const mime = ["image/jpeg", "image/png", "image/webp"].includes(order.comprobante.mime)
                 ? order.comprobante.mime
                 : "application/octet-stream";
-            const image = fs.readFileSync(receiptPath);
+            const receipt = await readStoredFile(`/receipts/${filename}`, receiptPath, mime);
+            if (!receipt) {
+                sendJson(res, 404, { error: "El archivo del comprobante no está disponible." });
+                return;
+            }
+            const image = receipt.content;
             res.writeHead(200, {
-                "Content-Type": mime,
+                "Content-Type": receipt.contentType,
                 "Content-Length": image.length,
                 "Content-Disposition": `inline; filename="${filename}"`,
                 "X-Content-Type-Options": "nosniff",
@@ -1385,7 +1417,7 @@ async function handleRequest(req, res) {
             order.emailStatus = emailStatus;
             if (emailStatus === "sent") order.emailSentAt = new Date().toISOString();
             order.status = "delivered";
-            writeOrders(orders);
+            await writeOrders(orders);
             sendJson(res, 200, { status: order.status, emailStatus });
         } catch {
             sendJson(res, 400, { error: "No se pudo entregar el pedido." });
@@ -1416,7 +1448,7 @@ async function handleRequest(req, res) {
             await sendOrderDeliveryEmail(smtpConfig, order, order.deliveryText);
             order.emailStatus = "sent";
             order.emailSentAt = new Date().toISOString();
-            writeOrders(orders);
+            await writeOrders(orders);
             sendJson(res, 200, { emailStatus: "sent" });
         } catch (error) {
             console.error("No se pudo reenviar el correo de entrega:", error.message);
@@ -1489,17 +1521,17 @@ async function handleRequest(req, res) {
                 storefront: { name: storeName || name, logo: "" }
             };
             if (file) {
-                uploadedLogo = saveImageUpload(file);
+                uploadedLogo = await saveImageUpload(file);
                 distributor.storefront.logo = uploadedLogo;
             }
             distributors.push(distributor);
-            writeDistributors(distributors);
+            await writeDistributors(distributors);
             distributorSaved = true;
             sendJson(res, 201, sanitizeDistributor(distributor));
         } catch (error) {
             if (!distributorSaved && uploadedLogo) {
                 try {
-                    fs.unlinkSync(path.join(uploadsDir, path.basename(uploadedLogo)));
+                    await deleteStoredFile(uploadedLogo, path.join(uploadsDir, path.basename(uploadedLogo)));
                 } catch (cleanupError) {
                     if (cleanupError.code !== "ENOENT") {
                         console.error("No se pudo limpiar el logo del distribuidor no creado:", cleanupError.message);
@@ -1529,7 +1561,7 @@ async function handleRequest(req, res) {
                 return;
             }
             distributor.passwordHash = hashDistributorPassword(password);
-            writeDistributors(distributors);
+            await writeDistributors(distributors);
             for (const [sessionId, session] of sessions) {
                 if (session.role === "distributor" && session.distributorId === distributor.id) {
                     sessions.delete(sessionId);
@@ -1554,8 +1586,8 @@ async function handleRequest(req, res) {
                 return;
             }
             const [removed] = distributors.splice(distributorIndex, 1);
-            writeDistributors(distributors);
-            removeUnusedUpload(removed.storefront?.logo);
+            await writeDistributors(distributors);
+            await removeUnusedUpload(removed.storefront?.logo);
             for (const [sessionId, session] of sessions) {
                 if (session.role === "distributor" && session.distributorId === removed.id) {
                     sessions.delete(sessionId);
@@ -1668,16 +1700,17 @@ async function handleRequest(req, res) {
             const [removed] = products.splice(index, 1);
             if (distributor) {
                 distributor.products = products;
-                writeDistributors(distributors);
+                await writeDistributors(distributors);
             } else {
-                writeProducts(products);
+                await writeProducts(products);
             }
-            removeUnusedUpload(removed.imagen);
+            await removeUnusedUpload(removed.imagen);
             res.writeHead(204);
             res.end();
             return;
         }
 
+        let uploadedImagePath = "";
         try {
             const contentTypeHeader = req.headers["content-type"] || "";
             let fields = {};
@@ -1720,19 +1753,21 @@ async function handleRequest(req, res) {
             if (file) {
                 const extension = file.mime === "image/png" ? ".png" : file.mime === "image/webp" ? ".webp" : ".jpg";
                 const safeName = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${extension}`;
-                fs.writeFileSync(path.join(uploadsDir, safeName), file.content);
                 imagePath = `/uploads/${safeName}`;
+                uploadedImagePath = imagePath;
+                await saveStoredFile(imagePath, path.join(uploadsDir, safeName), file.content, file.mime);
             }
 
             if (req.method === "PUT") {
                 products[index] = { ...products[index], nombre, descripcion, precio, imagen: imagePath };
                 if (distributor) {
                     distributor.products = products;
-                    writeDistributors(distributors);
+                    await writeDistributors(distributors);
                 } else {
-                    writeProducts(products);
+                    await writeProducts(products);
                 }
-                if (file) removeUnusedUpload(previousImagePath);
+                uploadedImagePath = "";
+                if (file) await removeUnusedUpload(previousImagePath);
                 sendJson(res, 200, products[index]);
             } else {
                 const newId = products.reduce((max, product) => Math.max(max, Number(product.id) || 0), 0) + 1;
@@ -1740,22 +1775,47 @@ async function handleRequest(req, res) {
                 products.push(product);
                 if (distributor) {
                     distributor.products = products;
-                    writeDistributors(distributors);
+                    await writeDistributors(distributors);
                 } else {
-                    writeProducts(products);
+                    await writeProducts(products);
                 }
+                uploadedImagePath = "";
                 sendJson(res, 201, product);
             }
         } catch (error) {
+            if (uploadedImagePath) {
+                try {
+                    await deleteStoredFile(
+                        uploadedImagePath,
+                        path.join(uploadsDir, path.basename(uploadedImagePath))
+                    );
+                } catch (cleanupError) {
+                    console.error("No se pudo limpiar la imagen del producto no guardado:", cleanupError.message);
+                }
+            }
             sendJson(res, 400, { error: error.message || "No se pudo guardar el producto." });
         }
         return;
     }
 
     if (pathname.startsWith("/uploads/")) {
-        const filePath = path.join(uploadsDir, path.basename(pathname));
-        if (!fs.existsSync(filePath)) { sendJson(res, 404, { error: "Imagen no encontrada." }); return; }
-        serveFile(res, filePath);
+        const filename = path.basename(pathname);
+        const filePath = path.join(uploadsDir, filename);
+        try {
+            const image = await readStoredFile(`/uploads/${filename}`, filePath, contentType(filePath));
+            if (!image) {
+                sendJson(res, 404, { error: "Imagen no encontrada." });
+                return;
+            }
+            res.writeHead(200, {
+                "Content-Type": image.contentType,
+                "Content-Length": image.content.length
+            });
+            res.end(image.content);
+        } catch (error) {
+            console.error("No se pudo cargar la imagen:", error.message);
+            sendJson(res, 500, { error: "No se pudo cargar la imagen." });
+        }
         return;
     }
 
@@ -1797,6 +1857,18 @@ const server = http.createServer((req, res) => {
     handleRequest(req, res).catch(error => sendJson(res, 500, { error: error.message || "Error interno." }));
 });
 
-server.listen(PORT, () => {
-    console.log(`Servidor disponible en http://localhost:${PORT}`);
+async function startServer() {
+    await initializePersistentStorage();
+    if (!isPersistentStorageEnabled()) {
+        console.warn("DATABASE_URL no está configurado; los datos se guardarán en archivos locales.");
+    }
+    server.listen(PORT, () => {
+        console.log(`Servidor disponible en http://localhost:${PORT}`);
+    });
+}
+
+startServer().catch(async error => {
+    console.error("No se pudo inicializar el almacenamiento:", error.message);
+    await closeStorage();
+    process.exitCode = 1;
 });

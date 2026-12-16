@@ -1,17 +1,17 @@
 [
   {
     "id": 1,
-    "nombre": "Netflix Pantalla",
-    "descripcion": "1 Pantalla Netflix X30 DIAS.\r\n(NO MODIFICAR PERFILES NI CONTRASEÑA DE LA CUENTA PARA EVITAR BLOQUEOS)",
+    "nombre": "Netflix Pantalla x30",
+    "descripcion": "(NO MODIFICAR PERFILES NI CONTRASEÑA DE LA CUENTA PARA EVITAR BLOQUEOS)",
     "precio": 15000,
-    "imagen": "/uploads/1795645345893-0f867a1b6245.png"
+    "imagen": "/uploads/1797458216025-1e0731a163f3.jpg"
   },
   {
     "id": 2,
     "nombre": "Disney+ Standar",
-    "descripcion": "1 Pantalla Disney X30 DIAS\r\n (NO MODIFICAR PERFILES NI CONTRASEÑA DE LA CUENTA PARA EVITAR BLOQUEOS)",
+    "descripcion": "(NO MODIFICAR PERFILES NI CONTRASEÑA DE LA CUENTA PARA EVITAR BLOQUEOS)",
     "precio": 6000,
-    "imagen": "/uploads/1795645466582-a37b07cd6124.png"
+    "imagen": "/uploads/1797458247125-2910473b5171.png"
   },
   {
     "id": 3,
@@ -40,5 +40,19 @@
     "descripcion": "Cuenta 1 mes - Sin anuncios (NO MODIFICAR PERFILES NI CONTRASEÑA DE LA CUENTA PARA EVITAR BLOQUEOS)",
     "precio": 15000,
     "imagen": "/uploads/1795645882734-a2d3b21c16be.png"
+  },
+  {
+    "id": 7,
+    "nombre": "AMAZON PRIME VIDEO",
+    "descripcion": "(NO MODIFICAR PERFILES NI CONTRASEÑA DE LA CUENTA PARA EVITAR BLOQUEOS)",
+    "precio": 8000,
+    "imagen": "/uploads/1797458358133-909f379a9163.png"
+  },
+  {
+    "id": 8,
+    "nombre": "DISNEY+ PREMIUM",
+    "descripcion": "(NO MODIFICAR PERFILES NI CONTRASEÑA DE LA CUENTA PARA EVITAR BLOQUEOS)",
+    "precio": 12000,
+    "imagen": "/uploads/1797458435807-4abd72ae2686.png"
   }
 ]

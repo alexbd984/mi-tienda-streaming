@@ -661,24 +661,44 @@ header h1 {
     line-height: 1.5;
 }
 
-.store-hero-link {
-    display: inline-flex;
-    min-height: 44px;
+.catalog-search {
+    display: flex;
+    width: min(560px, 100%);
     align-items: center;
-    gap: 9px;
-    flex: 0 0 auto;
-    padding: 10px 15px;
-    border: 1px solid rgba(255, 255, 255, 0.26);
-    border-radius: 11px;
-    background: rgba(19, 37, 71, 0.35);
-    color: white;
-    font-size: 13px;
-    font-weight: 700;
-    text-decoration: none;
+    gap: 11px;
+    margin: 0 auto 12px;
+    padding: 0 15px;
+    border: 1px solid #e1e5ef;
+    border-radius: 13px;
+    background: #fff;
+    box-shadow: 0 5px 16px rgba(31, 42, 77, 0.08);
+    color: #667085;
 }
 
-.store-hero-link:hover {
-    background: rgba(19, 37, 71, 0.58);
+.catalog-search:focus-within {
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.16);
+}
+
+.catalog-search svg {
+    width: 21px;
+    height: 21px;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 1.8;
+}
+
+.catalog-search input {
+    width: 100%;
+    min-width: 0;
+    padding: 13px 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #20283a;
+    font-size: 15px;
 }
 
 .store-page .products-status {
@@ -925,10 +945,6 @@ header h1 {
         flex-direction: column;
         gap: 18px;
         padding: 22px;
-    }
-
-    .store-page .store-hero-link {
-        min-height: 40px;
     }
 
     .store-page .productos-grid {
