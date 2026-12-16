@@ -23,6 +23,9 @@ const fixedPaymentMethods = [
     { id: "breb", nameInputId: "account-breb-name", accountInputId: "account-breb" }
 ];
 
+const trashIconSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3m-9 0 1 15h8l1-15M10 10v7m4-7v7"/></svg>';
+const pencilIconSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l11-11a2.828 2.828 0 0 0-4-4L4 16v4Zm9.5-13.5 4 4M3 21h18"/></svg>';
+
 async function request(url, options = {}) {
     const response = await fetch(url, {
         credentials: "same-origin",
@@ -83,12 +86,18 @@ function renderProducts(products) {
         );
 
         const actions = crearElemento("div", "admin-product-actions");
-        const editButton = crearElemento("button", "", "Editar");
+        const editButton = crearElemento("button", "btn-edit");
         editButton.type = "button";
+        editButton.innerHTML = pencilIconSvg;
         editButton.dataset.editar = product.id;
-        const deleteButton = crearElemento("button", "btn-delete", "Eliminar");
+        editButton.setAttribute("aria-label", `Editar producto ${product.nombre}`);
+        editButton.title = "Editar producto";
+        const deleteButton = crearElemento("button", "btn-delete");
         deleteButton.type = "button";
+        deleteButton.innerHTML = trashIconSvg;
         deleteButton.dataset.eliminar = product.id;
+        deleteButton.setAttribute("aria-label", `Eliminar producto ${product.nombre}`);
+        deleteButton.title = "Eliminar producto";
         actions.append(editButton, deleteButton);
         details.append(actions);
         card.append(image, details);
@@ -285,10 +294,12 @@ function renderOrders(orders) {
         const actions = crearElemento("div", "admin-order-summary-actions");
         actions.append(crearElemento("span", "", order.status === "delivered" ? "Archivado" : "Pendiente"));
         if (ordersView === "pending") {
-            const deleteButton = crearElemento("button", "admin-order-delete", "Eliminar");
+            const deleteButton = crearElemento("button", "admin-order-delete");
             deleteButton.type = "button";
+            deleteButton.innerHTML = trashIconSvg;
             deleteButton.dataset.orderDelete = order.id;
             deleteButton.setAttribute("aria-label", `Eliminar pedido ${order.id}`);
+            deleteButton.title = "Eliminar pedido";
             actions.append(deleteButton);
         }
         const viewLink = crearElemento("a", "admin-order-view", "Ver pedido");
@@ -440,26 +451,57 @@ async function loadOrders() {
 function renderDistributors(distributors) {
     const list = elemento("admin-distributors-list");
     list.replaceChildren();
-    elemento("distributor-count").textContent = `${distributors.length} ${distributors.length === 1 ? "distribuidor" : "distribuidores"}`;
-    if (distributors.length === 0) {
-        list.append(crearElemento("p", "admin-empty", "Todavía no hay distribuidores."));
+    const visibleDistributors = distributors.filter(distributor => distributor.active !== false);
+    elemento("distributor-count").textContent = `${visibleDistributors.length} ${visibleDistributors.length === 1 ? "activo" : "activos"}`;
+    if (visibleDistributors.length === 0) {
+        list.append(crearElemento("p", "admin-empty", "Todavía no hay distribuidores activos."));
         return;
     }
 
-    distributors.forEach(distributor => {
+    visibleDistributors.forEach(distributor => {
         const row = crearElemento("article", "admin-distributor");
         const info = crearElemento("div", "admin-distributor-info");
-        info.append(
-            crearElemento("strong", "", distributor.name),
+
+        const nameField = crearElemento("div", "admin-distributor-field");
+        nameField.append(
+            crearElemento("small", "", "Nombre"),
+            crearElemento("strong", "", distributor.name)
+        );
+        info.append(nameField);
+
+        const emailField = crearElemento("div", "admin-distributor-field");
+        emailField.append(
+            crearElemento("small", "", "Correo"),
             crearElemento("span", "", distributor.email)
         );
-        if (distributor.phone) info.append(crearElemento("span", "", distributor.phone));
+        info.append(emailField);
 
-        const remove = crearElemento("button", "admin-secondary admin-distributor-delete", "Eliminar");
-        remove.type = "button";
-        remove.dataset.distributorDelete = distributor.id;
-        remove.setAttribute("aria-label", `Eliminar distribuidor ${distributor.name}`);
-        row.append(info, remove);
+        const phoneField = crearElemento("div", "admin-distributor-field");
+        phoneField.append(
+            crearElemento("small", "", "Teléfono"),
+            crearElemento("span", "", distributor.phone || "No registrado")
+        );
+        info.append(phoneField);
+
+        const actions = crearElemento("div", "admin-distributor-actions");
+
+        const passwordAction = crearElemento("button", "admin-primary admin-distributor-password");
+        passwordAction.type = "button";
+        passwordAction.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l11-11a2.828 2.828 0 0 0-4-4L4 16v4Zm9.5-13.5 4 4M3 21h18"/></svg>';
+        passwordAction.dataset.distributorPassword = distributor.id;
+        passwordAction.dataset.distributorName = distributor.name;
+        passwordAction.setAttribute("aria-label", `Cambiar contraseña de ${distributor.name}`);
+        passwordAction.title = "Cambiar contraseña";
+
+        const deleteAction = crearElemento("button", "admin-secondary admin-distributor-delete");
+        deleteAction.type = "button";
+        deleteAction.innerHTML = trashIconSvg;
+        deleteAction.dataset.distributorDelete = distributor.id;
+        deleteAction.setAttribute("aria-label", `Eliminar distribuidor ${distributor.name}`);
+        deleteAction.title = "Eliminar";
+
+        actions.append(passwordAction, deleteAction);
+        row.append(info, actions);
         list.append(row);
     });
 }
@@ -643,6 +685,17 @@ elemento("distributor-form").addEventListener("submit", async event => {
 });
 
 elemento("admin-distributors-list").addEventListener("click", async event => {
+    const passwordButton = event.target.closest("button[data-distributor-password]");
+    if (passwordButton) {
+        elemento("distributor-password-id").value = passwordButton.dataset.distributorPassword;
+        elemento("distributor-password-name").textContent = `Distribuidor: ${passwordButton.dataset.distributorName}`;
+        elemento("distributor-new-password").value = "";
+        elemento("distributor-password-status").textContent = "";
+        elemento("distributor-password-dialog").showModal();
+        elemento("distributor-new-password").focus();
+        return;
+    }
+
     const button = event.target.closest("button[data-distributor-delete]");
     if (!button || !window.confirm("¿Eliminar este acceso de distribuidor?")) return;
     button.disabled = true;
@@ -657,6 +710,41 @@ elemento("admin-distributors-list").addEventListener("click", async event => {
         elemento("distributor-status").textContent = error.message;
         button.disabled = false;
     }
+});
+
+elemento("distributor-password-close").addEventListener("click", () => {
+    elemento("distributor-password-dialog").close();
+});
+
+elemento("distributor-password-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const saveButton = elemento("distributor-password-save");
+    saveButton.disabled = true;
+    elemento("distributor-password-status").textContent = "Guardando contraseña...";
+    try {
+        await request(`/api/admin/distributors/${encodeURIComponent(elemento("distributor-password-id").value)}/password`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ password: elemento("distributor-new-password").value })
+        });
+        elemento("distributor-password-status").textContent = "Contraseña actualizada.";
+        elemento("distributor-new-password").value = "";
+        setTimeout(() => elemento("distributor-password-dialog").close(), 500);
+    } catch (error) {
+        elemento("distributor-password-status").textContent = error.message;
+    } finally {
+        saveButton.disabled = false;
+    }
+});
+
+elemento("distributor-view-toggle").addEventListener("click", () => {
+    const listPanel = elemento("distributor-list-panel");
+    const isOpen = !listPanel.hidden;
+    listPanel.hidden = isOpen;
+    const layout = listPanel.closest(".distributor-layout");
+    layout.classList.toggle("show-distributors", !isOpen);
+    elemento("distributor-view-toggle").textContent = isOpen ? "Ver distribuidores" : "Crear acceso";
+    elemento("distributor-view-toggle").setAttribute("aria-expanded", String(!isOpen));
 });
 
 elemento("email-settings-form").addEventListener("submit", async event => {
@@ -926,6 +1014,9 @@ productList.addEventListener("click", async event => {
 });
 
 async function initializeAdmin() {
+    const paymentDeleteButton = elemento("btn-delete-payment-method");
+    paymentDeleteButton.innerHTML = trashIconSvg;
+
     try {
         const session = await request("/api/admin/session");
         if (!session.authenticated) {

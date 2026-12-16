@@ -241,11 +241,34 @@ header h1 {
     font-weight: bold;
 }
 
+.distributor-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.distributor-controls #distributor-view-toggle {
+    min-width: 140px;
+    white-space: nowrap;
+}
+
 .distributor-layout {
     display: grid;
     grid-template-columns: minmax(290px, 0.85fr) minmax(0, 1.15fr);
     align-items: start;
     gap: 18px;
+}
+
+.distributor-layout:has(.distributor-list-panel[hidden]) {
+    grid-template-columns: minmax(290px, 0.85fr);
+}
+
+.distributor-layout.show-distributors {
+    grid-template-columns: 1fr;
+}
+
+.distributor-layout.show-distributors .distributor-create-panel {
+    display: none;
 }
 
 .distributor-card {
@@ -293,18 +316,19 @@ header h1 {
 
 .admin-distributors-list {
     display: grid;
-    gap: 10px;
+    grid-template-columns: 1fr;
+    gap: 12px;
     margin-top: 0;
 }
 
 .admin-distributor {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 220px;
     align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 14px;
+    gap: 16px;
+    padding: 14px 16px;
     border: 1px solid #e5e7eb;
-    border-radius: 10px;
+    border-radius: 12px;
     background: white;
     transition: border-color 0.2s, box-shadow 0.2s;
 }
@@ -316,17 +340,105 @@ header h1 {
 
 .admin-distributor-info {
     display: grid;
-    gap: 4px;
+    grid-template-columns: minmax(120px, 0.7fr) minmax(220px, 1.4fr) minmax(130px, 0.8fr);
+    align-items: start;
+    min-width: 0;
+    gap: 12px 18px;
     color: #555;
+}
+
+.admin-distributor-info > .admin-distributor-field > strong {
+    color: #333;
+    font-size: 16px;
+}
+
+.admin-distributor-field {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+}
+
+.admin-distributor-field strong,
+.admin-distributor-field span {
+    display: block;
+    white-space: normal;
     overflow-wrap: anywhere;
 }
 
-.admin-distributor-info strong {
-    color: #333;
+.admin-distributor-field small {
+    color: #777;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
 }
 
 .admin-distributor-delete {
-    flex: 0 0 auto;
+    min-width: 82px;
+}
+
+.admin-distributor-actions {
+    display: flex;
+    align-items: stretch;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.admin-distributor-actions button {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 10px;
+}
+
+.admin-distributor-actions .admin-distributor-password,
+.admin-distributor-actions .admin-distributor-delete {
+    display: inline-grid;
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    padding: 0;
+    place-items: center;
+}
+
+.admin-distributor-actions svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.distributor-password-form {
+    display: grid;
+    gap: 14px;
+}
+
+#distributor-password-dialog {
+    width: min(430px, calc(100% - 24px));
+}
+
+.distributor-password-form .order-dialog-heading {
+    margin-bottom: 0;
+}
+
+.distributor-password-form .panel-intro {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #f3f5ff;
+    color: #4f5fc4;
+    font-weight: bold;
+}
+
+.distributor-password-form .form-field {
+    display: grid;
+    gap: 7px;
+}
+
+.distributor-password-form #distributor-password-save {
+    width: 100%;
 }
 
 #payment-accounts-form {
@@ -410,7 +522,9 @@ header h1 {
 }
 
 .payment-delete-actions .payment-method-remove {
-    min-width: 170px;
+    flex: 0 0 42px;
+    width: 42px;
+    min-width: 42px;
 }
 
 .payment-method-remove:disabled {
@@ -490,13 +604,17 @@ header h1 {
 }
 
 .admin-order-delete {
-    padding: 7px 10px;
+    display: inline-grid;
+    width: 42px;
+    height: 42px;
+    padding: 0;
     border: 0;
     border-radius: 7px;
     background: #c62828;
     color: white;
     cursor: pointer;
     font-weight: bold;
+    place-items: center;
 }
 
 .admin-order-delete:hover:not(:disabled) {
@@ -726,8 +844,9 @@ header h1 {
 }
 
 .admin-product-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
     gap: 8px;
     margin-top: auto;
 }
@@ -748,12 +867,47 @@ header h1 {
     background: #5568d3;
 }
 
+.admin-product-actions .btn-edit,
+.admin-product-actions .btn-delete {
+    display: inline-grid;
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    padding: 0;
+    place-items: center;
+}
+
 .admin-product-actions .btn-delete {
     background: #ff6b6b;
 }
 
 .admin-product-actions .btn-delete:hover:not(:disabled) {
     background: #e65353;
+}
+
+.admin-product-actions .btn-delete,
+.payment-method-remove,
+.admin-order-delete {
+    display: inline-grid;
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    padding: 0;
+    place-items: center;
+}
+
+.admin-product-actions .btn-delete svg,
+.admin-product-actions .btn-edit svg,
+.payment-method-remove svg,
+.admin-order-delete svg,
+.admin-distributor-actions svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .admin-empty {
@@ -883,6 +1037,26 @@ header h1 {
 
     .distributor-layout {
         grid-template-columns: 1fr;
+    }
+
+    .admin-distributors-list {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-distributor {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-distributor-info {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-distributor-delete {
+        width: 100%;
+    }
+
+    .admin-distributor-actions {
+        width: 100%;
     }
 
     .admin-order-summary {

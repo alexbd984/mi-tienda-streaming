@@ -1135,6 +1135,37 @@ async function handleRequest(req, res) {
         return;
     }
 
+    const distributorPasswordMatch = pathname.match(/^\/api\/admin\/distributors\/([A-Za-z0-9_-]+)\/password$/);
+    if (distributorPasswordMatch && req.method === "PATCH") {
+        if (!requireAdmin(req, res)) return;
+        try {
+            const data = JSON.parse((await readBody(req, 16 * 1024)).toString("utf8"));
+            const password = String(data.password || "");
+            if (password.length < 8 || password.length > 128) {
+                sendJson(res, 400, { error: "La contraseña debe tener entre 8 y 128 caracteres." });
+                return;
+            }
+            const distributors = readDistributors();
+            const distributor = distributors.find(item => item.id === distributorPasswordMatch[1]);
+            if (!distributor) {
+                sendJson(res, 404, { error: "Distribuidor no encontrado." });
+                return;
+            }
+            distributor.passwordHash = hashDistributorPassword(password);
+            writeDistributors(distributors);
+            for (const [sessionId, session] of sessions) {
+                if (session.role === "distributor" && session.distributorId === distributor.id) {
+                    sessions.delete(sessionId);
+                }
+            }
+            sendJson(res, 200, { updated: true });
+        } catch (error) {
+            console.error("No se pudo cambiar la contraseña del distribuidor:", error.message);
+            sendJson(res, 500, { error: "No se pudo cambiar la contraseña." });
+        }
+        return;
+    }
+
     const distributorAdminMatch = pathname.match(/^\/api\/admin\/distributors\/([A-Za-z0-9_-]+)$/);
     if (distributorAdminMatch && req.method === "DELETE") {
         if (!requireAdmin(req, res)) return;
