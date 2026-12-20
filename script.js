@@ -64,9 +64,9 @@ const comprobanteInput = document.getElementById("comprobante-pago");
 const comprobantePreview = document.getElementById("comprobante-preview");
 
 if (distributorStoreId) {
-    document.getElementById("distributor-login-link").hidden = true;
-    document.querySelector(".btn-admin").hidden = true;
-    document.getElementById("distributor-welcome").hidden = true;
+    document.getElementById("distributor-login-link")?.setAttribute("hidden", "");
+    document.querySelector(".btn-admin")?.setAttribute("hidden", "");
+    document.getElementById("distributor-welcome")?.setAttribute("hidden", "");
 }
 
 async function loadDistributorStoreData() {
@@ -154,6 +154,7 @@ async function initializeDistributorAccess() {
     if (distributorStoreId) return;
     const loginLink = document.getElementById("distributor-login-link");
     const welcome = document.getElementById("distributor-welcome");
+    if (!loginLink || !welcome) return;
     try {
         const response = await fetch("/api/distributor/session", { credentials: "same-origin" });
         if (!response.ok) throw new Error("No se pudo consultar la sesión de distribuidor.");
