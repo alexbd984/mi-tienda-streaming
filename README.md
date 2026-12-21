@@ -44,4 +44,24 @@ npm --prefix mi-tienda-node run migrate:postgres -- --confirm-cloud-transfer
 
 ## Producción
 
-Consulta [DESPLIEGUE.md](DESPLIEGUE.md) para PostgreSQL y Render.
+Consulta [DESPLIEGUE.md](DESPLIEGUE.md) para desplegar en Railway y transferir los datos existentes de Render.
+
+## Cloudflare Worker
+
+El Worker ubicado en `worker/index.js` funciona como proxy HTTPS hacia el servidor Node de Railway.
+La configuración está en `worker/wrangler.toml`:
+
+- `ORIGIN_URL`: secreto con el dominio HTTPS público del servicio Node de Railway.
+- `ALLOWED_ORIGINS`: origen permitido para solicitudes CORS.
+
+Para desplegarlo, instala Wrangler dentro de `worker/`, inicia sesión en Cloudflare y ejecuta:
+
+```powershell
+npm install --prefix worker
+Set-Location worker
+npx wrangler login
+npx wrangler secret put ORIGIN_URL
+npx wrangler deploy
+```
+
+La ruta configurada será `https://mi-tienda-streaming.alexbd984.workers.dev/`.

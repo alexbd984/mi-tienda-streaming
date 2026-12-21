@@ -73,6 +73,12 @@ if (!isPersistentStorageEnabled() && !fs.existsSync(ordersFile)) fs.writeFileSyn
 if (!isPersistentStorageEnabled() && !fs.existsSync(distributorsFile)) fs.writeFileSync(distributorsFile, "[]");
 
 const sessions = new Map();
+if (
+    process.env.NODE_ENV === "production" &&
+    (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD.length < 12)
+) {
+    throw new Error("Configura ADMIN_EMAIL y una ADMIN_PASSWORD de al menos 12 caracteres en producción.");
+}
 const adminEmail = process.env.ADMIN_EMAIL || "admin@tienda.com";
 const adminPassword = process.env.ADMIN_PASSWORD || "admin123";
 

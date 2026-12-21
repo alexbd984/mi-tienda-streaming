@@ -18,3 +18,4 @@ mi-tienda-node/data/store-branding.json
 mi-tienda-node/data/payment-accounts.json
 mi-tienda-node/data/products.json
 *.log
+*.dump

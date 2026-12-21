@@ -1,0 +1,11 @@
+{
+  "name": "mi-tienda-streaming",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm ci --prefix mi-tienda-node",
+    "start": "npm start --prefix mi-tienda-node"
+  }
+}

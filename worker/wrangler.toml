@@ -1,0 +1,6 @@
+name = "mi-tienda-streaming"
+main = "index.js"
+compatibility_date = "2026-12-21"
+
+[vars]
+ALLOWED_ORIGINS = "https://mi-tienda-streaming.alexbd984.workers.dev"
