@@ -1,6 +1,6 @@
 # Despliegue en Railway
 
-La aplicación Node necesita PostgreSQL para conservar pedidos, cuentas, distribuidores, catálogo, imágenes y comprobantes entre despliegues. La configuración de Railway está en `.railway/railway.ts`; declara el servicio web y PostgreSQL. Railway enlaza ambos mediante `DATABASE_URL`.
+La aplicación Node necesita PostgreSQL para conservar pedidos, cuentas, distribuidores, catálogo, imágenes y comprobantes entre despliegues. La configuración de Railway está en `.railway/railway.ts`; declara el servicio web y PostgreSQL. Railway enlaza ambos mediante `DATABASE_URL`. El servicio usa la red privada cifrada de Railway y `DATABASE_SSL=false`, ya que el certificado TLS del PostgreSQL incluido es autofirmado.
 
 ## Preparar el proyecto
 

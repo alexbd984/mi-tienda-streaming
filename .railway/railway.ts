@@ -16,6 +16,7 @@ export default defineRailway(() => {
     healthcheckTimeout: 120,
     env: {
       DATABASE_URL: database.env.DATABASE_URL,
+      DATABASE_SSL: "false",
       NODE_ENV: "production",
     },
   });
