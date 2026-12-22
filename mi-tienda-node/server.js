@@ -281,11 +281,19 @@ function writePaymentAccounts(accounts) {
 }
 
 function readStoreBranding() {
-    return readJson("storeBranding", storeBrandingFile, {
+    const branding = readJson("storeBranding", storeBrandingFile, {
         name: "Mi Tienda de Streaming",
         logo: "",
         favicon: ""
     });
+    if (!branding || typeof branding !== "object") {
+        return { name: "Mi Tienda de Streaming", logo: "", favicon: "" };
+    }
+    return {
+        name: typeof branding.name === "string" ? branding.name : "Mi Tienda de Streaming",
+        logo: typeof branding.logo === "string" ? branding.logo : "",
+        favicon: typeof branding.favicon === "string" ? branding.favicon : ""
+    };
 }
 
 function writeStoreBranding(branding) {
