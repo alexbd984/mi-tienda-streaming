@@ -30,10 +30,8 @@ Abre `http://localhost:3000`.
 - `DATABASE_URL`: URL de PostgreSQL para persistencia compartida.
 - `DATABASE_SSL=false`: desactiva TLS solo para bases locales compatibles.
 - `PAYMENT_NEQUI`: cuenta Nequi inicial.
-- `BREVO_API_KEY` y `BREVO_FROM`: correo saliente por Brevo HTTPS; el remitente debe estar agregado y verificado en Brevo.
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` y `SMTP_FROM`: alternativa SMTP, si el alojamiento permite conexiones salientes.
 
-Railway Trial/Free/Hobby bloquea SMTP saliente. En esos planes configura las variables de Brevo directamente en Railway; cuando existe `BREVO_API_KEY`, el servidor prioriza Brevo y no expone la clave al panel. Brevo permite verificar un remitente individual con un código enviado a esa dirección; autenticar el dominio es recomendable, pero no obligatorio para crear el remitente.
+Los pedidos se entregan directamente en la página de seguimiento del cliente; la aplicación no envía correos.
 
 Nunca subas `mi-tienda-node/.env` ni datos privados al repositorio.
 

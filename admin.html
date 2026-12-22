@@ -53,7 +53,6 @@
                 <button class="admin-secondary" type="button" data-admin-view="distributors" aria-controls="admin-distributors-panel" aria-pressed="false">Distribuidores</button>
                 <button class="admin-secondary" type="button" data-admin-view="whatsapp" aria-controls="admin-whatsapp-panel" aria-pressed="false">WhatsApp</button>
                 <button class="admin-secondary" type="button" data-admin-view="payments" aria-controls="admin-payments-panel" aria-pressed="false">Cuentas para pagos</button>
-                <button class="admin-secondary" type="button" data-admin-view="email" aria-controls="admin-email-panel" aria-pressed="false">Correo</button>
                 <button class="admin-secondary" type="button" data-admin-view="branding" aria-controls="admin-branding-panel" aria-pressed="false">Nombre y logo</button>
             </nav>
 
@@ -253,32 +252,6 @@
                     </div>
                     <p id="whatsapp-status" class="admin-status" aria-live="polite"></p>
                     <button class="admin-primary" type="submit">Guardar WhatsApp</button>
-                </form>
-            </section>
-
-            <section id="admin-email-panel" class="admin-panel email-settings" data-admin-panel="email" hidden>
-                <h2>Configuración del correo</h2>
-                <p class="panel-intro">Se confirma la compra al cliente, se avisa al administrador y se envían los datos al entregar el pedido. En Railway Trial/Free/Hobby, SMTP está bloqueado: configura Brevo por HTTPS con BREVO_API_KEY y BREVO_FROM en las variables del servicio. Puedes registrar y verificar una dirección remitente individual en Brevo; no es obligatorio autenticar un dominio. La clave API no se muestra en este panel.</p>
-                <form id="email-settings-form">
-                    <div class="form-field email-config-field">
-                        <label for="smtp-email">Correo de Gmail SMTP</label>
-                        <input id="smtp-email" name="email" type="email" autocomplete="email" required placeholder="tunombre@gmail.com">
-                    </div>
-                    <div class="form-field email-config-field">
-                        <label for="smtp-app-password">Contraseña de aplicación de Google SMTP</label>
-                        <input id="smtp-app-password" name="appPassword" type="password" autocomplete="new-password" minlength="16" maxlength="32" placeholder="Pégala sin espacios" required>
-                        <small>Solo funciona en alojamientos que permiten SMTP saliente. Créala en tu Cuenta de Google con la verificación en dos pasos activada; no uses la contraseña normal de Gmail.</small>
-                    </div>
-                    <p id="email-settings-status" class="admin-status" aria-live="polite"></p>
-                    <button id="btn-save-email-settings" class="admin-primary" type="submit">Guardar Gmail SMTP</button>
-                </form>
-                <form id="email-test-form" class="email-test-form">
-                    <div class="form-field email-config-field">
-                        <label for="email-test-recipient">Enviar un correo de prueba a</label>
-                        <input id="email-test-recipient" name="recipient" type="email" autocomplete="email" required disabled placeholder="destinatario@ejemplo.com">
-                    </div>
-                    <p id="email-test-status" class="admin-status" aria-live="polite"></p>
-                    <button id="btn-test-email" class="admin-secondary" type="submit" disabled>Enviar correo de prueba</button>
                 </form>
             </section>
 

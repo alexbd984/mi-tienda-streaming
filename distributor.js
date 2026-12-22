@@ -378,20 +378,6 @@ function renderOrderDetails(order, openDialog = true) {
         crearElemento("span", "", order.status === "delivered" ? "Archivado · Entregado" : "Pendiente de entrega")
     );
     card.append(heading);
-    if (order.confirmationEmailStatus === "sent") {
-        card.append(crearElemento(
-            "p",
-            "admin-order-email-sent",
-            "Correo de confirmación de compra enviado."
-        ));
-    }
-    if (order.adminNotificationEmailStatus === "sent") {
-        card.append(crearElemento(
-            "p",
-            "admin-order-email-sent",
-            "Notificación de compra enviada."
-        ));
-    }
 
     const paymentMethodName = order.metodoPagoNombre || ({
         nequi: "Nequi",
@@ -436,21 +422,9 @@ function renderOrderDetails(order, openDialog = true) {
 
     if (order.status === "delivered") {
         card.append(crearElemento("p", "admin-order-delivered-text", `Texto entregado al cliente: ${order.deliveryText || ""}`));
-        const emailSent = order.emailStatus === "sent";
-        card.append(crearElemento(
-            "p",
-            emailSent ? "admin-order-email-sent" : "admin-order-email-warning",
-            emailSent ? "Correo enviado al cliente." : "El texto se entregó en la página, pero falta enviar el correo."
-        ));
-        if (!emailSent) {
-            const retryButton = crearElemento("button", "admin-order-deliver", "Reintentar envío por correo");
-            retryButton.type = "button";
-            retryButton.dataset.orderEmail = order.id;
-            card.append(retryButton);
-        }
     } else {
         if (!order.canTrackDelivery) {
-            card.append(crearElemento("p", "admin-order-legacy-notice", "Este pedido es anterior al seguimiento en la página; la entrega solo llegará por correo."));
+            card.append(crearElemento("p", "admin-order-legacy-notice", "Este pedido es anterior al seguimiento en la página."));
         }
         const deliveryInput = document.createElement("textarea");
         deliveryInput.className = "admin-order-delivery-text";
@@ -776,22 +750,6 @@ ordersList.addEventListener("click", async event => {
 elemento("order-details-close").addEventListener("click", () => orderDetailsDialog.close());
 
 orderDetailsDialog.addEventListener("click", async event => {
-    const retryButton = event.target.closest("button[data-order-email]");
-    if (retryButton) {
-        retryButton.disabled = true;
-        try {
-            await request(`/api/distributor/orders/${encodeURIComponent(retryButton.dataset.orderEmail)}/email`, { method: "POST" });
-            await loadOrders();
-            const refreshedOrder = cachedOrders.find(item => String(item.id) === retryButton.dataset.orderEmail);
-            if (refreshedOrder) renderOrderDetails(refreshedOrder, false);
-            elemento("order-details-status").textContent = "Correo enviado al cliente.";
-        } catch (error) {
-            elemento("order-details-status").textContent = error.message;
-            retryButton.disabled = false;
-        }
-        return;
-    }
-
     const button = event.target.closest("button[data-order-deliver]");
     if (!button) return;
     const deliveryText = button.closest(".admin-order").querySelector(".admin-order-delivery-text").value.trim();
@@ -809,11 +767,7 @@ orderDetailsDialog.addEventListener("click", async event => {
         });
         orderDetailsDialog.close();
         await loadOrders();
-        elemento("orders-status").textContent = result.emailStatus === "sent"
-            ? "Pedido entregado en la página y enviado por correo; quedó archivado."
-            : result.emailStatus === "failed"
-                ? "Pedido entregado en la página y archivado; falló el correo. Puedes reintentarlo en «Confirmados»."
-                : "Pedido entregado en la página y archivado; configura SMTP para enviar el correo.";
+        elemento("orders-status").textContent = "Pedido entregado en la página; quedó archivado.";
     } catch (error) {
         elemento("order-details-status").textContent = error.message;
         button.disabled = false;

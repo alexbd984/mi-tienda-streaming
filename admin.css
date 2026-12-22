@@ -513,14 +513,12 @@ header h1 {
 
 .payment-settings,
 .whatsapp-settings,
-.email-settings,
 .admin-orders,
 .distributor-settings {
     margin-bottom: 22px;
 }
 
 .payment-settings h2,
-.email-settings h2,
 .distributor-settings h2,
 .orders-heading h2 {
     margin: 0 0 7px;
@@ -528,21 +526,8 @@ header h1 {
 }
 
 .payment-settings .panel-intro,
-.email-settings .panel-intro,
 .orders-heading .panel-intro {
     margin-bottom: 16px;
-}
-
-#email-settings-form,
-.email-test-form {
-    display: grid;
-    gap: 12px;
-}
-
-.email-test-form {
-    margin-top: 20px;
-    padding-top: 18px;
-    border-top: 1px solid #e5e7eb;
 }
 
 .email-config-field {

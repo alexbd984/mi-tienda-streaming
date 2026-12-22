@@ -24,7 +24,7 @@ La aplicación Node necesita PostgreSQL para conservar pedidos, cuentas, distrib
    ```
 
    Revisa el plan antes de confirmar: creará el servicio `app` y la base `Postgres`.
-5. En las variables del servicio `app`, copia desde Render los valores de `ADMIN_EMAIL` y `ADMIN_PASSWORD` (mínimo 12 caracteres). Copia también `PAYMENT_NEQUI` y las variables SMTP si las usas. El archivo IaC preserva estas variables que se configuran manualmente. El primer despliegue no estará saludable hasta que agregues las credenciales de administrador; el servidor no permite iniciar en producción con credenciales predeterminadas.
+5. En las variables del servicio `app`, copia desde Render los valores de `ADMIN_EMAIL` y `ADMIN_PASSWORD` (mínimo 12 caracteres). Copia también `PAYMENT_NEQUI`. El archivo IaC preserva estas variables que se configuran manualmente. El primer despliegue no estará saludable hasta que agregues las credenciales de administrador; el servidor no permite iniciar en producción con credenciales predeterminadas.
 6. Espera a que PostgreSQL esté disponible y genera temporalmente un dominio TCP público para obtener `DATABASE_PUBLIC_URL`. No publiques todavía el dominio HTTPS de la app; hazlo después de importar y verificar los datos.
 
 ## Transferir la base de datos de Render
@@ -60,14 +60,6 @@ Estos pasos suponen que Render tiene PostgreSQL configurado en `DATABASE_URL`. S
    ```
 
 6. Inicia de nuevo el servicio `app` de Railway. Comprueba el healthcheck `/api/products`, el inicio de sesión administrador, pedidos, imágenes y comprobantes.
-
-## Correo saliente en Railway
-
-Railway Trial/Free/Hobby bloquea los puertos SMTP salientes. Para esos planes usa Brevo por HTTPS:
-
-1. Crea una cuenta en Brevo y agrega un remitente en **Settings > Senders, Domains, IPs > Senders**. Si el dominio del remitente no está autenticado, Brevo envía un código de verificación a esa dirección. La autenticación del dominio es recomendable para la entrega, pero no es requisito para verificar una dirección individual.
-2. Crea una clave API en Brevo. En las variables del servicio `app` de Railway, agrega `BREVO_API_KEY` y `BREVO_FROM` (por ejemplo, `Mi Tienda <tu-remitente-verificado@ejemplo.com>`). No compartas la clave ni la guardes en el repositorio o en el panel de administración.
-3. El servidor usa Brevo automáticamente cuando `BREVO_API_KEY` está presente. Sin esa variable, usa la configuración SMTP existente si el plan permite conexiones SMTP.
 
 ## Publicar el frontend en Cloudflare Pages
 

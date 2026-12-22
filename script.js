@@ -186,9 +186,8 @@ async function consultarEstadoPedido(pedido) {
         if (!response.ok) throw new Error(data.error || "No se pudo consultar el pedido.");
 
         if (data.status === "delivered") {
-            document.getElementById("tracking-status").textContent = data.emailStatus === "sent"
-                ? `El ${orderResponsible} entregó tu pedido y envió los datos a tu correo. Revisa spam o correo no deseado.`
-                : `El ${orderResponsible} entregó tu pedido. Los datos también están disponibles aquí, pero no se pudo confirmar el envío por correo.`;
+            document.getElementById("tracking-status").textContent =
+                `El ${orderResponsible} entregó tu pedido. Los datos están disponibles aquí abajo.`;
             document.getElementById("delivery-text").textContent = data.deliveryText;
             document.getElementById("delivery-response").hidden = false;
             if (seguimientoPedidoTimer) {
@@ -196,13 +195,8 @@ async function consultarEstadoPedido(pedido) {
                 seguimientoPedidoTimer = null;
             }
         } else {
-            const emailStatusMessage = {
-                sent: "Te enviamos una confirmación a tu correo. Revisa spam o correo no deseado.",
-                failed: "No se pudo enviar la confirmación por correo, pero tu pedido sí quedó registrado.",
-                not_configured: "El correo de confirmación todavía no está configurado."
-            }[data.confirmationEmailStatus] || "";
             document.getElementById("tracking-status").textContent =
-                `Pedido recibido. Esperando la entrega del ${orderResponsible}. ${emailStatusMessage}`.trim();
+                `Pedido recibido. Esperando la entrega del ${orderResponsible}.`;
         }
     } catch (error) {
         document.getElementById("tracking-status").textContent = `${error.message} Volveremos a intentar automáticamente.`;
@@ -512,8 +506,7 @@ async function enviarPedido(event) {
         document.getElementById("modal-carrito").classList.add("oculto");
         mostrarSeguimientoPedido({
             id: data.id,
-            token: data.trackingToken,
-            confirmationEmailStatus: data.confirmationEmailStatus
+            token: data.trackingToken
         });
     } catch (error) {
         estado.textContent = error.message;
