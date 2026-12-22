@@ -57,9 +57,9 @@ if (!isPersistentStorageEnabled() && !fs.existsSync(paymentAccountsFile)) {
         nequiNombre: "Nequi",
         nequi: process.env.PAYMENT_NEQUI || "",
         daviplataNombre: "Daviplata",
-        daviplata: "",
+        daviplata: "3134875438",
         brebNombre: "Bre-B",
-        breb: "",
+        breb: "3134875438",
         whatsapp: "573134875438",
         metodosAdicionales: []
     }, null, 2));
@@ -1266,13 +1266,9 @@ async function handleRequest(req, res) {
                 adminNotificationEmailStatus = emailResults[1].status === "fulfilled" ? "sent" : "failed";
                 if (emailResults[0].status === "fulfilled") {
                     order.confirmationEmailSentAt = new Date().toISOString();
-                } else {
-                    console.error("No se pudo enviar el correo de confirmación del pedido:", emailSendErrorMessage(emailTransport, emailResults[0].reason));
                 }
                 if (emailResults[1].status === "fulfilled") {
                     order.adminNotificationEmailSentAt = new Date().toISOString();
-                } else {
-                    console.error("No se pudo enviar la notificación de compra al administrador:", emailSendErrorMessage(emailTransport, emailResults[1].reason));
                 }
                 order.confirmationEmailStatus = confirmationEmailStatus;
                 order.adminNotificationEmailStatus = adminNotificationEmailStatus;
@@ -1792,7 +1788,11 @@ async function handleRequest(req, res) {
                 fields = JSON.parse((await readBody(req)).toString("utf8"));
             }
 
-            if (file && (!["image/jpeg", "image/png", "image/webp"].includes(file.mime) || file.content.length > 5 * 1024 * 1024)) {
+            if (file && (
+                !["image/jpeg", "image/png", "image/webp"].includes(file.mime) ||
+                file.content.length > 5 * 1024 * 1024 ||
+                !validImageFile(file)
+            )) {
                 sendJson(res, 400, { error: "La imagen debe ser JPG, PNG o WebP y pesar máximo 5 MB." });
                 return;
             }
@@ -1922,7 +1922,15 @@ async function handleRequest(req, res) {
 }
 
 const server = http.createServer((req, res) => {
-    handleRequest(req, res).catch(error => sendJson(res, 500, { error: error.message || "Error interno." }));
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    handleRequest(req, res).catch(error => {
+        console.error("Error al procesar la solicitud:", error);
+        if (res.headersSent) {
+            res.destroy();
+            return;
+        }
+        sendJson(res, 500, { error: "Error interno." });
+    });
 });
 
 async function startServer() {

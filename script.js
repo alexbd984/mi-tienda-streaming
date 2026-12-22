@@ -348,18 +348,29 @@ function renderCarrito() {
         return;
     }
     
-    lista.innerHTML = carrito.map(item => `
-        <div class="item-carrito">
-            <div>
-                <strong>${item.nombre}</strong><br>
-                <small>$${item.precio} x ${item.cantidad}</small>
-            </div>
-            <div>
-                <strong>$${item.precio * item.cantidad}</strong>
-                <button onclick="eliminarDelCarrito(${item.id})">🗑️</button>
-            </div>
-        </div>
-    `).join('');
+    lista.replaceChildren(...carrito.map(item => {
+        const row = document.createElement("div");
+        row.className = "item-carrito";
+
+        const details = document.createElement("div");
+        const name = document.createElement("strong");
+        name.textContent = item.nombre;
+        const price = document.createElement("small");
+        price.textContent = `$${item.precio} x ${item.cantidad}`;
+        details.append(name, document.createElement("br"), price);
+
+        const actions = document.createElement("div");
+        const subtotal = document.createElement("strong");
+        subtotal.textContent = `$${item.precio * item.cantidad}`;
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.textContent = "🗑️";
+        removeButton.addEventListener("click", () => eliminarDelCarrito(item.id));
+        actions.append(subtotal, removeButton);
+
+        row.append(details, actions);
+        return row;
+    }));
     
     const total = carrito.reduce((sum, item) => sum + (item.precio * item.cantidad), 0);
     document.getElementById('total-compra').textContent = total;

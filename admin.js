@@ -517,28 +517,18 @@ function renderOrderDetails(order, openDialog = true) {
         crearElemento("span", "", order.status === "delivered" ? "Archivado · Entregado" : "Pendiente de entrega")
     );
     card.append(heading);
-    if (order.confirmationEmailStatus) {
-        const confirmationSent = order.confirmationEmailStatus === "sent";
+    if (order.confirmationEmailStatus === "sent") {
         card.append(crearElemento(
             "p",
-            confirmationSent ? "admin-order-email-sent" : "admin-order-email-warning",
-            confirmationSent
-                ? "Correo de confirmación de compra enviado."
-                : order.confirmationEmailStatus === "failed"
-                    ? "Falló el correo de confirmación; el pedido sí quedó registrado."
-                    : "Correo de confirmación sin configurar."
+            "admin-order-email-sent",
+            "Correo de confirmación de compra enviado."
         ));
     }
-    if (order.adminNotificationEmailStatus) {
-        const notificationSent = order.adminNotificationEmailStatus === "sent";
+    if (order.adminNotificationEmailStatus === "sent") {
         card.append(crearElemento(
             "p",
-            notificationSent ? "admin-order-email-sent" : "admin-order-email-warning",
-            notificationSent
-                ? "Notificación de compra enviada a tu Gmail."
-                : order.adminNotificationEmailStatus === "failed"
-                    ? "Falló el aviso por correo; el pedido sí quedó registrado en el panel."
-                    : "Avisos de compra por correo sin configurar."
+            "admin-order-email-sent",
+            "Notificación de compra enviada a tu Gmail."
         ));
     }
     const paymentMethodName = order.metodoPagoNombre || ({
