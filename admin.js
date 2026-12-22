@@ -20,6 +20,7 @@ let newDistributorLogoPreviewUrl = null;
 let savedAdminLogo = "";
 let adminBrandingPreviewUrl = null;
 let activeAdminView = "catalog";
+let emailSettingsManagedByEnvironment = false;
 const maxAdditionalPaymentMethods = 10;
 const fixedPaymentMethods = [
     { id: "nequi", nameInputId: "account-nequi-name", accountInputId: "account-nequi" },
@@ -284,7 +285,7 @@ function setWhatsAppControlsDisabled(disabled) {
 
 function setEmailSettingsControlsDisabled(disabled) {
     elemento("email-settings-form").querySelectorAll("input, button").forEach(control => {
-        control.disabled = disabled;
+        control.disabled = disabled || emailSettingsManagedByEnvironment;
     });
 }
 
@@ -334,13 +335,18 @@ async function loadEmailSettings() {
     elemento("email-settings-status").textContent = "Cargando configuración...";
     try {
         const settings = await request("/api/admin/email-settings");
+        emailSettingsManagedByEnvironment = settings.provider === "resend";
         elemento("smtp-email").value = settings.email || "";
         elemento("smtp-app-password").value = "";
         elemento("smtp-app-password").required = !settings.configured;
         elemento("email-test-recipient").disabled = !settings.configured;
-        elemento("email-settings-status").textContent = settings.configured
-            ? "Gmail está configurado. La contraseña de aplicación permanece oculta."
-            : "Configura Gmail para enviar los datos de entrega a tus clientes.";
+        elemento("email-settings-status").textContent = settings.provider === "resend"
+            ? settings.configured
+                ? "Resend está configurado en Railway. La clave API permanece oculta."
+                : "Agrega un RESEND_FROM válido y autorizado en las variables de Railway."
+            : settings.configured
+                ? "SMTP está configurado. Las credenciales permanecen en el servidor."
+                : "En Railway Trial/Free/Hobby, configura Resend por HTTPS para enviar correos.";
         elemento("btn-test-email").disabled = !settings.configured;
     } catch (error) {
         elemento("email-settings-status").textContent = error.message;
@@ -954,7 +960,7 @@ elemento("distributor-view-toggle").addEventListener("click", () => {
 elemento("email-settings-form").addEventListener("submit", async event => {
     event.preventDefault();
     setEmailSettingsControlsDisabled(true);
-    elemento("email-settings-status").textContent = "Guardando configuración de Gmail...";
+    elemento("email-settings-status").textContent = "Guardando configuración de Gmail SMTP...";
     try {
         const saved = await request("/api/admin/email-settings", {
             method: "PUT",
@@ -969,7 +975,7 @@ elemento("email-settings-form").addEventListener("submit", async event => {
         elemento("smtp-app-password").required = false;
         elemento("email-test-recipient").disabled = false;
         elemento("btn-test-email").disabled = false;
-        elemento("email-settings-status").textContent = "Gmail quedó configurado. Puedes enviar un correo de prueba.";
+        elemento("email-settings-status").textContent = "Gmail SMTP quedó configurado. Puedes enviar un correo de prueba.";
     } catch (error) {
         elemento("email-settings-status").textContent = error.message;
     } finally {

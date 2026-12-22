@@ -4,7 +4,7 @@ La aplicación Node necesita PostgreSQL para conservar pedidos, cuentas, distrib
 
 ## Preparar el proyecto
 
-1. Publica estos cambios en la rama `master` de GitHub; esa es la fuente configurada para Railway.
+1. Mantén en la rama `master` de GitHub los cambios del backend: es la fuente configurada para Railway. El frontend se publicará directamente con Wrangler, sin conectar Cloudflare Pages a GitHub.
 2. Crea un proyecto vacío en Railway llamado `mi-tienda-streaming` y conecta tu cuenta de GitHub.
 3. Instala el SDK de IaC y el CLI de Railway:
 
@@ -25,7 +25,7 @@ La aplicación Node necesita PostgreSQL para conservar pedidos, cuentas, distrib
 
    Revisa el plan antes de confirmar: creará el servicio `app` y la base `Postgres`.
 5. En las variables del servicio `app`, copia desde Render los valores de `ADMIN_EMAIL` y `ADMIN_PASSWORD` (mínimo 12 caracteres). Copia también `PAYMENT_NEQUI` y las variables SMTP si las usas. El archivo IaC preserva estas variables que se configuran manualmente. El primer despliegue no estará saludable hasta que agregues las credenciales de administrador; el servidor no permite iniciar en producción con credenciales predeterminadas.
-6. Espera a que PostgreSQL y el servicio estén disponibles. En Railway, genera temporalmente un dominio TCP público para Postgres y un dominio HTTPS para el servicio `app`.
+6. Espera a que PostgreSQL esté disponible y genera temporalmente un dominio TCP público para obtener `DATABASE_PUBLIC_URL`. No publiques todavía el dominio HTTPS de la app; hazlo después de importar y verificar los datos.
 
 ## Transferir la base de datos de Render
 
@@ -59,27 +59,37 @@ Estos pasos suponen que Render tiene PostgreSQL configurado en `DATABASE_URL`. S
    Remove-Item Env:RENDER_DATABASE_URL, Env:RAILWAY_DATABASE_URL, Env:PGSSLMODE
    ```
 
-6. Inicia de nuevo el servicio `app` de Railway. Comprueba el healthcheck `/api/products`, el inicio de sesión administrador, pedidos, imágenes y comprobantes antes de cambiar el tráfico.
+6. Inicia de nuevo el servicio `app` de Railway. Comprueba el healthcheck `/api/products`, el inicio de sesión administrador, pedidos, imágenes y comprobantes.
 
-## Cambiar el Worker de Cloudflare a Railway
+## Correo saliente en Railway
 
-El Worker debe apuntar al dominio HTTPS público del servicio `app` de Railway, no al dominio TCP de PostgreSQL.
+Railway Trial/Free/Hobby bloquea los puertos SMTP salientes. Para esos planes usa Resend por HTTPS:
 
-1. Instala Wrangler e introduce el dominio HTTPS de Railway como secreto del Worker:
+1. Verifica un dominio en Resend y crea una clave API.
+2. Agrega `RESEND_API_KEY` y `RESEND_FROM` en las variables del servicio `app` de Railway. `RESEND_FROM` debe ser un remitente autorizado del dominio verificado; no guardes la clave en el repositorio ni en el panel de administración.
+3. El servidor usa Resend automáticamente cuando `RESEND_API_KEY` está presente. Sin esa variable, usa la configuración SMTP existente si el plan permite conexiones SMTP.
+
+## Publicar el frontend en Cloudflare Pages
+
+Cloudflare Pages sirve los archivos estáticos. Sus Functions envían las rutas `/api/*` y `/uploads/*` a Railway, así la sesión por cookies conserva el mismo dominio. Pages usa Direct Upload con Wrangler; no conectes el proyecto Pages a GitHub.
+
+1. Cuando hayas verificado los datos en Railway, genera un dominio HTTPS para el servicio `app`. No uses el hostname privado `.railway.internal`, porque Pages necesita alcanzar el backend desde Internet.
+2. Autentícate en Cloudflare y crea el proyecto Pages con Wrangler:
 
    ```powershell
-   npm install --prefix worker
    Set-Location worker
-   npx wrangler secret put ORIGIN_URL
+   npx --yes --package=wrangler@4 wrangler login
+   npx --yes --package=wrangler@4 wrangler pages project create mi-tienda-streaming-web --production-branch master
    ```
 
-   Cuando Wrangler lo solicite, pega el dominio HTTPS del servicio, por ejemplo `https://app-production-xxxx.up.railway.app` (usa el dominio real de tu servicio).
-2. Despliega y comprueba el Worker:
+3. Configura el secreto del backend y despliega desde este equipo:
 
    ```powershell
-   npx wrangler deploy
+   npx --yes --package=wrangler@4 wrangler pages secret put RAILWAY_ORIGIN_URL --project-name mi-tienda-streaming-web
+   npm run deploy
    ```
 
-3. Verifica la tienda y las funciones de administrador y distribuidor desde la URL `workers.dev`. Mantén Render disponible para rollback hasta confirmar que los datos y las operaciones funcionan en Railway.
+   Cuando Wrangler pida el valor, introduce el dominio HTTPS público de Railway. Pages quedará disponible en `https://mi-tienda-streaming-web.pages.dev`.
+4. Verifica el catálogo, las sesiones de administrador/distribuidor, las imágenes y pedidos. Railway conserva la integración GitHub únicamente para desplegar el backend; Pages recibe los archivos con Wrangler.
 
-No guardes URLs de base de datos, contraseñas ni el archivo `render-backup.dump` en Git.
+No guardes URLs de base de datos, contraseñas, valores de secretos ni el archivo `render-backup.dump` en Git.

@@ -5,6 +5,7 @@ const path = require("path");
 const net = require("net");
 const tls = require("tls");
 const { URL } = require("url");
+const { createResendConfig, sendResendEmail } = require("./email-api");
 
 function loadEnvironmentFile() {
     const envPath = path.join(__dirname, ".env");
@@ -294,6 +295,53 @@ function isGmailSmtpConfig(config) {
         /@(gmail\.com|googlemail\.com)$/i.test(config.user));
 }
 
+function getEmailTransportConfig() {
+    const resend = createResendConfig();
+    if (resend) {
+        return {
+            provider: "resend",
+            config: resend,
+            configured: resend.configured,
+            email: resend.email,
+            adminRecipient: String(process.env.ADMIN_EMAIL || resend.email).trim()
+        };
+    }
+
+    const smtp = getSmtpConfig();
+    return {
+        provider: smtp ? "smtp" : "none",
+        config: smtp,
+        configured: Boolean(smtp),
+        email: smtp?.user || "",
+        adminRecipient: smtp?.from || ""
+    };
+}
+
+function emailConfigurationMessage(transport) {
+    if (transport.provider === "resend") {
+        return "Configura RESEND_FROM con un remitente válido y autorizado en Railway.";
+    }
+    return "Configura RESEND_API_KEY y RESEND_FROM en Railway. Railway Trial/Free/Hobby bloquea el SMTP saliente.";
+}
+
+function emailSendErrorMessage(transport, error) {
+    const message = typeof error?.message === "string" ? error.message : "";
+    const isSmtpTimeout = transport.provider === "smtp" &&
+        (error?.code === "ETIMEDOUT" || /timeout|timed out|tiempo de espera agotado/i.test(message));
+    if (isSmtpTimeout) {
+        return "Railway Trial/Free/Hobby bloquea el SMTP saliente. Configura Resend con RESEND_API_KEY y RESEND_FROM, o usa un plan con SMTP habilitado.";
+    }
+    return message || "No se pudo enviar el correo. Verifica la configuración del proveedor.";
+}
+
+async function sendEmailMessage(transport, recipient, subject, text) {
+    if (!transport.configured) throw new Error(emailConfigurationMessage(transport));
+    if (transport.provider === "resend") {
+        return sendResendEmail(transport.config, recipient, subject, text);
+    }
+    return sendSmtpMessage(transport.config, recipient, subject, text);
+}
+
 function saveGmailEnvironment(email, password) {
     const managedKeys = new Set(["SMTP_HOST", "SMTP_PORT", "SMTP_SECURE", "SMTP_USER", "SMTP_PASS", "SMTP_FROM"]);
     const existingLines = fs.existsSync(environmentFile)
@@ -478,7 +526,7 @@ async function sendSmtpMessage(config, recipient, subjectText, messageText) {
     }
 }
 
-async function sendOrderDeliveryEmail(config, order, deliveryText) {
+async function sendOrderDeliveryEmail(transport, order, deliveryText) {
     const messageText = [
         `Hola ${order.nombre},`,
         "",
@@ -490,7 +538,7 @@ async function sendOrderDeliveryEmail(config, order, deliveryText) {
         "",
         "Si no ves el correo, revisa la carpeta de spam o correo no deseado."
     ].join("\n");
-    await sendSmtpMessage(config, order.email, "Tu pedido está listo", messageText);
+    await sendEmailMessage(transport, order.email, "Tu pedido está listo", messageText);
 }
 
 function formatOrderCurrency(value) {
@@ -501,7 +549,7 @@ function formatOrderCurrency(value) {
     }).format(value);
 }
 
-async function sendOrderConfirmationEmail(config, order) {
+async function sendOrderConfirmationEmail(transport, order) {
     const productLines = order.productos.map(product =>
         `- ${product.nombre} x${product.cantidad}: ${formatOrderCurrency(product.subtotal)}`
     );
@@ -518,10 +566,10 @@ async function sendOrderConfirmationEmail(config, order) {
         "",
         "Si no ves el correo, revisa la carpeta de spam o correo no deseado."
     ].join("\n");
-    await sendSmtpMessage(config, order.email, `Confirmación de compra ${order.id}`, messageText);
+    await sendEmailMessage(transport, order.email, `Confirmación de compra ${order.id}`, messageText);
 }
 
-async function sendAdminNewOrderEmail(config, order) {
+async function sendAdminNewOrderEmail(transport, order) {
     const productLines = order.productos.map(product =>
         `- ${product.nombre} x${product.cantidad}: ${formatOrderCurrency(product.subtotal)}`
     );
@@ -541,7 +589,7 @@ async function sendAdminNewOrderEmail(config, order) {
         "",
         "Revisa el pedido en el panel de administración para verificar el comprobante y preparar la entrega."
     ].join("\n");
-    await sendSmtpMessage(config, config.from, `Nueva compra ${order.id}`, messageText);
+    await sendEmailMessage(transport, transport.adminRecipient, `Nueva compra ${order.id}`, messageText);
 }
 
 function parseCookies(header = "") {
@@ -889,14 +937,21 @@ async function handleRequest(req, res) {
 
     if (pathname === "/api/admin/email-settings" && req.method === "GET") {
         if (!requireAdmin(req, res)) return;
-        const config = getSmtpConfig();
-        const configured = isGmailSmtpConfig(config);
-        sendJson(res, 200, { configured, email: configured ? config.user : "" });
+        const transport = getEmailTransportConfig();
+        sendJson(res, 200, {
+            configured: transport.configured,
+            email: transport.configured ? transport.email : "",
+            provider: transport.provider
+        });
         return;
     }
 
     if (pathname === "/api/admin/email-settings" && req.method === "PUT") {
         if (!requireAdmin(req, res)) return;
+        if (createResendConfig()) {
+            sendJson(res, 409, { error: "El correo está administrado por las variables RESEND_API_KEY y RESEND_FROM de Railway." });
+            return;
+        }
         try {
             const data = JSON.parse((await readBody(req, 16 * 1024)).toString("utf8"));
             const email = String(data.email || "").trim().toLowerCase();
@@ -939,22 +994,27 @@ async function handleRequest(req, res) {
             sendJson(res, 400, { error: "No se pudo leer el correo de destino." });
             return;
         }
-        const config = getSmtpConfig();
-        if (!isGmailSmtpConfig(config)) {
-            sendJson(res, 503, { error: "Configura Gmail antes de enviar el correo de prueba." });
+        const transport = getEmailTransportConfig();
+        if (!transport.configured) {
+            sendJson(res, 503, { error: emailConfigurationMessage(transport) });
             return;
         }
         try {
-            await sendSmtpMessage(
-                config,
+            await sendEmailMessage(
+                transport,
                 recipient,
                 "Prueba de correo de la tienda",
                 "La configuración de correo de tu tienda funciona correctamente."
             );
             sendJson(res, 200, { sent: true });
         } catch (error) {
-            console.error("No se pudo enviar el correo de prueba:", error.message);
-            sendJson(res, 502, { error: "No se pudo enviar el correo. Verifica tu contraseña de aplicación y la configuración de Gmail." });
+            const message = emailSendErrorMessage(transport, error);
+            console.error("No se pudo enviar el correo de prueba:", {
+                provider: transport.provider,
+                code: error?.code || "UNKNOWN",
+                message
+            });
+            sendJson(res, 502, { error: message });
         }
         return;
     }
@@ -1195,23 +1255,23 @@ async function handleRequest(req, res) {
             await writeOrders(orders);
             let confirmationEmailStatus = "not_configured";
             let adminNotificationEmailStatus = "not_configured";
-            const smtpConfig = getSmtpConfig();
-            if (smtpConfig) {
+            const emailTransport = getEmailTransportConfig();
+            if (emailTransport.configured) {
                 const emailResults = await Promise.allSettled([
-                    sendOrderConfirmationEmail(smtpConfig, order),
-                    sendAdminNewOrderEmail(smtpConfig, order)
+                    sendOrderConfirmationEmail(emailTransport, order),
+                    sendAdminNewOrderEmail(emailTransport, order)
                 ]);
                 confirmationEmailStatus = emailResults[0].status === "fulfilled" ? "sent" : "failed";
                 adminNotificationEmailStatus = emailResults[1].status === "fulfilled" ? "sent" : "failed";
                 if (emailResults[0].status === "fulfilled") {
                     order.confirmationEmailSentAt = new Date().toISOString();
                 } else {
-                    console.error("No se pudo enviar el correo de confirmación del pedido:", emailResults[0].reason.message);
+                    console.error("No se pudo enviar el correo de confirmación del pedido:", emailSendErrorMessage(emailTransport, emailResults[0].reason));
                 }
                 if (emailResults[1].status === "fulfilled") {
                     order.adminNotificationEmailSentAt = new Date().toISOString();
                 } else {
-                    console.error("No se pudo enviar la notificación de compra al administrador:", emailResults[1].reason.message);
+                    console.error("No se pudo enviar la notificación de compra al administrador:", emailSendErrorMessage(emailTransport, emailResults[1].reason));
                 }
                 order.confirmationEmailStatus = confirmationEmailStatus;
                 order.adminNotificationEmailStatus = adminNotificationEmailStatus;
@@ -1402,19 +1462,19 @@ async function handleRequest(req, res) {
                 return;
             }
             let emailStatus = "not_configured";
-            const smtpConfig = getSmtpConfig();
-            if (smtpConfig) {
+            const emailTransport = getEmailTransportConfig();
+            if (emailTransport.configured) {
                 try {
-                    await sendOrderDeliveryEmail(smtpConfig, order, deliveryText);
+                    await sendOrderDeliveryEmail(emailTransport, order, deliveryText);
                     emailStatus = "sent";
                 } catch (error) {
-                    console.error("No se pudo enviar el correo de entrega:", error.message);
+                    console.error("No se pudo enviar el correo de entrega:", emailSendErrorMessage(emailTransport, error));
                     emailStatus = "failed";
                 }
             }
             if (!order.trackingTokenHash && emailStatus !== "sent") {
                 sendJson(res, 503, {
-                    error: "Este pedido antiguo no tiene seguimiento en la página. Configura SMTP para entregarlo por correo."
+                    error: "Este pedido antiguo no tiene seguimiento en la página. Configura Resend por HTTPS en Railway o un proveedor SMTP disponible."
                 });
                 return;
             }
@@ -1434,9 +1494,9 @@ async function handleRequest(req, res) {
     const retryEmailMatch = pathname.match(/^\/api\/(admin|distributor)\/orders\/([^/]+)\/email$/);
     if (retryEmailMatch && req.method === "POST") {
         if (!requireRouteRole(retryEmailMatch[1], req, res)) return;
-        const smtpConfig = getSmtpConfig();
-        if (!smtpConfig) {
-            sendJson(res, 503, { error: "Correo no configurado. Revisa SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS y SMTP_FROM." });
+        const emailTransport = getEmailTransportConfig();
+        if (!emailTransport.configured) {
+            sendJson(res, 503, { error: emailConfigurationMessage(emailTransport) });
             return;
         }
         try {
@@ -1451,14 +1511,15 @@ async function handleRequest(req, res) {
                 sendJson(res, 409, { error: "El pedido debe estar entregado antes de reenviar el correo." });
                 return;
             }
-            await sendOrderDeliveryEmail(smtpConfig, order, order.deliveryText);
+            await sendOrderDeliveryEmail(emailTransport, order, order.deliveryText);
             order.emailStatus = "sent";
             order.emailSentAt = new Date().toISOString();
             await writeOrders(orders);
             sendJson(res, 200, { emailStatus: "sent" });
         } catch (error) {
-            console.error("No se pudo reenviar el correo de entrega:", error.message);
-            sendJson(res, 502, { error: "No se pudo enviar el correo. Revisa la configuración SMTP." });
+            const message = emailSendErrorMessage(emailTransport, error);
+            console.error("No se pudo reenviar el correo de entrega:", message);
+            sendJson(res, 502, { error: message });
         }
         return;
     }

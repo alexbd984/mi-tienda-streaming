@@ -30,7 +30,10 @@ Abre `http://localhost:3000`.
 - `DATABASE_URL`: URL de PostgreSQL para persistencia compartida.
 - `DATABASE_SSL=false`: desactiva TLS solo para bases locales compatibles.
 - `PAYMENT_NEQUI`: cuenta Nequi inicial.
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` y `SMTP_FROM`: correo saliente.
+- `RESEND_API_KEY` y `RESEND_FROM`: correo saliente por Resend HTTPS; el remitente debe pertenecer a un dominio verificado.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` y `SMTP_FROM`: alternativa SMTP, si el alojamiento permite conexiones salientes.
+
+Railway Trial/Free/Hobby bloquea SMTP saliente. En esos planes configura las variables de Resend directamente en Railway; cuando existe `RESEND_API_KEY`, el servidor prioriza Resend y no expone la clave al panel.
 
 Nunca subas `mi-tienda-node/.env` ni datos privados al repositorio.
 
@@ -46,22 +49,21 @@ npm --prefix mi-tienda-node run migrate:postgres -- --confirm-cloud-transfer
 
 Consulta [DESPLIEGUE.md](DESPLIEGUE.md) para desplegar en Railway y transferir los datos existentes de Render.
 
-## Cloudflare Worker
+## Cloudflare Pages
 
-El Worker ubicado en `worker/index.js` funciona como proxy HTTPS hacia el servidor Node de Railway.
-La configuración está en `worker/wrangler.toml`:
+Cloudflare Pages publica el frontend mediante Wrangler, sin conectar Pages a GitHub. Las Pages Functions en `worker/functions/` envían `/api/*` y `/uploads/*` a Railway, manteniendo las cookies en el mismo dominio.
 
-- `ORIGIN_URL`: secreto con el dominio HTTPS público del servicio Node de Railway.
-- `ALLOWED_ORIGINS`: origen permitido para solicitudes CORS.
+Configura el secreto `RAILWAY_ORIGIN_URL` del proyecto Pages con el dominio HTTPS público del servicio de Railway. No uses la dirección privada `.railway.internal`.
+El panel de administración está disponible en `/admin` y también en `/administracion`.
 
-Para desplegarlo, instala Wrangler dentro de `worker/`, inicia sesión en Cloudflare y ejecuta:
+Para crear el proyecto Pages y desplegar directamente desde este equipo:
 
 ```powershell
-npm install --prefix worker
 Set-Location worker
-npx wrangler login
-npx wrangler secret put ORIGIN_URL
-npx wrangler deploy
+npx --yes --package=wrangler@4 wrangler login
+npx --yes --package=wrangler@4 wrangler pages project create mi-tienda-streaming-web --production-branch master
+npx --yes --package=wrangler@4 wrangler pages secret put RAILWAY_ORIGIN_URL --project-name mi-tienda-streaming-web
+npm run deploy
 ```
 
-La ruta configurada será `https://mi-tienda-streaming.alexbd984.workers.dev/`.
+Railway conserva su conexión GitHub para desplegar el backend; Cloudflare Pages no queda conectado a GitHub.

@@ -257,20 +257,20 @@
             </section>
 
             <section id="admin-email-panel" class="admin-panel email-settings" data-admin-panel="email" hidden>
-                <h2>Envío de correos con Gmail</h2>
-                <p class="panel-intro">Se confirma la compra al cliente, se avisa a este Gmail y se envían los datos que escribas al entregar el pedido. La contraseña de aplicación se guarda en el servidor y no se vuelve a mostrar.</p>
+                <h2>Configuración del correo</h2>
+                <p class="panel-intro">Se confirma la compra al cliente, se avisa al administrador y se envían los datos al entregar el pedido. En Railway Trial/Free/Hobby, SMTP está bloqueado: configura Resend por HTTPS con RESEND_API_KEY y RESEND_FROM en las variables del servicio. El remitente debe pertenecer a un dominio verificado. La clave API no se muestra en este panel.</p>
                 <form id="email-settings-form">
                     <div class="form-field email-config-field">
-                        <label for="smtp-email">Correo de Gmail</label>
+                        <label for="smtp-email">Correo de Gmail SMTP</label>
                         <input id="smtp-email" name="email" type="email" autocomplete="email" required placeholder="tunombre@gmail.com">
                     </div>
                     <div class="form-field email-config-field">
-                        <label for="smtp-app-password">Contraseña de aplicación de Google</label>
+                        <label for="smtp-app-password">Contraseña de aplicación de Google SMTP</label>
                         <input id="smtp-app-password" name="appPassword" type="password" autocomplete="new-password" minlength="16" maxlength="32" placeholder="Pégala sin espacios" required>
-                        <small>Créala en tu Cuenta de Google con la verificación en dos pasos activada. No uses la contraseña normal de Gmail.</small>
+                        <small>Solo funciona en alojamientos que permiten SMTP saliente. Créala en tu Cuenta de Google con la verificación en dos pasos activada; no uses la contraseña normal de Gmail.</small>
                     </div>
                     <p id="email-settings-status" class="admin-status" aria-live="polite"></p>
-                    <button id="btn-save-email-settings" class="admin-primary" type="submit">Guardar Gmail</button>
+                    <button id="btn-save-email-settings" class="admin-primary" type="submit">Guardar Gmail SMTP</button>
                 </form>
                 <form id="email-test-form" class="email-test-form">
                     <div class="form-field email-config-field">
