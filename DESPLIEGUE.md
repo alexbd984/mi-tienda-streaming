@@ -63,11 +63,11 @@ Estos pasos suponen que Render tiene PostgreSQL configurado en `DATABASE_URL`. S
 
 ## Correo saliente en Railway
 
-Railway Trial/Free/Hobby bloquea los puertos SMTP salientes. Para esos planes usa Resend por HTTPS:
+Railway Trial/Free/Hobby bloquea los puertos SMTP salientes. Para esos planes usa Brevo por HTTPS:
 
-1. Verifica un dominio en Resend y crea una clave API.
-2. Agrega `RESEND_API_KEY` y `RESEND_FROM` en las variables del servicio `app` de Railway. `RESEND_FROM` debe ser un remitente autorizado del dominio verificado; no guardes la clave en el repositorio ni en el panel de administración.
-3. El servidor usa Resend automáticamente cuando `RESEND_API_KEY` está presente. Sin esa variable, usa la configuración SMTP existente si el plan permite conexiones SMTP.
+1. Crea una cuenta en Brevo y agrega un remitente en **Settings > Senders, Domains, IPs > Senders**. Si el dominio del remitente no está autenticado, Brevo envía un código de verificación a esa dirección. La autenticación del dominio es recomendable para la entrega, pero no es requisito para verificar una dirección individual.
+2. Crea una clave API en Brevo. En las variables del servicio `app` de Railway, agrega `BREVO_API_KEY` y `BREVO_FROM` (por ejemplo, `Mi Tienda <tu-remitente-verificado@ejemplo.com>`). No compartas la clave ni la guardes en el repositorio o en el panel de administración.
+3. El servidor usa Brevo automáticamente cuando `BREVO_API_KEY` está presente. Sin esa variable, usa la configuración SMTP existente si el plan permite conexiones SMTP.
 
 ## Publicar el frontend en Cloudflare Pages
 

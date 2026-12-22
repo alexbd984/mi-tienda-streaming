@@ -335,18 +335,18 @@ async function loadEmailSettings() {
     elemento("email-settings-status").textContent = "Cargando configuración...";
     try {
         const settings = await request("/api/admin/email-settings");
-        emailSettingsManagedByEnvironment = settings.provider === "resend";
+        emailSettingsManagedByEnvironment = settings.provider === "brevo";
         elemento("smtp-email").value = settings.email || "";
         elemento("smtp-app-password").value = "";
         elemento("smtp-app-password").required = !settings.configured;
         elemento("email-test-recipient").disabled = !settings.configured;
-        elemento("email-settings-status").textContent = settings.provider === "resend"
+        elemento("email-settings-status").textContent = settings.provider === "brevo"
             ? settings.configured
-                ? "Resend está configurado en Railway. La clave API permanece oculta."
-                : "Agrega un RESEND_FROM válido y autorizado en las variables de Railway."
+                ? "Brevo está configurado en Railway. La clave API permanece oculta."
+                : "Agrega un BREVO_FROM válido y verificado en las variables de Railway."
             : settings.configured
                 ? "SMTP está configurado. Las credenciales permanecen en el servidor."
-                : "En Railway Trial/Free/Hobby, configura Resend por HTTPS para enviar correos.";
+                : "En Railway Trial/Free/Hobby, configura Brevo por HTTPS para enviar correos.";
         elemento("btn-test-email").disabled = !settings.configured;
     } catch (error) {
         elemento("email-settings-status").textContent = error.message;

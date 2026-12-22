@@ -5,7 +5,7 @@ const path = require("path");
 const net = require("net");
 const tls = require("tls");
 const { URL } = require("url");
-const { createResendConfig, sendResendEmail } = require("./email-api");
+const { createBrevoConfig, sendBrevoEmail } = require("./email-api");
 
 function loadEnvironmentFile() {
     const envPath = path.join(__dirname, ".env");
@@ -296,14 +296,14 @@ function isGmailSmtpConfig(config) {
 }
 
 function getEmailTransportConfig() {
-    const resend = createResendConfig();
-    if (resend) {
+    const brevo = createBrevoConfig();
+    if (brevo) {
         return {
-            provider: "resend",
-            config: resend,
-            configured: resend.configured,
-            email: resend.email,
-            adminRecipient: String(process.env.ADMIN_EMAIL || resend.email).trim()
+            provider: "brevo",
+            config: brevo,
+            configured: brevo.configured,
+            email: brevo.email,
+            adminRecipient: String(process.env.ADMIN_EMAIL || brevo.email).trim()
         };
     }
 
@@ -318,10 +318,10 @@ function getEmailTransportConfig() {
 }
 
 function emailConfigurationMessage(transport) {
-    if (transport.provider === "resend") {
-        return "Configura RESEND_FROM con un remitente válido y autorizado en Railway.";
+    if (transport.provider === "brevo") {
+        return "Configura BREVO_API_KEY y BREVO_FROM con un remitente verificado en Brevo.";
     }
-    return "Configura RESEND_API_KEY y RESEND_FROM en Railway. Railway Trial/Free/Hobby bloquea el SMTP saliente.";
+    return "Configura BREVO_API_KEY y BREVO_FROM con un remitente verificado en Railway. Railway Trial/Free/Hobby bloquea el SMTP saliente.";
 }
 
 function emailSendErrorMessage(transport, error) {
@@ -329,15 +329,15 @@ function emailSendErrorMessage(transport, error) {
     const isSmtpTimeout = transport.provider === "smtp" &&
         (error?.code === "ETIMEDOUT" || /timeout|timed out|tiempo de espera agotado/i.test(message));
     if (isSmtpTimeout) {
-        return "Railway Trial/Free/Hobby bloquea el SMTP saliente. Configura Resend con RESEND_API_KEY y RESEND_FROM, o usa un plan con SMTP habilitado.";
+        return "Railway Trial/Free/Hobby bloquea el SMTP saliente. Configura Brevo por HTTPS o usa un plan con SMTP habilitado.";
     }
     return message || "No se pudo enviar el correo. Verifica la configuración del proveedor.";
 }
 
 async function sendEmailMessage(transport, recipient, subject, text) {
     if (!transport.configured) throw new Error(emailConfigurationMessage(transport));
-    if (transport.provider === "resend") {
-        return sendResendEmail(transport.config, recipient, subject, text);
+    if (transport.provider === "brevo") {
+        return sendBrevoEmail(transport.config, recipient, subject, text);
     }
     return sendSmtpMessage(transport.config, recipient, subject, text);
 }
@@ -948,8 +948,8 @@ async function handleRequest(req, res) {
 
     if (pathname === "/api/admin/email-settings" && req.method === "PUT") {
         if (!requireAdmin(req, res)) return;
-        if (createResendConfig()) {
-            sendJson(res, 409, { error: "El correo está administrado por las variables RESEND_API_KEY y RESEND_FROM de Railway." });
+        if (createBrevoConfig()) {
+            sendJson(res, 409, { error: "El correo está administrado por las variables BREVO_API_KEY y BREVO_FROM de Railway." });
             return;
         }
         try {
@@ -1009,7 +1009,7 @@ async function handleRequest(req, res) {
             sendJson(res, 200, { sent: true });
         } catch (error) {
             const message = emailSendErrorMessage(transport, error);
-            const status = /^RESEND_HTTP_4\d\d$/.test(String(error?.code || "")) ? 400 : 502;
+            const status = /^BREVO_HTTP_4\d\d$/.test(String(error?.code || "")) ? 400 : 502;
             console.error("No se pudo enviar el correo de prueba:", {
                 provider: transport.provider,
                 code: error?.code || "UNKNOWN",
@@ -1475,7 +1475,7 @@ async function handleRequest(req, res) {
             }
             if (!order.trackingTokenHash && emailStatus !== "sent") {
                 sendJson(res, 503, {
-                    error: "Este pedido antiguo no tiene seguimiento en la página. Configura Resend por HTTPS en Railway o un proveedor SMTP disponible."
+                    error: "Este pedido antiguo no tiene seguimiento en la página. Configura Brevo por HTTPS en Railway o un proveedor SMTP disponible."
                 });
                 return;
             }
