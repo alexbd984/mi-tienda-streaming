@@ -23,8 +23,8 @@ function createResendConfig(environment = process.env) {
 
 function resendErrorMessage(status) {
     if (status === 401) return "Resend rechazó la clave API. Verifica RESEND_API_KEY en Railway.";
-    if (status === 403 || status === 422) {
-        return "Resend rechazó el remitente. Verifica que el dominio de RESEND_FROM esté autorizado.";
+    if (status === 400 || status === 403 || status === 422) {
+        return "Resend rechazó el remitente. Usa RESEND_FROM con una dirección de un dominio verificado; Gmail, Yahoo y Outlook no se aceptan como remitentes de producción.";
     }
     if (status === 429) return "Resend alcanzó su límite de envío. Inténtalo más tarde.";
     return `Resend respondió con HTTP ${status}.`;
@@ -58,7 +58,11 @@ async function sendResendEmail(config, recipient, subject, text, fetchImplementa
         throw failure;
     }
 
-    if (!response.ok) throw new Error(resendErrorMessage(response.status));
+    if (!response.ok) {
+        const error = new Error(resendErrorMessage(response.status));
+        error.code = `RESEND_HTTP_${response.status}`;
+        throw error;
+    }
 }
 
 module.exports = {

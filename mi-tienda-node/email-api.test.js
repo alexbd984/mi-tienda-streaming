@@ -48,6 +48,26 @@ test("Resend sends the email over HTTPS with the API key and expected payload", 
     });
 });
 
+test("Resend sender errors identify the verified-domain requirement", async () => {
+    const config = createResendConfig({
+        RESEND_API_KEY: "re_test_secret",
+        RESEND_FROM: "ventas@example.com"
+    });
+
+    await assert.rejects(
+        sendResendEmail(config, "cliente@example.com", "Prueba", "Contenido", async () => ({
+            ok: false,
+            status: 400
+        })),
+        error => {
+            assert.equal(error.code, "RESEND_HTTP_400");
+            assert.match(error.message, /dominio verificado/);
+            assert.match(error.message, /Gmail/);
+            return true;
+        }
+    );
+});
+
 test("Resend authentication errors are actionable without revealing the API key", async () => {
     const config = createResendConfig({
         RESEND_API_KEY: "re_test_secret",

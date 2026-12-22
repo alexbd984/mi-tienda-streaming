@@ -1009,12 +1009,13 @@ async function handleRequest(req, res) {
             sendJson(res, 200, { sent: true });
         } catch (error) {
             const message = emailSendErrorMessage(transport, error);
+            const status = /^RESEND_HTTP_4\d\d$/.test(String(error?.code || "")) ? 400 : 502;
             console.error("No se pudo enviar el correo de prueba:", {
                 provider: transport.provider,
                 code: error?.code || "UNKNOWN",
                 message
             });
-            sendJson(res, 502, { error: message });
+            sendJson(res, status, { error: message });
         }
         return;
     }
