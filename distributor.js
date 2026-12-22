@@ -28,6 +28,7 @@ const fixedPaymentMethods = [
     { id: "breb", nameInputId: "account-breb-name", accountInputId: "account-breb" }
 ];
 
+const defaultDeliveryText = "Por favor, no modifiques los perfiles ni la contraseña de la cuenta para evitar bloqueos.";
 const trashIconSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3m-9 0 1 15h8l1-15M10 10v7m4-7v7"/></svg>';
 const pencilIconSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l11-11a2.828 2.828 0 0 0-4-4L4 16v4Zm9.5-13.5 4 4M3 21h18"/></svg>';
 
@@ -455,6 +456,7 @@ function renderOrderDetails(order, openDialog = true) {
         deliveryInput.className = "admin-order-delivery-text";
         deliveryInput.rows = 3;
         deliveryInput.maxLength = 10000;
+        deliveryInput.value = defaultDeliveryText;
         deliveryInput.placeholder = "Escribe el texto o los datos del pedido para el cliente";
         deliveryInput.setAttribute("aria-label", `Texto para entregar al cliente del pedido ${order.id}`);
 
