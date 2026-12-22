@@ -42,6 +42,7 @@ const storeBrandingFile = path.join(dataDir, "store-branding.json");
 const ordersFile = path.join(dataDir, "orders.json");
 const orderSequenceFile = path.join(dataDir, "order-sequence.json");
 const distributorsFile = path.join(dataDir, "distributors.json");
+const sessionsFile = path.join(dataDir, "sessions.json");
 const uploadsDir = path.join(__dirname, "uploads");
 const receiptsDir = path.join(dataDir, "receipts");
 const publicFiles = new Set([
@@ -73,7 +74,39 @@ if (!isPersistentStorageEnabled() && !fs.existsSync(storeBrandingFile)) {
 if (!isPersistentStorageEnabled() && !fs.existsSync(ordersFile)) fs.writeFileSync(ordersFile, "[]");
 if (!isPersistentStorageEnabled() && !fs.existsSync(distributorsFile)) fs.writeFileSync(distributorsFile, "[]");
 
+const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const sessions = new Map();
+
+function loadSessions() {
+    const stored = readJson("sessions", sessionsFile, {});
+    sessions.clear();
+    if (!stored || typeof stored !== "object") return;
+    const now = Date.now();
+    for (const [sessionId, session] of Object.entries(stored)) {
+        if (session && typeof session === "object" && now - Number(session.createdAt || 0) < SESSION_TTL_MS) {
+            sessions.set(sessionId, session);
+        }
+    }
+}
+
+async function persistSessions() {
+    try {
+        await writeJson("sessions", sessionsFile, Object.fromEntries(sessions));
+    } catch (error) {
+        console.error("No se pudo guardar la sesión:", error.message);
+    }
+}
+
+function getSession(sessionId) {
+    const session = sessionId ? sessions.get(sessionId) : null;
+    if (!session) return null;
+    if (Date.now() - Number(session.createdAt || 0) >= SESSION_TTL_MS) {
+        sessions.delete(sessionId);
+        return null;
+    }
+    return session;
+}
+
 if (
     process.env.NODE_ENV === "production" &&
     (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD.length < 12)
@@ -166,7 +199,7 @@ function sanitizeDistributor(distributor) {
 
 function getActiveDistributor(req, distributors) {
     const sessionId = parseCookies(req.headers.cookie).distributor_session;
-    const session = sessionId ? sessions.get(sessionId) : null;
+    const session = getSession(sessionId);
     if (session?.role !== "distributor") return null;
     return (distributors || readDistributors()).find(item => item.id === session.distributorId && item.active) || null;
 }
@@ -660,7 +693,7 @@ function parseMultipart(buffer, contentType) {
 
 function requireAdmin(req, res) {
     const sessionId = parseCookies(req.headers.cookie).admin_session;
-    if (!sessionId || sessions.get(sessionId)?.role !== "admin") {
+    if (!sessionId || getSession(sessionId)?.role !== "admin") {
         sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
         return false;
     }
@@ -1631,6 +1664,7 @@ async function handleRequest(req, res) {
                     sessions.delete(sessionId);
                 }
             }
+            await persistSessions();
             sendJson(res, 200, { updated: true });
         } catch (error) {
             console.error("No se pudo cambiar la contraseña del distribuidor:", error.message);
@@ -1657,6 +1691,7 @@ async function handleRequest(req, res) {
                     sessions.delete(sessionId);
                 }
             }
+            await persistSessions();
             sendJson(res, 200, { deleted: true });
         } catch (error) {
             console.error("No se pudo eliminar el distribuidor:", error.message);
@@ -1667,7 +1702,7 @@ async function handleRequest(req, res) {
 
     if (pathname === "/api/distributor/session" && req.method === "GET") {
         const sessionId = parseCookies(req.headers.cookie).distributor_session;
-        const session = sessionId ? sessions.get(sessionId) : null;
+        const session = getSession(sessionId);
         const distributor = session?.role === "distributor"
             ? readDistributors().find(item => item.id === session.distributorId && item.active)
             : null;
@@ -1693,6 +1728,7 @@ async function handleRequest(req, res) {
                 distributorId: distributor.id,
                 createdAt: Date.now()
             });
+            await persistSessions();
             setSessionCookie(req, res, "distributor_session", sessionId, 60 * 60 * 8);
             sendJson(res, 200, { authenticated: true, id: distributor.id, name: distributor.name });
         } catch {
@@ -1704,6 +1740,7 @@ async function handleRequest(req, res) {
     if (pathname === "/api/distributor/logout" && req.method === "POST") {
         const sessionId = parseCookies(req.headers.cookie).distributor_session;
         if (sessionId) sessions.delete(sessionId);
+        await persistSessions();
         setSessionCookie(req, res, "distributor_session", "", 0);
         sendJson(res, 200, { authenticated: false });
         return;
@@ -1711,7 +1748,7 @@ async function handleRequest(req, res) {
 
     if (pathname === "/api/admin/session" && req.method === "GET") {
         const sessionId = parseCookies(req.headers.cookie).admin_session;
-        sendJson(res, 200, { authenticated: Boolean(sessionId && sessions.get(sessionId)?.role === "admin") });
+        sendJson(res, 200, { authenticated: getSession(sessionId)?.role === "admin" });
         return;
     }
 
@@ -1727,6 +1764,7 @@ async function handleRequest(req, res) {
             }
             const sessionId = crypto.randomBytes(32).toString("hex");
             sessions.set(sessionId, { role: "admin", email, createdAt: Date.now() });
+            await persistSessions();
             setSessionCookie(req, res, "admin_session", sessionId, 60 * 60 * 8);
             sendJson(res, 200, { authenticated: true });
         } catch {
@@ -1738,6 +1776,7 @@ async function handleRequest(req, res) {
     if (pathname === "/api/admin/logout" && req.method === "POST") {
         const sessionId = parseCookies(req.headers.cookie).admin_session;
         if (sessionId) sessions.delete(sessionId);
+        await persistSessions();
         setSessionCookie(req, res, "admin_session", "", 0);
         sendJson(res, 200, { authenticated: false });
         return;
@@ -1935,6 +1974,7 @@ const server = http.createServer((req, res) => {
 
 async function startServer() {
     await initializePersistentStorage();
+    loadSessions();
     if (!isPersistentStorageEnabled()) {
         console.warn("DATABASE_URL no está configurado; los datos se guardarán en archivos locales.");
     }

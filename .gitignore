@@ -17,5 +17,9 @@ mi-tienda-node/data/distributors.json
 mi-tienda-node/data/store-branding.json
 mi-tienda-node/data/payment-accounts.json
 mi-tienda-node/data/products.json
+mi-tienda-node/data/sessions.json
 *.log
 *.dump
+pages-dist/
+.wrangler/
+.dev.vars

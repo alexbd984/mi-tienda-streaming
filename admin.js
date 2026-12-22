@@ -31,6 +31,15 @@ const fixedPaymentMethods = [
 const trashIconSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3m-9 0 1 15h8l1-15M10 10v7m4-7v7"/></svg>';
 const pencilIconSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l11-11a2.828 2.828 0 0 0-4-4L4 16v4Zm9.5-13.5 4 4M3 21h18"/></svg>';
 
+function expireAdminSession(message) {
+    if (ordersRefreshTimer) {
+        clearInterval(ordersRefreshTimer);
+        ordersRefreshTimer = null;
+    }
+    if (orderDetailsDialog.open) orderDetailsDialog.close();
+    showLogin(message);
+}
+
 async function request(url, options = {}) {
     const response = await fetch(url, {
         credentials: "same-origin",
@@ -41,6 +50,9 @@ async function request(url, options = {}) {
         data = await response.json();
     } catch {
         data = {};
+    }
+    if (response.status === 401 && !url.startsWith("/api/admin/login")) {
+        expireAdminSession(data.error || "Tu sesión expiró. Inicia sesión nuevamente.");
     }
     if (!response.ok) throw new Error(data.error || "No se pudo completar la solicitud.");
     return data;
