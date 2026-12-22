@@ -78,7 +78,7 @@ async function loadDistributorStoreData() {
             if (!Array.isArray(data.products) || !data.paymentAccounts || typeof data.paymentAccounts !== "object") {
                 throw new Error("La tienda del distribuidor devolvió datos incompletos.");
             }
-            applyStoreBranding(data.branding || { name: data.name, logo: "" });
+            applyStoreBranding(data.branding || { name: data.name, logo: "", favicon: "" });
             const whatsappNumber = String(data.paymentAccounts.whatsapp || "").trim();
             if (/^[0-9]{8,15}$/.test(whatsappNumber)) {
                 document.querySelector(".btn-whatsapp").href = `https://wa.me/${whatsappNumber}`;
@@ -95,6 +95,14 @@ function applyStoreBranding(branding) {
     if (name) {
         document.getElementById("store-brand-name").textContent = name;
         document.title = name;
+    }
+
+    const faviconLink = document.getElementById("page-favicon");
+    if (faviconLink) {
+        const faviconPath = String(branding.favicon || "");
+        faviconLink.href = /^\/uploads\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(faviconPath)
+            ? faviconPath
+            : "data:,";
     }
 
     const mark = document.querySelector(".store-brand-mark");

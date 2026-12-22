@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Administración de productos</title>
+    <link id="page-favicon" rel="icon" href="data:,">
     <link rel="stylesheet" href="/admin.css">
     <script src="/admin.js" defer></script>
 </head>
@@ -48,15 +49,15 @@
             </div>
 
             <nav class="admin-dashboard-nav" aria-label="Secciones de administración">
-                <button class="admin-secondary" type="button" data-admin-view="catalog" aria-controls="admin-catalog-panel" aria-pressed="true">Catálogo</button>
-                <button class="admin-secondary" type="button" data-admin-view="orders" aria-controls="admin-orders-panel" aria-pressed="false">Pedidos recibidos</button>
+                <button class="admin-secondary" type="button" data-admin-view="orders" aria-controls="admin-orders-panel" aria-pressed="true">Pedidos recibidos</button>
+                <button class="admin-secondary" type="button" data-admin-view="catalog" aria-controls="admin-catalog-panel" aria-pressed="false">Catálogo</button>
                 <button class="admin-secondary" type="button" data-admin-view="distributors" aria-controls="admin-distributors-panel" aria-pressed="false">Distribuidores</button>
                 <button class="admin-secondary" type="button" data-admin-view="whatsapp" aria-controls="admin-whatsapp-panel" aria-pressed="false">WhatsApp</button>
                 <button class="admin-secondary" type="button" data-admin-view="payments" aria-controls="admin-payments-panel" aria-pressed="false">Cuentas para pagos</button>
                 <button class="admin-secondary" type="button" data-admin-view="branding" aria-controls="admin-branding-panel" aria-pressed="false">Nombre y logo</button>
             </nav>
 
-            <section id="admin-orders-panel" class="admin-panel admin-orders" data-admin-panel="orders" hidden aria-labelledby="orders-title">
+            <section id="admin-orders-panel" class="admin-panel admin-orders" data-admin-panel="orders" aria-labelledby="orders-title">
                 <div class="orders-heading">
                     <div>
                         <h2 id="orders-title">Pedidos recibidos</h2>
@@ -71,7 +72,7 @@
                 <div id="admin-orders-list" class="admin-orders-list"></div>
             </section>
 
-            <div id="admin-catalog-panel" data-admin-panel="catalog">
+            <div id="admin-catalog-panel" data-admin-panel="catalog" hidden>
                 <section id="catalogo-productos" class="admin-panel admin-catalog" aria-labelledby="catalogo-productos-title">
                     <div class="catalog-header">
                         <h2 id="catalogo-productos-title" class="catalog-heading">Catálogo de productos</h2>
@@ -173,6 +174,23 @@
                 </div>
             </section>
 
+            <dialog id="distributor-name-dialog" class="order-dialog" aria-labelledby="distributor-name-title">
+                <form id="distributor-name-form" class="distributor-password-form">
+                    <div class="order-dialog-heading">
+                        <h2 id="distributor-name-title">Editar nombre del distribuidor</h2>
+                        <button id="distributor-name-close" class="admin-secondary" type="button">Cerrar</button>
+                    </div>
+                    <p id="distributor-name-current" class="panel-intro"></p>
+                    <input id="distributor-name-id" type="hidden">
+                    <div class="form-field">
+                        <label for="distributor-new-name">Nuevo nombre</label>
+                        <input id="distributor-new-name" type="text" maxlength="100" required>
+                    </div>
+                    <p id="distributor-name-status" class="admin-status" aria-live="polite"></p>
+                    <button id="distributor-name-save" class="admin-primary" type="submit">Guardar nombre</button>
+                </form>
+            </dialog>
+
             <dialog id="distributor-password-dialog" class="order-dialog" aria-labelledby="distributor-password-title">
                 <form id="distributor-password-form" class="distributor-password-form">
                     <div class="order-dialog-heading">
@@ -256,8 +274,8 @@
             </section>
 
             <section id="admin-branding-panel" class="admin-panel branding-settings" data-admin-panel="branding" hidden aria-labelledby="admin-branding-title">
-                <h2 id="admin-branding-title">Nombre y logo de la tienda principal</h2>
-                <p class="panel-intro">Se mostrarán en la tienda principal y en la cabecera de administración.</p>
+                <h2 id="admin-branding-title">Nombre, logo y favicon de la tienda principal</h2>
+                <p class="panel-intro">Se mostrarán en la tienda principal, en la cabecera de administración y en la pestaña del navegador.</p>
                 <form id="admin-store-branding-form" class="branding-form">
                     <div class="form-field email-config-field">
                         <label for="admin-store-name">Nombre de la tienda</label>
@@ -276,8 +294,21 @@
                             Quitar logo actual
                         </label>
                     </div>
+                    <div class="form-field email-config-field">
+                        <label for="admin-store-favicon">Favicon (icono de la pestaña)</label>
+                        <input id="admin-store-favicon" name="favicon" type="file" accept="image/png,image/jpeg,image/webp">
+                        <small class="field-help">JPG, PNG o WebP · máximo 5 MB. Se recomienda una imagen cuadrada (por ejemplo 64x64).</small>
+                        <div class="branding-logo-preview">
+                            <img id="admin-store-favicon-preview" class="image-preview favicon-preview" alt="Vista previa del favicon" hidden>
+                            <span id="admin-store-favicon-empty">Aún no hay un favicon configurado.</span>
+                        </div>
+                        <label class="branding-remove-logo">
+                            <input id="admin-store-favicon-remove" type="checkbox">
+                            Quitar favicon actual
+                        </label>
+                    </div>
                     <p id="admin-store-branding-status" class="admin-status" aria-live="polite"></p>
-                    <button id="admin-store-branding-save" class="admin-primary" type="submit">Guardar nombre y logo</button>
+                    <button id="admin-store-branding-save" class="admin-primary" type="submit">Guardar nombre, logo y favicon</button>
                 </form>
             </section>
 

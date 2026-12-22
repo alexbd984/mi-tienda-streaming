@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel de distribuidores</title>
+    <link id="page-favicon" rel="icon" href="data:,">
     <link rel="stylesheet" href="/admin.css">
     <script src="/distributor.js" defer></script>
 </head>
@@ -50,13 +51,28 @@
             </div>
 
             <nav class="distributor-dashboard-nav" aria-label="Secciones del panel">
-                <button class="admin-secondary" type="button" data-distributor-view="catalog" aria-controls="distributor-catalog-panel" aria-pressed="true">Catálogo</button>
+                <button class="admin-secondary" type="button" data-distributor-view="orders" aria-controls="distributor-orders-panel" aria-pressed="true">Pedidos recibidos</button>
+                <button class="admin-secondary" type="button" data-distributor-view="catalog" aria-controls="distributor-catalog-panel" aria-pressed="false">Catálogo</button>
                 <button class="admin-secondary" type="button" data-distributor-view="storefront" aria-controls="distributor-storefront-panel" aria-pressed="false">Tienda de clientes</button>
                 <button class="admin-secondary" type="button" data-distributor-view="branding" aria-controls="distributor-branding-panel" aria-pressed="false">Nombre y logo</button>
-                <button class="admin-secondary" type="button" data-distributor-view="orders" aria-controls="distributor-orders-panel" aria-pressed="false">Pedidos recibidos</button>
                 <button class="admin-secondary" type="button" data-distributor-view="whatsapp" aria-controls="distributor-whatsapp-panel" aria-pressed="false">WhatsApp</button>
                 <button class="admin-secondary" type="button" data-distributor-view="payments" aria-controls="distributor-payments-panel" aria-pressed="false">Cuentas para pagos</button>
             </nav>
+
+            <section id="distributor-orders-panel" class="admin-panel admin-orders distributor-content-panel" data-distributor-panel="orders" aria-labelledby="distributor-orders-title">
+                <div class="orders-heading">
+                    <div>
+                        <h2 id="distributor-orders-title">Pedidos recibidos</h2>
+                        <p id="orders-description" class="panel-intro">Los pedidos pendientes aparecen aquí automáticamente.</p>
+                    </div>
+                    <div class="orders-controls">
+                        <span id="orders-count" class="orders-count" aria-live="polite">0 pendientes</span>
+                        <button id="orders-view-toggle" class="admin-secondary" type="button">Confirmados</button>
+                    </div>
+                </div>
+                <p id="orders-status" class="admin-status" aria-live="polite"></p>
+                <div id="distributor-orders-list" class="admin-orders-list"></div>
+            </section>
 
             <section id="distributor-storefront-panel" class="admin-panel branding-settings distributor-content-panel" data-distributor-panel="storefront" hidden aria-labelledby="distributor-storefront-title">
                 <h2 id="distributor-storefront-title">Tienda para tus clientes</h2>
@@ -71,7 +87,7 @@
                 <p id="distributor-customer-store-status" class="admin-status" role="status" aria-live="polite"></p>
             </section>
 
-            <section id="distributor-catalog-panel" class="admin-panel admin-catalog distributor-content-panel" data-distributor-panel="catalog">
+            <section id="distributor-catalog-panel" class="admin-panel admin-catalog distributor-content-panel" data-distributor-panel="catalog" hidden>
                 <div class="catalog-header">
                     <h2 class="catalog-heading">Catálogo de productos</h2>
                     <button id="product-form-toggle" class="admin-primary" type="button">Agregar producto</button>
@@ -129,24 +145,22 @@
                             Quitar logo actual
                         </label>
                     </div>
+                    <div class="form-field email-config-field">
+                        <label for="distributor-store-favicon">Favicon (icono de la pestaña)</label>
+                        <input id="distributor-store-favicon" name="favicon" type="file" accept="image/png,image/jpeg,image/webp">
+                        <small class="field-help">JPG, PNG o WebP · máximo 5 MB. Se recomienda una imagen cuadrada (por ejemplo 64x64).</small>
+                        <div class="branding-logo-preview">
+                            <img id="distributor-store-favicon-preview" class="image-preview favicon-preview" alt="Vista previa del favicon" hidden>
+                            <span id="distributor-store-favicon-empty">Aún no hay un favicon configurado.</span>
+                        </div>
+                        <label class="branding-remove-logo">
+                            <input id="distributor-store-favicon-remove" type="checkbox">
+                            Quitar favicon actual
+                        </label>
+                    </div>
                     <p id="distributor-store-branding-status" class="admin-status" aria-live="polite"></p>
-                    <button id="distributor-store-branding-save" class="admin-primary" type="submit">Guardar nombre y logo</button>
+                    <button id="distributor-store-branding-save" class="admin-primary" type="submit">Guardar nombre, logo y favicon</button>
                 </form>
-            </section>
-
-            <section id="distributor-orders-panel" class="admin-panel admin-orders distributor-content-panel" data-distributor-panel="orders" hidden aria-labelledby="distributor-orders-title">
-                <div class="orders-heading">
-                    <div>
-                        <h2 id="distributor-orders-title">Pedidos recibidos</h2>
-                        <p id="orders-description" class="panel-intro">Los pedidos pendientes aparecen aquí automáticamente.</p>
-                    </div>
-                    <div class="orders-controls">
-                        <span id="orders-count" class="orders-count" aria-live="polite">0 pendientes</span>
-                        <button id="orders-view-toggle" class="admin-secondary" type="button">Confirmados</button>
-                    </div>
-                </div>
-                <p id="orders-status" class="admin-status" aria-live="polite"></p>
-                <div id="distributor-orders-list" class="admin-orders-list"></div>
             </section>
 
             <section id="distributor-whatsapp-panel" class="admin-panel whatsapp-settings distributor-content-panel" data-distributor-panel="whatsapp" hidden>

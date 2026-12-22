@@ -18,8 +18,10 @@ let ordersView = "pending";
 let cachedOrders = [];
 let newDistributorLogoPreviewUrl = null;
 let savedAdminLogo = "";
+let savedAdminFavicon = "";
 let adminBrandingPreviewUrl = null;
-let activeAdminView = "catalog";
+let adminFaviconPreviewUrl = null;
+let activeAdminView = "orders";
 const maxAdditionalPaymentMethods = 10;
 const fixedPaymentMethods = [
     { id: "nequi", nameInputId: "account-nequi-name", accountInputId: "account-nequi" },
@@ -58,10 +60,18 @@ async function request(url, options = {}) {
     return data;
 }
 
+function applyPageFavicon(faviconPath) {
+    const link = elemento("page-favicon");
+    if (!link) return;
+    const path = String(faviconPath || "");
+    link.href = /^\/uploads\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(path) ? path : "data:,";
+}
+
 function applyAdminBranding(branding) {
     const name = String(branding.name || "").trim() || "Mi Tienda de Streaming";
     elemento("admin-brand-name").textContent = name;
     document.title = `${name} | Administración`;
+    applyPageFavicon(branding.favicon);
 
     const mark = elemento("admin-brand-mark");
     const logo = elemento("admin-brand-logo");
@@ -123,6 +133,36 @@ function updateAdminBrandingPreview() {
         emptyMessage.hidden = Boolean(savedAdminLogo);
         removeLogo.disabled = !savedAdminLogo;
     }
+
+    const faviconPreview = elemento("admin-store-favicon-preview");
+    const faviconEmpty = elemento("admin-store-favicon-empty");
+    const removeFavicon = elemento("admin-store-favicon-remove");
+    const faviconFile = elemento("admin-store-favicon").files[0];
+    if (adminFaviconPreviewUrl) {
+        URL.revokeObjectURL(adminFaviconPreviewUrl);
+        adminFaviconPreviewUrl = null;
+    }
+    if (faviconFile) {
+        adminFaviconPreviewUrl = URL.createObjectURL(faviconFile);
+        faviconPreview.src = adminFaviconPreviewUrl;
+        faviconPreview.hidden = false;
+        faviconEmpty.hidden = true;
+        removeFavicon.checked = false;
+        removeFavicon.disabled = true;
+    } else if (removeFavicon.checked && savedAdminFavicon) {
+        faviconPreview.removeAttribute("src");
+        faviconPreview.hidden = true;
+        faviconEmpty.textContent = "El favicon se quitará al guardar.";
+        faviconEmpty.hidden = false;
+        removeFavicon.disabled = false;
+    } else {
+        if (savedAdminFavicon) faviconPreview.src = savedAdminFavicon;
+        else faviconPreview.removeAttribute("src");
+        faviconPreview.hidden = !savedAdminFavicon;
+        faviconEmpty.textContent = "Aún no hay un favicon configurado.";
+        faviconEmpty.hidden = Boolean(savedAdminFavicon);
+        removeFavicon.disabled = !savedAdminFavicon;
+    }
 }
 
 async function loadAdminBranding() {
@@ -132,8 +172,11 @@ async function loadAdminBranding() {
         const branding = await request("/api/admin/store-branding");
         elemento("admin-store-name").value = branding.name || "";
         savedAdminLogo = branding.logo || "";
+        savedAdminFavicon = branding.favicon || "";
         elemento("admin-store-logo").value = "";
         elemento("admin-store-logo-remove").checked = false;
+        elemento("admin-store-favicon").value = "";
+        elemento("admin-store-favicon-remove").checked = false;
         applyAdminBranding(branding);
         elemento("admin-store-branding-status").textContent = "";
     } catch (error) {
@@ -197,6 +240,22 @@ elemento("admin-store-logo").addEventListener("change", () => {
 
 elemento("admin-store-logo-remove").addEventListener("change", updateAdminBrandingPreview);
 
+elemento("admin-store-favicon").addEventListener("change", () => {
+    const file = elemento("admin-store-favicon").files[0];
+    if (file && !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        elemento("admin-store-favicon").value = "";
+        elemento("admin-store-branding-status").textContent = "Selecciona un favicon JPG, PNG o WebP.";
+    } else if (file && file.size > 5 * 1024 * 1024) {
+        elemento("admin-store-favicon").value = "";
+        elemento("admin-store-branding-status").textContent = "El favicon no puede superar 5 MB.";
+    } else {
+        elemento("admin-store-branding-status").textContent = "";
+    }
+    updateAdminBrandingPreview();
+});
+
+elemento("admin-store-favicon-remove").addEventListener("change", updateAdminBrandingPreview);
+
 elemento("admin-store-branding-form").addEventListener("submit", async event => {
     event.preventDefault();
     setAdminBrandingControlsDisabled(true);
@@ -207,6 +266,9 @@ elemento("admin-store-branding-form").addEventListener("submit", async event => 
         const file = elemento("admin-store-logo").files[0];
         if (file) formData.append("logo", file);
         if (elemento("admin-store-logo-remove").checked) formData.append("removeLogo", "true");
+        const faviconFile = elemento("admin-store-favicon").files[0];
+        if (faviconFile) formData.append("favicon", faviconFile);
+        if (elemento("admin-store-favicon-remove").checked) formData.append("removeFavicon", "true");
         const branding = await request("/api/admin/store-branding", {
             method: "PUT",
             body: formData
@@ -214,9 +276,12 @@ elemento("admin-store-branding-form").addEventListener("submit", async event => 
         elemento("admin-store-name").value = branding.name;
         elemento("admin-store-logo").value = "";
         elemento("admin-store-logo-remove").checked = false;
+        elemento("admin-store-favicon").value = "";
+        elemento("admin-store-favicon-remove").checked = false;
         savedAdminLogo = branding.logo || "";
+        savedAdminFavicon = branding.favicon || "";
         applyAdminBranding(branding);
-        elemento("admin-store-branding-status").textContent = "Nombre y logo guardados correctamente.";
+        elemento("admin-store-branding-status").textContent = "Nombre, logo y favicon guardados correctamente.";
     } catch (error) {
         elemento("admin-store-branding-status").textContent = error.message;
     } finally {
@@ -617,6 +682,14 @@ function renderDistributors(distributors) {
 
         const actions = crearElemento("div", "admin-distributor-actions");
 
+        const renameAction = crearElemento("button", "admin-secondary admin-distributor-rename");
+        renameAction.type = "button";
+        renameAction.innerHTML = pencilIconSvg;
+        renameAction.dataset.distributorRename = distributor.id;
+        renameAction.dataset.distributorName = distributor.name;
+        renameAction.setAttribute("aria-label", `Editar nombre de ${distributor.name}`);
+        renameAction.title = "Editar nombre";
+
         const passwordAction = crearElemento("button", "admin-primary admin-distributor-password");
         passwordAction.type = "button";
         passwordAction.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l11-11a2.828 2.828 0 0 0-4-4L4 16v4Zm9.5-13.5 4 4M3 21h18"/></svg>';
@@ -632,7 +705,7 @@ function renderDistributors(distributors) {
         deleteAction.setAttribute("aria-label", `Eliminar distribuidor ${distributor.name}`);
         deleteAction.title = "Eliminar";
 
-        actions.append(passwordAction, deleteAction);
+        actions.append(renameAction, passwordAction, deleteAction);
         row.append(info, actions);
         list.append(row);
     });
@@ -832,6 +905,17 @@ elemento("distributor-form").addEventListener("submit", async event => {
 });
 
 elemento("admin-distributors-list").addEventListener("click", async event => {
+    const renameButton = event.target.closest("button[data-distributor-rename]");
+    if (renameButton) {
+        elemento("distributor-name-id").value = renameButton.dataset.distributorRename;
+        elemento("distributor-name-current").textContent = `Distribuidor: ${renameButton.dataset.distributorName}`;
+        elemento("distributor-new-name").value = renameButton.dataset.distributorName;
+        elemento("distributor-name-status").textContent = "";
+        elemento("distributor-name-dialog").showModal();
+        elemento("distributor-new-name").focus();
+        return;
+    }
+
     const passwordButton = event.target.closest("button[data-distributor-password]");
     if (passwordButton) {
         elemento("distributor-password-id").value = passwordButton.dataset.distributorPassword;
@@ -861,6 +945,36 @@ elemento("admin-distributors-list").addEventListener("click", async event => {
 
 elemento("distributor-password-close").addEventListener("click", () => {
     elemento("distributor-password-dialog").close();
+});
+
+elemento("distributor-name-close").addEventListener("click", () => {
+    elemento("distributor-name-dialog").close();
+});
+
+elemento("distributor-name-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const saveButton = elemento("distributor-name-save");
+    const name = elemento("distributor-new-name").value.trim();
+    if (!name) {
+        elemento("distributor-name-status").textContent = "Escribe el nombre del distribuidor.";
+        return;
+    }
+    saveButton.disabled = true;
+    elemento("distributor-name-status").textContent = "Guardando nombre...";
+    try {
+        await request(`/api/admin/distributors/${encodeURIComponent(elemento("distributor-name-id").value)}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name })
+        });
+        elemento("distributor-name-status").textContent = "Nombre actualizado.";
+        await loadDistributors();
+        setTimeout(() => elemento("distributor-name-dialog").close(), 500);
+    } catch (error) {
+        elemento("distributor-name-status").textContent = error.message;
+    } finally {
+        saveButton.disabled = false;
+    }
 });
 
 elemento("distributor-password-form").addEventListener("submit", async event => {

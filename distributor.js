@@ -20,6 +20,8 @@ let cachedOrders = [];
 let previewObjectUrl = null;
 let storeBrandingPreviewUrl = null;
 let savedStoreLogo = "";
+let storeFaviconPreviewUrl = null;
+let savedStoreFavicon = "";
 let distributorDashboardActive = false;
 const maxAdditionalPaymentMethods = 10;
 const fixedPaymentMethods = [
@@ -82,10 +84,18 @@ function showLogin(message = "") {
     elemento("login-status").textContent = message;
 }
 
+function applyDistributorPageFavicon(faviconPath) {
+    const link = elemento("page-favicon");
+    if (!link) return;
+    const path = String(faviconPath || "");
+    link.href = /^\/uploads\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(path) ? path : "data:,";
+}
+
 function applyDistributorBranding(branding) {
     const name = String(branding.name || "").trim() || "Mi Tienda de Streaming";
     elemento("distributor-brand-name").textContent = name;
     document.title = `${name} | Panel de distribuidores`;
+    applyDistributorPageFavicon(branding.favicon);
 
     const mark = elemento("distributor-brand-mark");
     const logo = elemento("distributor-brand-logo");
@@ -224,6 +234,36 @@ function updateStoreBrandingPreview() {
         emptyMessage.hidden = Boolean(savedStoreLogo);
         removeLogo.disabled = !savedStoreLogo;
     }
+
+    const faviconPreview = elemento("distributor-store-favicon-preview");
+    const faviconEmpty = elemento("distributor-store-favicon-empty");
+    const removeFavicon = elemento("distributor-store-favicon-remove");
+    const faviconFile = elemento("distributor-store-favicon").files[0];
+    if (storeFaviconPreviewUrl) {
+        URL.revokeObjectURL(storeFaviconPreviewUrl);
+        storeFaviconPreviewUrl = null;
+    }
+    if (faviconFile) {
+        storeFaviconPreviewUrl = URL.createObjectURL(faviconFile);
+        faviconPreview.src = storeFaviconPreviewUrl;
+        faviconPreview.hidden = false;
+        faviconEmpty.hidden = true;
+        removeFavicon.checked = false;
+        removeFavicon.disabled = true;
+    } else if (removeFavicon.checked && savedStoreFavicon) {
+        faviconPreview.removeAttribute("src");
+        faviconPreview.hidden = true;
+        faviconEmpty.textContent = "El favicon se quitará al guardar.";
+        faviconEmpty.hidden = false;
+        removeFavicon.disabled = false;
+    } else {
+        if (savedStoreFavicon) faviconPreview.src = savedStoreFavicon;
+        else faviconPreview.removeAttribute("src");
+        faviconPreview.hidden = !savedStoreFavicon;
+        faviconEmpty.textContent = "Aún no hay un favicon configurado.";
+        faviconEmpty.hidden = Boolean(savedStoreFavicon);
+        removeFavicon.disabled = !savedStoreFavicon;
+    }
 }
 
 async function loadStoreBranding() {
@@ -233,9 +273,12 @@ async function loadStoreBranding() {
         const branding = await request("/api/distributor/store-branding");
         elemento("distributor-store-name").value = branding.name || "";
         savedStoreLogo = branding.logo || "";
+        savedStoreFavicon = branding.favicon || "";
         applyDistributorBranding(branding);
         elemento("distributor-store-logo").value = "";
         elemento("distributor-store-logo-remove").checked = false;
+        elemento("distributor-store-favicon").value = "";
+        elemento("distributor-store-favicon-remove").checked = false;
         elemento("distributor-store-branding-status").textContent = "";
     } catch (error) {
         elemento("distributor-store-branding-status").textContent = error.message;
@@ -836,6 +879,22 @@ elemento("distributor-store-logo").addEventListener("change", () => {
 
 elemento("distributor-store-logo-remove").addEventListener("change", updateStoreBrandingPreview);
 
+elemento("distributor-store-favicon").addEventListener("change", () => {
+    const file = elemento("distributor-store-favicon").files[0];
+    if (file && !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        elemento("distributor-store-favicon").value = "";
+        elemento("distributor-store-branding-status").textContent = "Selecciona un favicon JPG, PNG o WebP.";
+    } else if (file && file.size > 5 * 1024 * 1024) {
+        elemento("distributor-store-favicon").value = "";
+        elemento("distributor-store-branding-status").textContent = "El favicon no puede superar 5 MB.";
+    } else {
+        elemento("distributor-store-branding-status").textContent = "";
+    }
+    updateStoreBrandingPreview();
+});
+
+elemento("distributor-store-favicon-remove").addEventListener("change", updateStoreBrandingPreview);
+
 elemento("distributor-store-branding-form").addEventListener("submit", async event => {
     event.preventDefault();
     setStoreBrandingControlsDisabled(true);
@@ -846,6 +905,9 @@ elemento("distributor-store-branding-form").addEventListener("submit", async eve
         const file = elemento("distributor-store-logo").files[0];
         if (file) formData.append("logo", file);
         if (elemento("distributor-store-logo-remove").checked) formData.append("removeLogo", "true");
+        const faviconFile = elemento("distributor-store-favicon").files[0];
+        if (faviconFile) formData.append("favicon", faviconFile);
+        if (elemento("distributor-store-favicon-remove").checked) formData.append("removeFavicon", "true");
         const branding = await request("/api/distributor/store-branding", {
             method: "PUT",
             body: formData
@@ -853,9 +915,12 @@ elemento("distributor-store-branding-form").addEventListener("submit", async eve
         elemento("distributor-store-name").value = branding.name;
         elemento("distributor-store-logo").value = "";
         elemento("distributor-store-logo-remove").checked = false;
+        elemento("distributor-store-favicon").value = "";
+        elemento("distributor-store-favicon-remove").checked = false;
         savedStoreLogo = branding.logo || "";
+        savedStoreFavicon = branding.favicon || "";
         applyDistributorBranding(branding);
-        elemento("distributor-store-branding-status").textContent = "Nombre y logo guardados correctamente.";
+        elemento("distributor-store-branding-status").textContent = "Nombre, logo y favicon guardados correctamente.";
     } catch (error) {
         elemento("distributor-store-branding-status").textContent = error.message;
     } finally {
@@ -916,6 +981,6 @@ async function checkDistributorSession() {
     }
 }
 
-setActiveView("catalog");
+setActiveView("orders");
 loadPublicDistributorBranding();
 checkDistributorSession();

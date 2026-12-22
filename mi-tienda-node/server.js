@@ -64,7 +64,8 @@ if (!isPersistentStorageEnabled() && !fs.existsSync(paymentAccountsFile)) {
 if (!isPersistentStorageEnabled() && !fs.existsSync(storeBrandingFile)) {
     fs.writeFileSync(storeBrandingFile, JSON.stringify({
         name: "Mi Tienda de Streaming",
-        logo: ""
+        logo: "",
+        favicon: ""
     }, null, 2));
 }
 if (!isPersistentStorageEnabled() && !fs.existsSync(ordersFile)) fs.writeFileSync(ordersFile, "[]");
@@ -161,7 +162,10 @@ function readDistributors() {
             updated = true;
         }
         if (!distributor.storefront || typeof distributor.storefront !== "object") {
-            distributor.storefront = { name: distributor.name || "Tienda de distribuidor", logo: "" };
+            distributor.storefront = { name: distributor.name || "Tienda de distribuidor", logo: "", favicon: "" };
+            updated = true;
+        } else if (typeof distributor.storefront.favicon !== "string") {
+            distributor.storefront.favicon = "";
             updated = true;
         }
     }
@@ -223,9 +227,11 @@ async function removeUnusedUpload(imagePath) {
     const isUsedGlobally = readProducts().some(product => product.imagen === imagePath);
     const isUsedByDistributor = readDistributors().some(distributor =>
         distributor.products.some(product => product.imagen === imagePath) ||
-        distributor.storefront?.logo === imagePath
+        distributor.storefront?.logo === imagePath ||
+        distributor.storefront?.favicon === imagePath
     );
-    const isUsedByMainStore = readStoreBranding().logo === imagePath;
+    const mainBranding = readStoreBranding();
+    const isUsedByMainStore = mainBranding.logo === imagePath || mainBranding.favicon === imagePath;
     if (!isUsedGlobally && !isUsedByDistributor && !isUsedByMainStore) {
         const oldPath = path.join(uploadsDir, filename);
         await deleteStoredFile(imagePath, oldPath);
@@ -277,7 +283,8 @@ function writePaymentAccounts(accounts) {
 function readStoreBranding() {
     return readJson("storeBranding", storeBrandingFile, {
         name: "Mi Tienda de Streaming",
-        logo: ""
+        logo: "",
+        favicon: ""
     });
 }
 
@@ -372,6 +379,38 @@ function parseMultipart(buffer, contentType) {
         position = nextBoundary + 2;
     }
     return { fields, file };
+}
+
+function parseMultipartFiles(buffer, contentType) {
+    const boundaryMatch = contentType.match(/boundary=(?:"([^"]+)"|([^;]+))/i);
+    if (!boundaryMatch) throw new Error("Solicitud multipart inválida.");
+    const boundary = Buffer.from(`--${boundaryMatch[1] || boundaryMatch[2]}`);
+    const fields = {};
+    const files = [];
+    let position = buffer.indexOf(boundary);
+
+    while (position !== -1) {
+        const start = position + boundary.length;
+        if (buffer.slice(start, start + 2).toString() === "--") break;
+        const headerEnd = buffer.indexOf("\r\n\r\n", start);
+        if (headerEnd === -1) break;
+        const headers = buffer.slice(start + 2, headerEnd).toString("utf8");
+        const contentStart = headerEnd + 4;
+        const nextBoundary = buffer.indexOf(Buffer.from(`\r\n${boundary.toString()}`), contentStart);
+        if (nextBoundary === -1) break;
+        const content = buffer.slice(contentStart, nextBoundary);
+        const nameMatch = headers.match(/name="([^"]+)"/i);
+        const filenameMatch = headers.match(/filename="([^"]*)"/i);
+        const name = nameMatch ? nameMatch[1] : "";
+        if (filenameMatch && filenameMatch[1]) {
+            const mimeMatch = headers.match(/Content-Type:\s*([^\r\n]+)/i);
+            files.push({ fieldName: name, name: filenameMatch[1], mime: mimeMatch ? mimeMatch[1].trim() : "", content });
+        } else if (name) {
+            fields[name] = content.toString("utf8");
+        }
+        position = nextBoundary + 2;
+    }
+    return { fields, files };
 }
 
 function requireAdmin(req, res) {
@@ -516,28 +555,37 @@ async function handleRequest(req, res) {
     if (storeBrandingRole && req.method === "PUT") {
         if (!requireRouteRole(storeBrandingRole, req, res)) return;
         let uploadedLogo = "";
+        let uploadedFavicon = "";
         let brandingSaved = false;
         try {
             const contentTypeHeader = req.headers["content-type"] || "";
             if (!contentTypeHeader.startsWith("multipart/form-data")) {
-                sendJson(res, 415, { error: "Envía el nombre y el logo en formato de formulario." });
+                sendJson(res, 415, { error: "Envía el nombre, el logo y el favicon en formato de formulario." });
                 return;
             }
-            const body = await readBody(req, 6 * 1024 * 1024);
-            const { fields, file } = parseMultipart(body, contentTypeHeader);
+            const body = await readBody(req, 12 * 1024 * 1024);
+            const { fields, files } = parseMultipartFiles(body, contentTypeHeader);
+            const logoFile = files.find(file => file.fieldName === "logo") || null;
+            const faviconFile = files.find(file => file.fieldName === "favicon") || null;
+            const unexpectedFile = files.find(file => file !== logoFile && file !== faviconFile);
+            if (unexpectedFile) {
+                sendJson(res, 400, { error: "Archivo no permitido en la identidad de la tienda." });
+                return;
+            }
             const name = String(fields.name || "").trim();
             if (!name || name.length > 100) {
                 sendJson(res, 400, { error: "El nombre de la tienda es obligatorio y debe tener hasta 100 caracteres." });
                 return;
             }
-            if (file && (
-                file.fieldName !== "logo" ||
-                !["image/jpeg", "image/png", "image/webp"].includes(file.mime) ||
-                file.content.length > 5 * 1024 * 1024 ||
-                !validImageFile(file)
-            )) {
-                sendJson(res, 400, { error: "El logo debe ser una imagen JPG, PNG o WebP válida de máximo 5 MB." });
-                return;
+            for (const [label, file] of [["El logo", logoFile], ["El favicon", faviconFile]]) {
+                if (file && (
+                    !["image/jpeg", "image/png", "image/webp"].includes(file.mime) ||
+                    file.content.length > 5 * 1024 * 1024 ||
+                    !validImageFile(file)
+                )) {
+                    sendJson(res, 400, { error: `${label} debe ser una imagen JPG, PNG o WebP válida de máximo 5 MB.` });
+                    return;
+                }
             }
 
             let distributors = null;
@@ -556,13 +604,19 @@ async function handleRequest(req, res) {
             }
 
             const oldLogo = currentBranding.logo || "";
+            const oldFavicon = currentBranding.favicon || "";
             const branding = {
                 name,
-                logo: fields.removeLogo === "true" ? "" : oldLogo
+                logo: fields.removeLogo === "true" ? "" : oldLogo,
+                favicon: fields.removeFavicon === "true" ? "" : oldFavicon
             };
-            if (file) {
-                uploadedLogo = await saveImageUpload(file);
+            if (logoFile) {
+                uploadedLogo = await saveImageUpload(logoFile);
                 branding.logo = uploadedLogo;
+            }
+            if (faviconFile) {
+                uploadedFavicon = await saveImageUpload(faviconFile);
+                branding.favicon = uploadedFavicon;
             }
 
             if (storeBrandingRole === "admin") {
@@ -573,21 +627,25 @@ async function handleRequest(req, res) {
             }
             brandingSaved = true;
             if (oldLogo && oldLogo !== branding.logo) await removeUnusedUpload(oldLogo);
+            if (oldFavicon && oldFavicon !== branding.favicon) await removeUnusedUpload(oldFavicon);
             sendJson(res, 200, branding);
         } catch (error) {
-            if (!brandingSaved && uploadedLogo) {
-                try {
-                    await deleteStoredFile(uploadedLogo, path.join(uploadsDir, path.basename(uploadedLogo)));
-                } catch (cleanupError) {
-                    if (cleanupError.code !== "ENOENT") {
-                        console.error("No se pudo limpiar el logo no guardado:", cleanupError.message);
+            if (!brandingSaved) {
+                for (const uploaded of [uploadedLogo, uploadedFavicon]) {
+                    if (!uploaded) continue;
+                    try {
+                        await deleteStoredFile(uploaded, path.join(uploadsDir, path.basename(uploaded)));
+                    } catch (cleanupError) {
+                        if (cleanupError.code !== "ENOENT") {
+                            console.error("No se pudo limpiar la imagen no guardada:", cleanupError.message);
+                        }
                     }
                 }
             }
             console.error("No se pudo guardar la identidad de la tienda:", error.message);
             sendJson(res, 500, {
                 error: brandingSaved
-                    ? "La identidad se guardó, pero no se pudo limpiar el logo anterior."
+                    ? "La identidad se guardó, pero no se pudo limpiar la imagen anterior."
                     : "No se pudo guardar la identidad de la tienda."
             });
         }
@@ -1132,7 +1190,7 @@ async function handleRequest(req, res) {
                 active: true,
                 products: readProducts().map(product => ({ ...product })),
                 paymentAccounts: cloneInitialPaymentAccounts(),
-                storefront: { name: storeName || name, logo: "" }
+                storefront: { name: storeName || name, logo: "", favicon: "" }
             };
             if (file) {
                 uploadedLogo = await saveImageUpload(file);
@@ -1191,6 +1249,36 @@ async function handleRequest(req, res) {
     }
 
     const distributorAdminMatch = pathname.match(/^\/api\/admin\/distributors\/([A-Za-z0-9_-]+)$/);
+    if (distributorAdminMatch && req.method === "PATCH") {
+        if (!requireAdmin(req, res)) return;
+        try {
+            const data = JSON.parse((await readBody(req, 16 * 1024)).toString("utf8"));
+            const name = String(data.name || "").trim();
+            if (!name || name.length > 100) {
+                sendJson(res, 400, { error: "El nombre del distribuidor es obligatorio y debe tener hasta 100 caracteres." });
+                return;
+            }
+            const distributors = readDistributors();
+            const distributor = distributors.find(item => item.id === distributorAdminMatch[1]);
+            if (!distributor) {
+                sendJson(res, 404, { error: "Distribuidor no encontrado." });
+                return;
+            }
+            const previousName = distributor.name;
+            distributor.name = name;
+            if (distributor.storefront && typeof distributor.storefront === "object"
+                && (!distributor.storefront.name || distributor.storefront.name === previousName)) {
+                distributor.storefront.name = name;
+            }
+            await writeDistributors(distributors);
+            sendJson(res, 200, sanitizeDistributor(distributor));
+        } catch (error) {
+            console.error("No se pudo actualizar el distribuidor:", error.message);
+            sendJson(res, 500, { error: "No se pudo actualizar el distribuidor." });
+        }
+        return;
+    }
+
     if (distributorAdminMatch && req.method === "DELETE") {
         if (!requireAdmin(req, res)) return;
         try {
@@ -1203,6 +1291,7 @@ async function handleRequest(req, res) {
             const [removed] = distributors.splice(distributorIndex, 1);
             await writeDistributors(distributors);
             await removeUnusedUpload(removed.storefront?.logo);
+            await removeUnusedUpload(removed.storefront?.favicon);
             for (const [sessionId, session] of sessions) {
                 if (session.role === "distributor" && session.distributorId === removed.id) {
                     sessions.delete(sessionId);

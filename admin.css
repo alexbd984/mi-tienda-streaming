@@ -713,7 +713,8 @@ header h1 {
 }
 
 .admin-distributor-actions .admin-distributor-password,
-.admin-distributor-actions .admin-distributor-delete {
+.admin-distributor-actions .admin-distributor-delete,
+.admin-distributor-actions .admin-distributor-rename {
     display: inline-grid;
     width: 42px;
     height: 42px;
@@ -1326,6 +1327,12 @@ header h1 {
 
 .branding-logo-preview .image-preview {
     max-height: 100px;
+}
+
+.branding-logo-preview .favicon-preview {
+    width: 64px;
+    height: 64px;
+    object-fit: contain;
 }
 
 .branding-remove-logo {
