@@ -226,17 +226,36 @@ header h1 {
     text-decoration: underline;
 }
 
-.admin-nav .btn-sonido {
+.admin-nav .btn-sonido,
+.orders-controls .btn-sonido {
     white-space: nowrap;
 }
 
-.admin-nav .btn-sonido[aria-pressed="false"] {
+.orders-controls .btn-sonido {
+    min-height: 42px;
+    padding: 8px 12px;
+    border: 1px solid #dfe4f1;
+    border-radius: 9px;
+    background: #fff;
+    color: #3a465f;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.orders-controls .btn-sonido:hover:not(:disabled) {
+    background: #f3f5fb;
+}
+
+.admin-nav .btn-sonido[aria-pressed="false"],
+.orders-controls .btn-sonido[aria-pressed="false"] {
     border-color: #f0c4c4;
     background: #fff1f1;
     color: #a33a3a;
 }
 
-.admin-nav .btn-sonido[aria-pressed="false"]:hover {
+.admin-nav .btn-sonido[aria-pressed="false"]:hover,
+.orders-controls .btn-sonido[aria-pressed="false"]:hover {
     background: #ffe3e3;
 }
 
