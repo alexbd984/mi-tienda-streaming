@@ -312,11 +312,13 @@ function renderProducts(products) {
         image.loading = "lazy";
 
         const details = crearElemento("div", "admin-product-info");
-        details.append(
-            crearElemento("h2", "", product.nombre),
-            crearElemento("p", "", product.descripcion || "Sin descripción"),
-            crearElemento("strong", "", `$${Number(product.precio).toLocaleString("es-MX")}`)
-        );
+        const productBrand = crearElemento("span", "producto-marca", "CUENTA STREAMING");
+        const productName = crearElemento("h2", "producto-nombre", product.nombre);
+        productName.title = product.nombre;
+        const productRating = crearElemento("div", "producto-rating", "★★★★★");
+        productRating.setAttribute("aria-label", "Valoración: 5 de 5 estrellas");
+        const productPrice = crearElemento("strong", "precio", `$ ${Number(product.precio).toLocaleString("es-MX")}`);
+        details.append(productBrand, productName, productRating, productPrice);
 
         const actions = crearElemento("div", "admin-product-actions");
         const editButton = crearElemento("button", "btn-edit");
