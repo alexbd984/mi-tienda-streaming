@@ -483,19 +483,44 @@ async function reproducirSonidoPedido() {
             }
         }
         audioPedidosDesbloqueado = ctx.state === "running";
-        const ahora = ctx.currentTime;
-        [880, 1174.66, 1567.98, 1174.66].forEach((frecuencia, indice) => {
-            const oscilador = ctx.createOscillator();
-            const ganancia = ctx.createGain();
-            oscilador.type = "triangle";
-            oscilador.frequency.value = frecuencia;
-            const inicio = ahora + indice * 0.19;
-            ganancia.gain.setValueAtTime(0.0001, inicio);
-            ganancia.gain.exponentialRampToValueAtTime(0.55, inicio + 0.03);
-            ganancia.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.34);
-            oscilador.connect(ganancia).connect(ctx.destination);
-            oscilador.start(inicio);
-            oscilador.stop(inicio + 0.36);
+
+        const maestro = ctx.createGain();
+        maestro.gain.value = 2.6;
+        const compresor = ctx.createDynamicsCompressor();
+        compresor.threshold.value = -24;
+        compresor.knee.value = 18;
+        compresor.ratio.value = 12;
+        compresor.attack.value = 0.002;
+        compresor.release.value = 0.2;
+        maestro.connect(compresor).connect(ctx.destination);
+
+        const notas = [880, 1174.66, 1567.98, 1174.66];
+        [0, 0.95].forEach(desplazamiento => {
+            notas.forEach((frecuencia, indice) => {
+                const inicio = ctx.currentTime + desplazamiento + indice * 0.19;
+
+                const oscilador = ctx.createOscillator();
+                const ganancia = ctx.createGain();
+                oscilador.type = "triangle";
+                oscilador.frequency.value = frecuencia;
+                ganancia.gain.setValueAtTime(0.0001, inicio);
+                ganancia.gain.exponentialRampToValueAtTime(0.95, inicio + 0.02);
+                ganancia.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.36);
+                oscilador.connect(ganancia).connect(maestro);
+                oscilador.start(inicio);
+                oscilador.stop(inicio + 0.38);
+
+                const brillo = ctx.createOscillator();
+                const gananciaBrillo = ctx.createGain();
+                brillo.type = "square";
+                brillo.frequency.value = frecuencia * 2;
+                gananciaBrillo.gain.setValueAtTime(0.0001, inicio);
+                gananciaBrillo.gain.exponentialRampToValueAtTime(0.2, inicio + 0.02);
+                gananciaBrillo.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.2);
+                brillo.connect(gananciaBrillo).connect(maestro);
+                brillo.start(inicio);
+                brillo.stop(inicio + 0.22);
+            });
         });
     } catch {
         // El navegador bloqueó la reproducción de audio.
