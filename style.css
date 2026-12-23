@@ -587,6 +587,14 @@ header h1 {
     align-items: center;
     gap: 12px;
     min-width: 0;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 160ms ease;
+}
+
+.store-brand.branding-ready {
+    visibility: visible;
+    opacity: 1;
 }
 
 .store-brand-mark {

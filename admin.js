@@ -67,11 +67,42 @@ function applyPageFavicon(faviconPath) {
     link.href = /^\/uploads\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(path) ? path : "data:,";
 }
 
+const adminBrandingCacheKey = "admin-branding";
+
+function readCachedAdminBranding() {
+    try {
+        const raw = localStorage.getItem(adminBrandingCacheKey);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === "object" ? parsed : null;
+    } catch {
+        return null;
+    }
+}
+
+function cacheAdminBranding(branding) {
+    try {
+        localStorage.setItem(adminBrandingCacheKey, JSON.stringify({
+            name: String(branding?.name || ""),
+            logo: String(branding?.logo || ""),
+            favicon: String(branding?.favicon || "")
+        }));
+    } catch {
+        // El almacenamiento local no está disponible.
+    }
+}
+
+function revealAdminBrand() {
+    document.querySelector(".admin-brand")?.classList.add("branding-ready");
+}
+
 function applyAdminBranding(branding) {
     const name = String(branding.name || "").trim() || "Mi Tienda de Streaming";
     elemento("admin-brand-name").textContent = name;
     document.title = `${name} | Administración`;
     applyPageFavicon(branding.favicon);
+    cacheAdminBranding(branding);
+    revealAdminBrand();
 
     const mark = elemento("admin-brand-mark");
     const logo = elemento("admin-brand-logo");
@@ -92,6 +123,7 @@ async function loadPublicAdminBranding() {
         applyAdminBranding(await request("/api/store-branding"));
     } catch (error) {
         console.error(error);
+        revealAdminBrand();
     }
 }
 
@@ -1239,6 +1271,9 @@ async function initializeAdmin() {
     const paymentDeleteButton = elemento("btn-delete-payment-method");
     paymentDeleteButton.innerHTML = trashIconSvg;
 
+    const cachedBranding = readCachedAdminBranding();
+    if (cachedBranding) applyAdminBranding(cachedBranding);
+    setTimeout(revealAdminBrand, 2500);
     loadPublicAdminBranding();
     try {
         const session = await request("/api/admin/session");

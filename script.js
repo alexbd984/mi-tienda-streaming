@@ -59,6 +59,9 @@ const distributorStoreId = distributorStorePathId ||
     (distributorStoreQueryId && /^[A-Za-z0-9_-]+$/.test(distributorStoreQueryId) ? distributorStoreQueryId : null);
 const orderResponsible = distributorStoreId ? "distribuidor" : "administrador";
 const carritoStorageKey = distributorStoreId ? `tienda-carrito-${distributorStoreId}` : "tienda-carrito";
+const brandingCacheKey = distributorStoreId
+    ? `tienda-branding-${distributorStoreId}`
+    : "tienda-branding";
 let distributorStoreDataPromise = null;
 const comprobanteInput = document.getElementById("comprobante-pago");
 const comprobantePreview = document.getElementById("comprobante-preview");
@@ -67,6 +70,33 @@ if (distributorStoreId) {
     document.getElementById("distributor-login-link")?.setAttribute("hidden", "");
     document.querySelector(".btn-admin")?.setAttribute("hidden", "");
     document.getElementById("distributor-welcome")?.setAttribute("hidden", "");
+}
+
+function readCachedBranding() {
+    try {
+        const raw = localStorage.getItem(brandingCacheKey);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === "object" ? parsed : null;
+    } catch {
+        return null;
+    }
+}
+
+function cacheBranding(branding) {
+    try {
+        localStorage.setItem(brandingCacheKey, JSON.stringify({
+            name: String(branding?.name || ""),
+            logo: String(branding?.logo || ""),
+            favicon: String(branding?.favicon || "")
+        }));
+    } catch {
+        // El almacenamiento local no está disponible.
+    }
+}
+
+function revealStoreBrand() {
+    document.querySelector(".store-brand")?.classList.add("branding-ready");
 }
 
 async function loadDistributorStoreData() {
@@ -108,6 +138,8 @@ function applyStoreBranding(branding) {
     const mark = document.querySelector(".store-brand-mark");
     const logo = document.getElementById("store-brand-logo");
     const logoPath = String(branding.logo || "");
+    cacheBranding(branding);
+    revealStoreBrand();
     if (!/^\/uploads\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(logoPath)) {
         logo.removeAttribute("src");
         logo.hidden = true;
@@ -133,6 +165,7 @@ async function loadMainStoreBranding() {
         applyStoreBranding(branding);
     } catch (error) {
         console.error(error);
+        revealStoreBrand();
     }
 }
 
@@ -674,6 +707,10 @@ document.getElementById("catalog-search").addEventListener("input", event => {
 
 cargarCarrito();
 actualizarCarrito();
+
+const cachedStoreBranding = readCachedBranding();
+if (cachedStoreBranding) applyStoreBranding(cachedStoreBranding);
+setTimeout(revealStoreBrand, 2500);
 
 // 🚀 Inicializar
 renderProductos();

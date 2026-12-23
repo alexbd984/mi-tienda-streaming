@@ -91,11 +91,43 @@ function applyDistributorPageFavicon(faviconPath) {
     link.href = /^\/uploads\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(path) ? path : "data:,";
 }
 
-function applyDistributorBranding(branding) {
+const distributorBrandingCacheKey = "distributor-public-branding";
+const distributorStorefrontBrandingCacheKey = "distributor-storefront-branding";
+
+function readCachedBrandingValue(cacheKey) {
+    try {
+        const raw = localStorage.getItem(cacheKey);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === "object" ? parsed : null;
+    } catch {
+        return null;
+    }
+}
+
+function cacheDistributorBranding(branding, cacheKey = distributorBrandingCacheKey) {
+    try {
+        localStorage.setItem(cacheKey, JSON.stringify({
+            name: String(branding?.name || ""),
+            logo: String(branding?.logo || ""),
+            favicon: String(branding?.favicon || "")
+        }));
+    } catch {
+        // El almacenamiento local no está disponible.
+    }
+}
+
+function revealDistributorBrand() {
+    document.querySelector(".distributor-brand")?.classList.add("branding-ready");
+}
+
+function applyDistributorBranding(branding, cacheKey = distributorBrandingCacheKey) {
     const name = String(branding.name || "").trim() || "Mi Tienda de Streaming";
     elemento("distributor-brand-name").textContent = name;
     document.title = `${name} | Panel de distribuidores`;
     applyDistributorPageFavicon(branding.favicon);
+    cacheDistributorBranding(branding, cacheKey);
+    revealDistributorBrand();
 
     const mark = elemento("distributor-brand-mark");
     const logo = elemento("distributor-brand-logo");
@@ -117,6 +149,7 @@ async function loadPublicDistributorBranding() {
         if (!distributorDashboardActive) applyDistributorBranding(branding);
     } catch (error) {
         console.error(error);
+        revealDistributorBrand();
     }
 }
 
@@ -299,7 +332,7 @@ async function loadStoreBranding() {
         elemento("distributor-store-name").value = branding.name || "";
         savedStoreLogo = branding.logo || "";
         savedStoreFavicon = branding.favicon || "";
-        applyDistributorBranding(branding);
+        applyDistributorBranding(branding, distributorStorefrontBrandingCacheKey);
         elemento("distributor-store-logo").value = "";
         elemento("distributor-store-logo-remove").checked = false;
         elemento("distributor-store-favicon").value = "";
@@ -944,7 +977,7 @@ elemento("distributor-store-branding-form").addEventListener("submit", async eve
         elemento("distributor-store-favicon-remove").checked = false;
         savedStoreLogo = branding.logo || "";
         savedStoreFavicon = branding.favicon || "";
-        applyDistributorBranding(branding);
+        applyDistributorBranding(branding, distributorStorefrontBrandingCacheKey);
         elemento("distributor-store-branding-status").textContent = "Nombre, logo y favicon guardados correctamente.";
     } catch (error) {
         elemento("distributor-store-branding-status").textContent = error.message;
@@ -1007,5 +1040,9 @@ async function checkDistributorSession() {
 }
 
 setActiveView("orders");
-loadPublicDistributorBranding();
-checkDistributorSession();
+const cachedDistributorBranding = readCachedBrandingValue(distributorBrandingCacheKey);
+if (cachedDistributorBranding) applyDistributorBranding(cachedDistributorBranding);
+setTimeout(revealDistributorBrand, 2500);
+checkDistributorSession().then(() => {
+    if (!distributorDashboardActive) loadPublicDistributorBranding();
+});

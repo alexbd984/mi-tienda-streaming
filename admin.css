@@ -1639,6 +1639,19 @@ header h1 {
     gap: 12px;
 }
 
+.admin-brand,
+.distributor-brand {
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 160ms ease;
+}
+
+.admin-brand.branding-ready,
+.distributor-brand.branding-ready {
+    visibility: visible;
+    opacity: 1;
+}
+
 .admin-brand-mark {
     display: grid;
     width: 42px;
