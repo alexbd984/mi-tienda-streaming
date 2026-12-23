@@ -755,8 +755,25 @@ const cachedStoreBranding = readCachedBranding();
 if (cachedStoreBranding) applyStoreBranding(cachedStoreBranding);
 setTimeout(revealStoreBrand, 2500);
 
+function registrarVisitaPagina() {
+    const storageKey = distributorStoreId ? `visita-registrada-${distributorStoreId}` : "visita-registrada";
+    try {
+        const ultima = Number(sessionStorage.getItem(storageKey) || 0);
+        if (ultima && Date.now() - ultima < 30 * 60 * 1000) return;
+        sessionStorage.setItem(storageKey, String(Date.now()));
+    } catch {
+        // Sin almacenamiento de sesión: se registra igual la visita.
+    }
+    fetch("/api/visits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ store: distributorStoreId || "main" })
+    }).catch(() => {});
+}
+
 // 🚀 Inicializar
 renderProductos();
 cargarCuentasPago();
 initializeDistributorAccess();
+registrarVisitaPagina();
 if (!distributorStoreId) loadMainStoreBranding();

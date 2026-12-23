@@ -36,6 +36,7 @@ const dataFile = path.join(dataDir, "products.json");
 const paymentAccountsFile = path.join(dataDir, "payment-accounts.json");
 const storeBrandingFile = path.join(dataDir, "store-branding.json");
 const ordersFile = path.join(dataDir, "orders.json");
+const visitsFile = path.join(dataDir, "visits.json");
 const orderSequenceFile = path.join(dataDir, "order-sequence.json");
 const distributorsFile = path.join(dataDir, "distributors.json");
 const sessionsFile = path.join(dataDir, "sessions.json");
@@ -134,6 +135,41 @@ function readOrders() {
     return readJson("orders", ordersFile, []);
 }
 
+function readVisits() {
+    const visits = readJson("visits", visitsFile, { totalByStore: {}, daily: {} });
+    if (!visits || typeof visits !== "object") return { totalByStore: {}, daily: {} };
+    return {
+        totalByStore: visits.totalByStore && typeof visits.totalByStore === "object" ? visits.totalByStore : {},
+        daily: visits.daily && typeof visits.daily === "object" ? visits.daily : {}
+    };
+}
+
+function writeVisits(visits) {
+    return writeJson("visits", visitsFile, visits);
+}
+
+function pruneVisitDays(daily, keepDays = 30) {
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const minDate = new Date(today.getTime() - (keepDays - 1) * 86400000).toISOString().slice(0, 10);
+    for (const date of Object.keys(daily)) {
+        if (date < minDate) delete daily[date];
+    }
+}
+
+async function recordStoreVisit(storeKey) {
+    const key = String(storeKey || "main");
+    const visits = readVisits();
+    visits.totalByStore[key] = (Number(visits.totalByStore[key]) || 0) + 1;
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const today = visits.daily[todayKey] && typeof visits.daily[todayKey] === "object" ? visits.daily[todayKey] : {};
+    today[key] = (Number(today[key]) || 0) + 1;
+    visits.daily[todayKey] = today;
+    pruneVisitDays(visits.daily);
+    await writeVisits(visits);
+    return visits;
+}
+
 function writeOrders(orders) {
     return writeJson("orders", ordersFile, orders);
 }
@@ -225,6 +261,46 @@ function buildOrderStats(orders, options = {}) {
         distributors = [...distributorMap.values()].sort((left, right) => right.ingresos - left.ingresos);
     }
 
+    let visits = null;
+    const visitsData = options.visits || null;
+    if (visitsData) {
+        const visitScope = options.visitStoreKey || null;
+        const inScope = key => !visitScope || key === visitScope;
+        const totalByStore = visitsData.totalByStore && typeof visitsData.totalByStore === "object"
+            ? visitsData.totalByStore
+            : {};
+        let totalVisits = 0;
+        for (const [key, count] of Object.entries(totalByStore)) {
+            if (inScope(key)) totalVisits += Number(count) || 0;
+        }
+        const visitsDaily = [];
+        const todayDate = new Date();
+        todayDate.setUTCHours(0, 0, 0, 0);
+        for (let index = 13; index >= 0; index -= 1) {
+            const date = toDayKey(new Date(todayDate.getTime() - index * 86400000));
+            const dayData = visitsData.daily && visitsData.daily[date] && typeof visitsData.daily[date] === "object"
+                ? visitsData.daily[date]
+                : {};
+            let count = 0;
+            for (const [key, value] of Object.entries(dayData)) {
+                if (inScope(key)) count += Number(value) || 0;
+            }
+            visitsDaily.push({ date, count });
+        }
+        visits = {
+            total: totalVisits,
+            today: visitsDaily.length ? visitsDaily[visitsDaily.length - 1].count : 0,
+            daily: visitsDaily,
+            conversion: totalVisits > 0 ? Math.round((list.length / totalVisits) * 1000) / 10 : 0
+        };
+        if (distributors) {
+            distributors = distributors.map(item => ({
+                ...item,
+                visitas: Number(totalByStore[item.id === "principal" ? "main" : item.id]) || 0
+            }));
+        }
+    }
+
     return {
         totals: {
             orders: list.length,
@@ -240,7 +316,8 @@ function buildOrderStats(orders, options = {}) {
         daily,
         topProducts,
         paymentMethods,
-        distributors
+        distributors,
+        visits
     };
 }
 
@@ -1225,12 +1302,36 @@ async function handleRequest(req, res) {
         return;
     }
 
+    if (pathname === "/api/visits" && req.method === "POST") {
+        try {
+            const data = JSON.parse((await readBody(req, 8 * 1024)).toString("utf8"));
+            const requested = String(data.store || "main").trim();
+            let storeKey = "main";
+            if (requested && requested !== "main") {
+                const distributor = findActiveDistributorByStoreKey(readDistributors(), requested);
+                if (!distributor) {
+                    sendJson(res, 200, { recorded: false });
+                    return;
+                }
+                storeKey = distributor.id;
+            }
+            await recordStoreVisit(storeKey);
+            sendJson(res, 200, { recorded: true });
+        } catch {
+            sendJson(res, 400, { recorded: false });
+        }
+        return;
+    }
+
     const statsRole = pathname.match(/^\/api\/(admin|distributor)\/stats$/)?.[1];
     if (statsRole && req.method === "GET") {
         if (!requireRouteRole(statsRole, req, res)) return;
         try {
             if (statsRole === "admin") {
-                sendJson(res, 200, buildOrderStats(readOrders(), { includeDistributors: true }));
+                sendJson(res, 200, buildOrderStats(readOrders(), {
+                    includeDistributors: true,
+                    visits: readVisits()
+                }));
                 return;
             }
             const distributor = getActiveDistributor(req);
@@ -1239,7 +1340,10 @@ async function handleRequest(req, res) {
                 return;
             }
             const orders = readOrders().filter(order => order.distributorId === distributor.id);
-            sendJson(res, 200, buildOrderStats(orders));
+            sendJson(res, 200, buildOrderStats(orders, {
+                visits: readVisits(),
+                visitStoreKey: distributor.id
+            }));
         } catch {
             sendJson(res, 500, { error: "No se pudieron calcular las estadísticas." });
         }

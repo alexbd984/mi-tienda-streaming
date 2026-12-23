@@ -18,6 +18,7 @@ mi-tienda-node/data/store-branding.json
 mi-tienda-node/data/payment-accounts.json
 mi-tienda-node/data/products.json
 mi-tienda-node/data/sessions.json
+mi-tienda-node/data/visits.json
 *.log
 *.dump
 pages-dist/

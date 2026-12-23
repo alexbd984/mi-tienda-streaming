@@ -867,7 +867,7 @@ function formatearValorCompacto(valor) {
     return `$${Math.round(numero)}`;
 }
 
-function renderKpisEstadisticas(totales) {
+function renderKpisEstadisticas(totales, visitas) {
     const contenedor = elemento("stats-kpis");
     if (!contenedor) return;
     const items = [
@@ -876,6 +876,18 @@ function renderKpisEstadisticas(totales) {
         { label: "Ticket promedio", value: formatPrice(totales.averageTicket || 0), hint: `${totales.unitsSold || 0} unidades vendidas` },
         { label: "Por entregar", value: formatPrice(totales.pendingRevenue || 0), hint: `${totales.pending || 0} pedidos pendientes` }
     ];
+    if (visitas) {
+        items.push({
+            label: "Visitas",
+            value: String(visitas.total || 0),
+            hint: `Hoy: ${visitas.today || 0}`
+        });
+        items.push({
+            label: "Conversión",
+            value: `${Number(visitas.conversion) || 0}%`,
+            hint: "Pedidos ÷ visitas"
+        });
+    }
     contenedor.replaceChildren(...items.map(item => {
         const card = crearElemento("article", "stats-kpi");
         card.append(
@@ -961,7 +973,7 @@ async function cargarEstadisticas() {
     estado.textContent = "Calculando estadísticas...";
     try {
         const datos = await request("/api/admin/stats");
-        renderKpisEstadisticas(datos.totals || {});
+        renderKpisEstadisticas(datos.totals || {}, datos.visits);
         renderGraficoIngresos(datos.daily);
         const tendencia = elemento("stats-trend");
         if (tendencia) {
@@ -985,9 +997,13 @@ async function cargarEstadisticas() {
             renderBarrasEstadisticas("stats-distributors", (datos.distributors || []).map(origen => ({
                 nombre: origen.nombre,
                 valor: origen.ingresos,
-                texto: `${formatPrice(origen.ingresos)} · ${origen.pedidos} ped.`
+                texto: `${formatPrice(origen.ingresos)} · ${origen.pedidos} ped.${origen.visitas !== undefined ? ` · ${origen.visitas} vis.` : ""}`
             })), "Sin ventas por origen todavía.");
         }
+        renderBarrasEstadisticas("stats-visits-daily", (datos.visits?.daily || []).map(dia => {
+            const [, mes, numeroDia] = String(dia.date || "").split("-");
+            return { nombre: `${numeroDia || ""}/${mes || ""}`, valor: dia.count, texto: `${dia.count} vis.` };
+        }), "Aún no hay visitas registradas.");
         estado.textContent = "";
     } catch (error) {
         estado.textContent = error.message;
