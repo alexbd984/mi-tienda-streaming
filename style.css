@@ -350,6 +350,10 @@ header h1 {
     display: none;
 }
 
+.btn-cerrar[hidden] {
+    display: none;
+}
+
 .delivery-response {
     margin: 18px 0;
     padding: 16px;

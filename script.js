@@ -212,7 +212,8 @@ async function initializeDistributorAccess() {
 function mostrarSeguimientoPedido(pedido) {
     document.getElementById("tracking-id").textContent = `Número de pedido: ${pedido.id}`;
     document.getElementById("tracking-status").textContent = `Pedido recibido. Esperando la respuesta del ${orderResponsible}...`;
-    document.getElementById("tracking-warning").hidden = false;
+    document.getElementById("tracking-warning").hidden = true;
+    document.getElementById("btn-cerrar-seguimiento").hidden = true;
     document.getElementById("delivery-response").hidden = true;
     document.getElementById("modal-estado-pedido").classList.remove("oculto");
     iniciarSeguimientoPedido(pedido);
@@ -230,7 +231,8 @@ async function consultarEstadoPedido(pedido) {
         if (data.status === "delivered") {
             document.getElementById("tracking-status").textContent =
                 `El ${orderResponsible} entregó tu pedido. Los datos están disponibles aquí abajo.`;
-            document.getElementById("tracking-warning").hidden = true;
+            document.getElementById("tracking-warning").hidden = false;
+            document.getElementById("btn-cerrar-seguimiento").hidden = false;
             document.getElementById("delivery-text").textContent = data.deliveryText;
             document.getElementById("delivery-response").hidden = false;
             if (seguimientoPedidoTimer) {
@@ -240,7 +242,8 @@ async function consultarEstadoPedido(pedido) {
         } else {
             document.getElementById("tracking-status").textContent =
                 `Pedido recibido. Esperando la entrega del ${orderResponsible}.`;
-            document.getElementById("tracking-warning").hidden = false;
+            document.getElementById("tracking-warning").hidden = true;
+            document.getElementById("btn-cerrar-seguimiento").hidden = true;
         }
     } catch (error) {
         document.getElementById("tracking-status").textContent = `${error.message} Volveremos a intentar automáticamente.`;
@@ -723,7 +726,10 @@ document.getElementById("modal-estado-pedido").addEventListener("click", event =
 document.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
         document.getElementById('modal-carrito').classList.add('oculto');
-        document.getElementById("modal-estado-pedido").classList.add("oculto");
+        const cerrarSeguimiento = document.getElementById("btn-cerrar-seguimiento");
+        if (cerrarSeguimiento && !cerrarSeguimiento.hidden) {
+            document.getElementById("modal-estado-pedido").classList.add("oculto");
+        }
         document.getElementById("modal-cuentas-pago").classList.add("oculto");
     }
 });
