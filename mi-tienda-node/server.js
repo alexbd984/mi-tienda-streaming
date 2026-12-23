@@ -167,6 +167,13 @@ function withProductPurchaseCounts(products, orders) {
     return sortProductsByName(withCounts);
 }
 
+const DISTRIBUTOR_EMAIL_PATTERN = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
+
+function isValidDistributorEmail(email) {
+    const value = String(email || "").trim();
+    return value.length > 0 && value.length <= 254 && DISTRIBUTOR_EMAIL_PATTERN.test(value);
+}
+
 function slugifyDistributorName(name, fallback = "") {
     const base = String(name || "")
         .normalize("NFD")
@@ -1409,14 +1416,26 @@ async function handleRequest(req, res) {
                 sendJson(res, 400, { error: "El nombre del distribuidor es obligatorio y debe tener hasta 100 caracteres." });
                 return;
             }
+            const providedEmail = data.email === undefined ? null : String(data.email || "").trim().toLowerCase();
+            if (providedEmail !== null && !isValidDistributorEmail(providedEmail)) {
+                sendJson(res, 400, { error: "Ingresa un correo electrónico válido para el distribuidor." });
+                return;
+            }
             const distributors = readDistributors();
             const distributor = distributors.find(item => item.id === distributorAdminMatch[1]);
             if (!distributor) {
                 sendJson(res, 404, { error: "Distribuidor no encontrado." });
                 return;
             }
+            if (providedEmail !== null && distributors.some(item =>
+                item.id !== distributor.id && String(item.email || "").toLowerCase() === providedEmail
+            )) {
+                sendJson(res, 409, { error: "Ya existe un distribuidor con ese correo." });
+                return;
+            }
             const previousName = distributor.name;
             distributor.name = name;
+            if (providedEmail !== null) distributor.email = providedEmail;
             distributor.slug = buildUniqueDistributorSlug(name, distributors, distributor.id);
             if (distributor.storefront && typeof distributor.storefront === "object"
                 && (!distributor.storefront.name || distributor.storefront.name === previousName)) {

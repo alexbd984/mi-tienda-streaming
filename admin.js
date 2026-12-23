@@ -928,8 +928,9 @@ function renderDistributors(distributors) {
         editAction.innerHTML = pencilIconSvg;
         editAction.dataset.distributorEdit = distributor.id;
         editAction.dataset.distributorName = distributor.name;
-        editAction.setAttribute("aria-label", `Editar nombre y contraseña de ${distributor.name}`);
-        editAction.title = "Editar nombre y contraseña";
+        editAction.dataset.distributorEmail = distributor.email || "";
+        editAction.setAttribute("aria-label", `Editar nombre, correo y contraseña de ${distributor.name}`);
+        editAction.title = "Editar nombre, correo y contraseña";
 
         const deleteAction = crearElemento("button", "admin-secondary admin-distributor-delete");
         deleteAction.type = "button";
@@ -1143,6 +1144,7 @@ elemento("admin-distributors-list").addEventListener("click", async event => {
         elemento("distributor-edit-id").value = editButton.dataset.distributorEdit;
         elemento("distributor-edit-current").textContent = `Distribuidor: ${editButton.dataset.distributorName}`;
         elemento("distributor-edit-name").value = editButton.dataset.distributorName;
+        elemento("distributor-edit-email").value = editButton.dataset.distributorEmail || "";
         elemento("distributor-edit-password").value = "";
         elemento("distributor-edit-status").textContent = "";
         elemento("distributor-edit-dialog").showModal();
@@ -1175,9 +1177,14 @@ elemento("distributor-edit-form").addEventListener("submit", async event => {
     const saveButton = elemento("distributor-edit-save");
     const distributorId = elemento("distributor-edit-id").value;
     const name = elemento("distributor-edit-name").value.trim();
+    const email = elemento("distributor-edit-email").value.trim();
     const password = elemento("distributor-edit-password").value;
     if (!name) {
         elemento("distributor-edit-status").textContent = "Escribe el nombre del distribuidor.";
+        return;
+    }
+    if (!email || !/^[^<>\s@]+@[^<>\s@]+\.[^<>\s@]+$/.test(email)) {
+        elemento("distributor-edit-status").textContent = "Escribe un correo electrónico válido.";
         return;
     }
     if (password && password.length < 8) {
@@ -1190,7 +1197,7 @@ elemento("distributor-edit-form").addEventListener("submit", async event => {
         await request(`/api/admin/distributors/${encodeURIComponent(distributorId)}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name })
+            body: JSON.stringify({ name, email })
         });
         if (password) {
             await request(`/api/admin/distributors/${encodeURIComponent(distributorId)}/password`, {
@@ -1200,8 +1207,8 @@ elemento("distributor-edit-form").addEventListener("submit", async event => {
             });
         }
         elemento("distributor-edit-status").textContent = password
-            ? "Nombre y contraseña actualizados."
-            : "Nombre actualizado.";
+            ? "Nombre, correo y contraseña actualizados."
+            : "Nombre y correo actualizados.";
         elemento("distributor-edit-password").value = "";
         await loadDistributors();
         setTimeout(() => elemento("distributor-edit-dialog").close(), 500);
