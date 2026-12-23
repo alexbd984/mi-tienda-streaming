@@ -167,6 +167,63 @@ function withProductPurchaseCounts(products, orders) {
     return sortProductsByName(withCounts);
 }
 
+function slugifyDistributorName(name, fallback = "") {
+    const base = String(name || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 40)
+        .replace(/-+$/g, "");
+    return base || String(fallback || "").replace(/[^A-Za-z0-9_-]+/g, "-").toLowerCase();
+}
+
+function buildUniqueDistributorSlug(name, distributors, currentId = null) {
+    const list = Array.isArray(distributors) ? distributors : [];
+    const base = slugifyDistributorName(name, `tienda-${crypto.randomBytes(4).toString("hex")}`) || `tienda-${crypto.randomBytes(4).toString("hex")}`;
+    const taken = new Set(
+        list
+            .filter(item => item && item.id !== currentId)
+            .map(item => String(item.slug || "").toLowerCase())
+            .filter(Boolean)
+    );
+    let slug = base;
+    let suffix = 2;
+    while (taken.has(slug)) {
+        slug = `${base}-${suffix}`;
+        suffix += 1;
+    }
+    return slug;
+}
+
+function distributorStoreSlug(distributor) {
+    if (!distributor) return "";
+    return distributor.slug || slugifyDistributorName(distributor.name, distributor.id);
+}
+
+function findActiveDistributorByStoreKey(distributors, key) {
+    const value = String(key || "").trim();
+    if (!value) return null;
+    return (Array.isArray(distributors) ? distributors : []).find(item =>
+        item && item.active && (item.id === value || distributorStoreSlug(item) === value)
+    ) || null;
+}
+
+async function migrateDistributorSlugs() {
+    const distributors = readDistributors();
+    let updated = false;
+    for (const distributor of distributors) {
+        const expected = buildUniqueDistributorSlug(distributor.name, distributors, distributor.id);
+        if (!distributor.slug || distributor.slug !== expected) {
+            distributor.slug = expected;
+            updated = true;
+        }
+    }
+    if (updated) await writeDistributors(distributors);
+    return distributors;
+}
+
 function readDistributors() {
     const distributors = readJson("distributors", distributorsFile, []);
     const needsCatalog = distributors.some(distributor => !Array.isArray(distributor.products));
@@ -548,9 +605,7 @@ async function handleRequest(req, res) {
     const publicStoreMatch = pathname.match(/^\/api\/store\/([A-Za-z0-9_-]+)$/);
     if (publicStoreMatch && req.method === "GET") {
         try {
-            const distributor = readDistributors().find(item =>
-                item.id === publicStoreMatch[1] && item.active
-            );
+            const distributor = findActiveDistributorByStoreKey(readDistributors(), publicStoreMatch[1]);
             if (!distributor) {
                 sendJson(res, 404, { error: "Esta tienda no está disponible." });
                 return;
@@ -874,7 +929,7 @@ async function handleRequest(req, res) {
         let receiptKey = null;
         try {
             const storeDistributor = storefrontOrderMatch
-                ? readDistributors().find(item => item.id === storefrontOrderMatch[1] && item.active)
+                ? findActiveDistributorByStoreKey(readDistributors(), storefrontOrderMatch[1])
                 : null;
             if (storefrontOrderMatch && !storeDistributor) {
                 sendJson(res, 404, { error: "Esta tienda no está disponible." });
@@ -1221,6 +1276,7 @@ async function handleRequest(req, res) {
             }
             const distributor = {
                 id: `dist-${crypto.randomBytes(12).toString("hex")}`,
+                slug: buildUniqueDistributorSlug(name, distributors),
                 name,
                 email,
                 phone,
@@ -1305,6 +1361,7 @@ async function handleRequest(req, res) {
             }
             const previousName = distributor.name;
             distributor.name = name;
+            distributor.slug = buildUniqueDistributorSlug(name, distributors, distributor.id);
             if (distributor.storefront && typeof distributor.storefront === "object"
                 && (!distributor.storefront.name || distributor.storefront.name === previousName)) {
                 distributor.storefront.name = name;
@@ -1352,7 +1409,7 @@ async function handleRequest(req, res) {
             ? readDistributors().find(item => item.id === session.distributorId && item.active)
             : null;
         sendJson(res, 200, distributor
-            ? { authenticated: true, id: distributor.id, name: distributor.name }
+            ? { authenticated: true, id: distributor.id, slug: distributorStoreSlug(distributor), name: distributor.name }
             : { authenticated: false });
         return;
     }
@@ -1375,7 +1432,7 @@ async function handleRequest(req, res) {
             });
             await persistSessions();
             setSessionCookie(req, res, "distributor_session", sessionId, 60 * 60 * 8);
-            sendJson(res, 200, { authenticated: true, id: distributor.id, name: distributor.name });
+            sendJson(res, 200, { authenticated: true, id: distributor.id, slug: distributorStoreSlug(distributor), name: distributor.name });
         } catch {
             sendJson(res, 400, { error: "No se pudo iniciar sesión de distribuidor." });
         }
@@ -1584,9 +1641,7 @@ async function handleRequest(req, res) {
             sendJson(res, 400, { error: "El enlace de la tienda está incompleto. Solicita al distribuidor su enlace para clientes." });
             return;
         }
-        const distributor = readDistributors().find(item =>
-            item.id === distributorStoreId && item.active
-        );
+        const distributor = findActiveDistributorByStoreKey(readDistributors(), distributorStoreId);
         if (!distributor) {
             sendJson(res, 404, { error: "Esta tienda no está disponible." });
             return;
@@ -1620,6 +1675,11 @@ const server = http.createServer((req, res) => {
 async function startServer() {
     await initializePersistentStorage();
     loadSessions();
+    try {
+        await migrateDistributorSlugs();
+    } catch (error) {
+        console.error("No se pudieron preparar los enlaces cortos de las tiendas:", error.message);
+    }
     if (!isPersistentStorageEnabled()) {
         console.warn("DATABASE_URL no está configurado; los datos se guardarán en archivos locales.");
     }

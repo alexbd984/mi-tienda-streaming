@@ -153,13 +153,13 @@ async function loadPublicDistributorBranding() {
     }
 }
 
-async function showDashboard(name, distributorId) {
+async function showDashboard(name, storeKey) {
     distributorDashboardActive = true;
     loginPanel.hidden = true;
     dashboard.hidden = false;
     elemento("distributor-nav").hidden = false;
     elemento("distributor-display-name").textContent = name || "distribuidor";
-    const storeUrl = new URL(`/cliente-distribuidor.html?id=${encodeURIComponent(distributorId)}`, window.location.origin).href;
+    const storeUrl = new URL(`/tienda/${encodeURIComponent(storeKey)}`, window.location.origin).href;
     elemento("distributor-store-link").href = storeUrl;
     elemento("distributor-customer-store-url").value = storeUrl;
     await Promise.all([loadProducts(), loadPaymentAccounts(), loadOrders(), loadStoreBranding()]);
@@ -859,7 +859,7 @@ loginForm.addEventListener("submit", async event => {
             })
         });
         elemento("distributor-password").value = "";
-        await showDashboard(result.name, result.id);
+        await showDashboard(result.name, result.slug || result.id);
     } catch (error) {
         elemento("login-status").textContent = error.message;
     } finally {
@@ -1210,7 +1210,7 @@ elemento("payment-accounts-form").addEventListener("input", event => {
 async function checkDistributorSession() {
     try {
         const session = await request("/api/distributor/session");
-        if (session.authenticated) await showDashboard(session.name, session.id);
+        if (session.authenticated) await showDashboard(session.name, session.slug || session.id);
     } catch (error) {
         elemento("login-status").textContent = error.message;
     }
