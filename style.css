@@ -655,12 +655,12 @@ header h1 {
 }
 
 .store-page .btn-carrito {
-    border-color: #ff2d55;
-    background: linear-gradient(135deg, #ff5f6d 0%, #ff2d55 55%, #d81b4a 100%);
+    border-color: #ff7a00;
+    background: linear-gradient(135deg, #ffa41b 0%, #ff7a00 55%, #f25c00 100%);
     color: #fff;
     font-weight: 800;
     letter-spacing: 0.2px;
-    box-shadow: 0 8px 20px rgba(255, 45, 85, 0.42);
+    box-shadow: 0 8px 20px rgba(255, 122, 0, 0.42);
     transition: box-shadow 150ms ease, transform 150ms ease, filter 150ms ease;
     animation: carrito-latido 2s ease-in-out infinite;
 }
@@ -668,11 +668,11 @@ header h1 {
 @keyframes carrito-latido {
     0%, 100% {
         transform: scale(1);
-        box-shadow: 0 8px 20px rgba(255, 45, 85, 0.42);
+        box-shadow: 0 8px 20px rgba(255, 122, 0, 0.42);
     }
     50% {
         transform: scale(1.05);
-        box-shadow: 0 10px 26px rgba(255, 45, 85, 0.62);
+        box-shadow: 0 10px 26px rgba(255, 122, 0, 0.62);
     }
 }
 
