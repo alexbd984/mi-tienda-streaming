@@ -223,6 +223,7 @@ function showLogin(message = "") {
     loginPanel.hidden = false;
     dashboard.hidden = true;
     elemento("btn-logout").hidden = true;
+    elemento("btn-sonido-pedidos").hidden = true;
     elemento("login-status").textContent = message;
 }
 
@@ -240,6 +241,8 @@ async function showDashboard() {
     loginPanel.hidden = true;
     dashboard.hidden = false;
     elemento("btn-logout").hidden = false;
+    elemento("btn-sonido-pedidos").hidden = false;
+    actualizarBotonSonidoPedidos();
     setActiveAdminView(activeAdminView);
     await Promise.all([
         loadProducts(),
@@ -676,6 +679,35 @@ function renderOrderDetails(order, openDialog = true) {
     if (openDialog && !orderDetailsDialog.open) orderDetailsDialog.showModal();
 }
 
+const sonidoPedidosKey = "sonido-pedidos-activo";
+let sonidoPedidosActivo = true;
+
+function leerPreferenciaSonidoPedidos() {
+    try {
+        return localStorage.getItem(sonidoPedidosKey) !== "false";
+    } catch {
+        return true;
+    }
+}
+
+function actualizarBotonSonidoPedidos() {
+    const boton = elemento("btn-sonido-pedidos");
+    if (!boton) return;
+    boton.textContent = sonidoPedidosActivo ? "🔔 Sonido: activado" : "🔕 Sonido: desactivado";
+    boton.setAttribute("aria-pressed", String(sonidoPedidosActivo));
+    boton.title = sonidoPedidosActivo
+        ? "Sonido de pedidos nuevos activado (clic para desactivar)"
+        : "Sonido de pedidos nuevos desactivado (clic para activar)";
+}
+
+function guardarPreferenciaSonidoPedidos() {
+    try {
+        localStorage.setItem(sonidoPedidosKey, String(sonidoPedidosActivo));
+    } catch {
+        // El almacenamiento local no está disponible.
+    }
+}
+
 let audioPedidosContext = null;
 let audioPedidosDesbloqueado = false;
 let tituloPedidoTimer = null;
@@ -807,10 +839,21 @@ function reproducirVozPedido(cantidad) {
 }
 
 function anunciarPedidoNuevo(cantidad) {
-    reproducirSonidoPedido();
-    reproducirVozPedido(cantidad);
+    if (sonidoPedidosActivo) {
+        reproducirSonidoPedido();
+        reproducirVozPedido(cantidad);
+    }
     parpadearTituloPedido();
 }
+
+sonidoPedidosActivo = leerPreferenciaSonidoPedidos();
+actualizarBotonSonidoPedidos();
+elemento("btn-sonido-pedidos").addEventListener("click", () => {
+    sonidoPedidosActivo = !sonidoPedidosActivo;
+    guardarPreferenciaSonidoPedidos();
+    actualizarBotonSonidoPedidos();
+    if (sonidoPedidosActivo) reproducirSonidoPedido();
+});
 
 async function loadOrders() {
     try {

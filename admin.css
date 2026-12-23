@@ -226,6 +226,20 @@ header h1 {
     text-decoration: underline;
 }
 
+.admin-nav .btn-sonido {
+    white-space: nowrap;
+}
+
+.admin-nav .btn-sonido[aria-pressed="false"] {
+    border-color: #f0c4c4;
+    background: #fff1f1;
+    color: #a33a3a;
+}
+
+.admin-nav .btn-sonido[aria-pressed="false"]:hover {
+    background: #ffe3e3;
+}
+
 .btn-logout,
 .admin-primary,
 .admin-secondary {
