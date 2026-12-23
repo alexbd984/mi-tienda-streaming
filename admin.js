@@ -15,6 +15,7 @@ let previewObjectUrl = null;
 let ordersRefreshTimer = null;
 let knownOrderIds = null;
 let ordersView = "pending";
+let ordersScope = "main";
 let cachedOrders = [];
 let newDistributorLogoPreviewUrl = null;
 let savedAdminLogo = "";
@@ -582,6 +583,9 @@ function renderOrders(orders) {
             crearElemento("h3", "", `Pedido ${order.id}`),
             crearElemento("p", "", `${order.nombre} · ${new Date(order.createdAt).toLocaleString("es-CO")}`)
         );
+        if (order.distributorName) {
+            summary.append(crearElemento("p", "admin-order-distributor", `Distribuidor: ${order.distributorName}`));
+        }
 
         const actions = crearElemento("div", "admin-order-summary-actions");
         actions.append(crearElemento("span", "", order.status === "delivered" ? "Archivado" : "Pendiente"));
@@ -857,7 +861,7 @@ elemento("btn-sonido-pedidos")?.addEventListener("click", () => {
 
 async function loadOrders() {
     try {
-        const orders = await request("/api/admin/orders");
+        const orders = await request(`/api/admin/orders?scope=${encodeURIComponent(ordersScope)}`);
         cachedOrders = orders;
         if (knownOrderIds) {
             const newOrders = orders.filter(order => !knownOrderIds.has(String(order.id)));
@@ -1309,6 +1313,15 @@ elemento("orders-view-toggle").addEventListener("click", () => {
         : order.status !== "delivered").length;
     elemento("orders-count").textContent = `${visibleCount} ${ordersView === "archived" ? "archivados" : "pendientes"}`;
     renderOrders(cachedOrders);
+});
+
+elemento("orders-scope").addEventListener("change", event => {
+    ordersScope = event.target.value === "distributor" ? "distributor" : "main";
+    knownOrderIds = null;
+    elemento("orders-description").textContent = ordersScope === "distributor"
+        ? "Pedidos realizados en las tiendas de los distribuidores."
+        : "Pedidos realizados en la tienda principal.";
+    loadOrders();
 });
 
 elemento("order-details-close").addEventListener("click", () => orderDetailsDialog.close());

@@ -1135,8 +1135,16 @@ async function handleRequest(req, res) {
                 sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
                 return;
             }
+            const scope = String(url.searchParams.get("scope") || "").trim().toLowerCase();
+            const distributorFilter = String(url.searchParams.get("distributorId") || "").trim();
             const orders = readOrders()
-                .filter(order => orderListRole !== "distributor" || order.distributorId === distributor.id)
+                .filter(order => {
+                    if (orderListRole === "distributor") return order.distributorId === distributor.id;
+                    if (distributorFilter) return order.distributorId === distributorFilter;
+                    if (scope === "main") return !order.distributorId;
+                    if (scope === "distributor") return Boolean(order.distributorId);
+                    return true;
+                })
                 .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
                 .map(order => {
                     const { trackingTokenHash, ...safeOrder } = order;

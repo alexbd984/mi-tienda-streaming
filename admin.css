@@ -936,6 +936,23 @@ header h1 {
     gap: 10px;
 }
 
+.orders-scope {
+    min-height: 42px;
+    padding: 8px 12px;
+    border: 1px solid #dfe4f1;
+    border-radius: 9px;
+    background: #fff;
+    color: #3a465f;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.orders-scope:focus {
+    outline: 2px solid #667eea;
+    outline-offset: 1px;
+}
+
 .orders-count {
     flex: 0 0 auto;
     padding: 8px 12px;
@@ -971,6 +988,12 @@ header h1 {
 .admin-order-summary p {
     color: #666;
     font-size: 13px;
+}
+
+.admin-order-distributor {
+    margin-top: 3px;
+    color: #5264c9 !important;
+    font-weight: 700;
 }
 
 .admin-order-summary-actions {

@@ -63,10 +63,14 @@
                 <div class="orders-heading">
                     <div>
                         <h2 id="orders-title">Pedidos recibidos</h2>
-                        <p id="orders-description" class="panel-intro">Los pedidos pendientes aparecen aquí automáticamente.</p>
+                        <p id="orders-description" class="panel-intro">Pedidos realizados en la tienda principal.</p>
                     </div>
                     <div class="orders-controls">
                         <span id="orders-count" class="orders-count" aria-live="polite">0 pendientes</span>
+                        <select id="orders-scope" class="orders-scope" aria-label="Origen de los pedidos">
+                            <option value="main">Tienda principal</option>
+                            <option value="distributor">Distribuidores</option>
+                        </select>
                         <button id="orders-view-toggle" class="admin-secondary" type="button">Confirmados</button>
                     </div>
                 </div>
