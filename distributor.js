@@ -441,41 +441,101 @@ function renderOrders(orders) {
 }
 
 let audioPedidosContext = null;
+let audioPedidosDesbloqueado = false;
+let tituloPedidoTimer = null;
+let tituloOriginal = document.title;
 
-function reproducirSonidoPedido() {
+function obtenerAudioContexto() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!audioPedidosContext) audioPedidosContext = new AudioCtx();
+    return audioPedidosContext;
+}
+
+function desbloquearAudioPedidos() {
     try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        if (!audioPedidosContext) audioPedidosContext = new AudioCtx();
-        const ctx = audioPedidosContext;
-        if (ctx.state === "suspended") ctx.resume();
+        const ctx = obtenerAudioContexto();
+        if (!ctx) return;
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        const silencio = ctx.createBufferSource();
+        silencio.buffer = ctx.createBuffer(1, 1, 22050);
+        silencio.connect(ctx.destination);
+        silencio.start(0);
+        audioPedidosDesbloqueado = ctx.state === "running";
+    } catch {
+        // El navegador no permite preparar el audio.
+    }
+}
+
+["pointerdown", "keydown", "touchstart"].forEach(evento => {
+    window.addEventListener(evento, desbloquearAudioPedidos, { once: true, passive: true });
+});
+
+async function reproducirSonidoPedido() {
+    try {
+        const ctx = obtenerAudioContexto();
+        if (!ctx) return;
+        if (ctx.state === "suspended") {
+            try {
+                await ctx.resume();
+            } catch {
+                return;
+            }
+        }
+        audioPedidosDesbloqueado = ctx.state === "running";
         const ahora = ctx.currentTime;
-        [880, 1174.66, 1567.98].forEach((frecuencia, indice) => {
+        [880, 1174.66, 1567.98, 1174.66].forEach((frecuencia, indice) => {
             const oscilador = ctx.createOscillator();
             const ganancia = ctx.createGain();
-            oscilador.type = "sine";
+            oscilador.type = "triangle";
             oscilador.frequency.value = frecuencia;
-            const inicio = ahora + indice * 0.18;
+            const inicio = ahora + indice * 0.19;
             ganancia.gain.setValueAtTime(0.0001, inicio);
-            ganancia.gain.exponentialRampToValueAtTime(0.28, inicio + 0.03);
-            ganancia.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.3);
+            ganancia.gain.exponentialRampToValueAtTime(0.55, inicio + 0.03);
+            ganancia.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.34);
             oscilador.connect(ganancia).connect(ctx.destination);
             oscilador.start(inicio);
-            oscilador.stop(inicio + 0.32);
+            oscilador.stop(inicio + 0.36);
         });
     } catch {
         // El navegador bloqueó la reproducción de audio.
     }
 }
 
-function anunciarPedidoNuevo(cantidad) {
-    reproducirSonidoPedido();
+function parpadearTituloPedido() {
+    if (tituloPedidoTimer) return;
+    tituloOriginal = document.title;
+    let visible = false;
+    document.title = "🔔 ¡Nuevo pedido!";
+    tituloPedidoTimer = setInterval(() => {
+        visible = !visible;
+        document.title = visible ? tituloOriginal : "🔔 ¡Nuevo pedido!";
+    }, 1000);
+    const detener = () => {
+        if (tituloPedidoTimer) clearInterval(tituloPedidoTimer);
+        tituloPedidoTimer = null;
+        document.title = tituloOriginal;
+        window.removeEventListener("focus", detener);
+        document.removeEventListener("visibilitychange", alCambiarVisibilidad);
+    };
+    const alCambiarVisibilidad = () => {
+        if (!document.hidden) detener();
+    };
+    window.addEventListener("focus", detener);
+    document.addEventListener("visibilitychange", alCambiarVisibilidad);
+    setTimeout(detener, 60000);
+}
+
+function reproducirVozPedido(cantidad) {
     try {
         if (!("speechSynthesis" in window)) return;
         const mensaje = new SpeechSynthesisUtterance(
             cantidad === 1 ? "Tienes un pedido nuevo" : `Tienes ${cantidad} pedidos nuevos`
         );
-        mensaje.lang = "es-CO";
+        const voces = window.speechSynthesis.getVoices?.() || [];
+        const vozEspanol = voces.find(voz => /^es/i.test(voz.lang));
+        if (vozEspanol) mensaje.voice = vozEspanol;
+        mensaje.lang = vozEspanol?.lang || "es-CO";
         mensaje.rate = 1;
         mensaje.volume = 1;
         window.speechSynthesis.cancel();
@@ -483,6 +543,12 @@ function anunciarPedidoNuevo(cantidad) {
     } catch {
         // Sin síntesis de voz disponible.
     }
+}
+
+function anunciarPedidoNuevo(cantidad) {
+    reproducirSonidoPedido();
+    reproducirVozPedido(cantidad);
+    parpadearTituloPedido();
 }
 
 async function loadOrders() {
