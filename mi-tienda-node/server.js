@@ -291,7 +291,12 @@ function buildOrderStats(orders, options = {}) {
             total: totalVisits,
             today: visitsDaily.length ? visitsDaily[visitsDaily.length - 1].count : 0,
             daily: visitsDaily,
-            conversion: totalVisits > 0 ? Math.round((list.length / totalVisits) * 1000) / 10 : 0
+            conversion: (() => {
+                const ordersLast14 = daily.reduce((sum, dia) => sum + (Number(dia.orders) || 0), 0);
+                const visitsLast14 = visitsDaily.reduce((sum, dia) => sum + (Number(dia.count) || 0), 0);
+                if (visitsLast14 <= 0) return 0;
+                return Math.min(100, Math.round((ordersLast14 / visitsLast14) * 1000) / 10);
+            })()
         };
         if (distributors) {
             distributors = distributors.map(item => ({
