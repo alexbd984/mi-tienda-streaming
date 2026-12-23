@@ -440,7 +440,7 @@ function renderOrders(orders) {
     });
 }
 
-const sonidoPedidosKey = "sonido-pedidos-activo";
+const sonidoPedidosKey = "sonido-pedidos-activo-distribuidor";
 let sonidoPedidosActivo = true;
 
 function leerPreferenciaSonidoPedidos() {
@@ -609,7 +609,7 @@ function anunciarPedidoNuevo(cantidad) {
 
 sonidoPedidosActivo = leerPreferenciaSonidoPedidos();
 actualizarBotonSonidoPedidos();
-elemento("btn-sonido-pedidos").addEventListener("click", () => {
+elemento("btn-sonido-pedidos")?.addEventListener("click", () => {
     sonidoPedidosActivo = !sonidoPedidosActivo;
     guardarPreferenciaSonidoPedidos();
     actualizarBotonSonidoPedidos();

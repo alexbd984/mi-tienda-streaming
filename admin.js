@@ -848,7 +848,7 @@ function anunciarPedidoNuevo(cantidad) {
 
 sonidoPedidosActivo = leerPreferenciaSonidoPedidos();
 actualizarBotonSonidoPedidos();
-elemento("btn-sonido-pedidos").addEventListener("click", () => {
+elemento("btn-sonido-pedidos")?.addEventListener("click", () => {
     sonidoPedidosActivo = !sonidoPedidosActivo;
     guardarPreferenciaSonidoPedidos();
     actualizarBotonSonidoPedidos();
