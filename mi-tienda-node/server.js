@@ -246,6 +246,8 @@ function readDistributors() {
         if (!distributor.paymentAccounts || typeof distributor.paymentAccounts !== "object") {
             distributor.paymentAccounts = emptyDistributorPaymentAccounts(initialAccounts);
             updated = true;
+        } else {
+            ensurePaymentMethodColors(distributor.paymentAccounts);
         }
         if (!distributor.storefront || typeof distributor.storefront !== "object") {
             distributor.storefront = { name: distributor.name || "Tienda de distribuidor", logo: "", favicon: "" };
@@ -349,8 +351,39 @@ async function reserveNextOrderId(orders) {
     return `PED-${nextNumber}`;
 }
 
+const PAYMENT_METHOD_COLORS = [
+    "#e11d48", "#7c3aed", "#0891b2", "#059669", "#d97706",
+    "#dc2626", "#4f46e5", "#0d9488", "#db2777", "#2563eb"
+];
+
+function nextPaymentMethodColor(usedColors) {
+    const used = usedColors instanceof Set ? usedColors : new Set();
+    const free = PAYMENT_METHOD_COLORS.find(color => !used.has(color.toLowerCase()));
+    if (free) return free;
+    return PAYMENT_METHOD_COLORS[used.size % PAYMENT_METHOD_COLORS.length];
+}
+
+function ensurePaymentMethodColors(accounts) {
+    if (!accounts || typeof accounts !== "object") return accounts;
+    const methods = Array.isArray(accounts.metodosAdicionales) ? accounts.metodosAdicionales : [];
+    const used = new Set(
+        methods
+            .map(method => String(method?.color || "").trim().toLowerCase())
+            .filter(Boolean)
+    );
+    accounts.metodosAdicionales = methods.map(method => {
+        if (!method || typeof method !== "object") return method;
+        const color = /^#[0-9a-fA-F]{6}$/.test(String(method.color || ""))
+            ? method.color
+            : nextPaymentMethodColor(used);
+        used.add(String(color).toLowerCase());
+        return { ...method, color };
+    });
+    return accounts;
+}
+
 function readPaymentAccounts() {
-    return readJson("paymentAccounts", paymentAccountsFile, {
+    return ensurePaymentMethodColors(readJson("paymentAccounts", paymentAccountsFile, {
         nequiNombre: "Nequi",
         nequi: process.env.PAYMENT_NEQUI || "",
         daviplataNombre: "Daviplata",
@@ -359,7 +392,7 @@ function readPaymentAccounts() {
         breb: "",
         whatsapp: "573134875438",
         metodosAdicionales: []
-    });
+    }));
 }
 
 function writePaymentAccounts(accounts) {
@@ -872,6 +905,16 @@ async function handleRequest(req, res) {
             }
 
             const usedIds = new Set(["nequi", "daviplata", "breb"]);
+            const colorsById = new Map(
+                (Array.isArray(currentAccounts?.metodosAdicionales) ? currentAccounts.metodosAdicionales : [])
+                    .filter(method => method && method.id && /^#[0-9a-fA-F]{6}$/.test(String(method.color || "")))
+                    .map(method => [String(method.id), String(method.color)])
+            );
+            const usedColors = new Set(
+                additionalMethods
+                    .map(method => String(method?.color || colorsById.get(String(method?.id || "")) || "").trim().toLowerCase())
+                    .filter(color => /^#[0-9a-f]{6}$/.test(color))
+            );
             const normalizedMethods = [];
             for (const method of additionalMethods) {
                 if (!method || typeof method !== "object" || Array.isArray(method)) {
@@ -892,7 +935,12 @@ async function handleRequest(req, res) {
                     } while (usedIds.has(id));
                 }
                 usedIds.add(id);
-                normalizedMethods.push({ id, nombre, cuenta });
+                const requestedColor = String(method.color || colorsById.get(id) || "");
+                const color = /^#[0-9a-fA-F]{6}$/.test(requestedColor)
+                    ? requestedColor
+                    : nextPaymentMethodColor(usedColors);
+                usedColors.add(color.toLowerCase());
+                normalizedMethods.push({ id, nombre, cuenta, color });
             }
 
             const accounts = {

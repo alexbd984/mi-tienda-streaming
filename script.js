@@ -449,8 +449,48 @@ const metodosPago = [
     { id: "breb", nombre: "Bre-B", logoClass: "payment-logo-breb" }
 ];
 
+function normalizarNombreMetodoPago(value) {
+    return String(value || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+}
+
+function deduplicarMetodosPago(metodos) {
+    const porNombre = new Map();
+    metodos.forEach(metodo => {
+        const clave = normalizarNombreMetodoPago(metodo?.nombre) || String(metodo?.id || "");
+        if (!clave) return;
+        const existente = porNombre.get(clave);
+        if (!existente) {
+            porNombre.set(clave, metodo);
+            return;
+        }
+        const nuevoTieneCuenta = Boolean(String(metodo?.cuenta || "").trim());
+        const existenteTieneCuenta = Boolean(String(existente?.cuenta || "").trim());
+        if (!existenteTieneCuenta && nuevoTieneCuenta) {
+            porNombre.set(clave, metodo);
+            return;
+        }
+        if (existenteTieneCuenta === nuevoTieneCuenta && existente.logoClass && !metodo.logoClass) {
+            porNombre.set(clave, { ...metodo, logoClass: existente.logoClass, color: existente.color });
+        }
+    });
+    return [...porNombre.values()];
+}
+
+function aplicarColorMetodoPago(logo, color) {
+    const value = String(color || "").trim();
+    if (!/^#[0-9a-fA-F]{6}$/.test(value)) return false;
+    logo.style.color = value;
+    logo.style.background = `${value}1f`;
+    return true;
+}
+
 function obtenerMetodosPagoDisponibles() {
-    return [
+    return deduplicarMetodosPago([
         ...metodosPago.map(metodo => ({
             ...metodo,
             nombre: String(cuentasPago[`${metodo.id}Nombre`] || metodo.nombre).trim() || metodo.nombre,
@@ -460,9 +500,10 @@ function obtenerMetodosPagoDisponibles() {
             id: metodo.id,
             nombre: metodo.nombre,
             cuenta: metodo.cuenta,
+            color: metodo.color,
             logoClass: "payment-logo-extra"
         })) : [])
-    ];
+    ]);
 }
 
 function renderCuentasPagoModal() {
@@ -486,6 +527,7 @@ function renderCuentasPagoModal() {
         logo.className = `payment-logo ${metodo.logoClass || "payment-logo-extra"}`;
         logo.textContent = metodo.nombre;
         logo.setAttribute("aria-hidden", "true");
+        aplicarColorMetodoPago(logo, metodo.color);
 
         const info = document.createElement("span");
         info.className = "cuenta-pago-info";
@@ -542,6 +584,7 @@ async function cargarCuentasPago() {
             logo.className = `payment-logo ${metodo.logoClass}`;
             logo.textContent = nombreMetodo;
             logo.setAttribute("aria-hidden", "true");
+            aplicarColorMetodoPago(logo, metodo.color);
 
             const info = document.createElement("span");
             info.className = "metodo-pago-info";
