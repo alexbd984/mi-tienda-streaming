@@ -739,21 +739,13 @@ function renderDistributors(distributors) {
 
         const actions = crearElemento("div", "admin-distributor-actions");
 
-        const renameAction = crearElemento("button", "admin-secondary admin-distributor-rename");
-        renameAction.type = "button";
-        renameAction.innerHTML = pencilIconSvg;
-        renameAction.dataset.distributorRename = distributor.id;
-        renameAction.dataset.distributorName = distributor.name;
-        renameAction.setAttribute("aria-label", `Editar nombre de ${distributor.name}`);
-        renameAction.title = "Editar nombre";
-
-        const passwordAction = crearElemento("button", "admin-primary admin-distributor-password");
-        passwordAction.type = "button";
-        passwordAction.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l11-11a2.828 2.828 0 0 0-4-4L4 16v4Zm9.5-13.5 4 4M3 21h18"/></svg>';
-        passwordAction.dataset.distributorPassword = distributor.id;
-        passwordAction.dataset.distributorName = distributor.name;
-        passwordAction.setAttribute("aria-label", `Cambiar contraseña de ${distributor.name}`);
-        passwordAction.title = "Cambiar contraseña";
+        const editAction = crearElemento("button", "admin-primary admin-distributor-edit");
+        editAction.type = "button";
+        editAction.innerHTML = pencilIconSvg;
+        editAction.dataset.distributorEdit = distributor.id;
+        editAction.dataset.distributorName = distributor.name;
+        editAction.setAttribute("aria-label", `Editar nombre y contraseña de ${distributor.name}`);
+        editAction.title = "Editar nombre y contraseña";
 
         const deleteAction = crearElemento("button", "admin-secondary admin-distributor-delete");
         deleteAction.type = "button";
@@ -762,7 +754,7 @@ function renderDistributors(distributors) {
         deleteAction.setAttribute("aria-label", `Eliminar distribuidor ${distributor.name}`);
         deleteAction.title = "Eliminar";
 
-        actions.append(renameAction, passwordAction, deleteAction);
+        actions.append(editAction, deleteAction);
         row.append(info, actions);
         list.append(row);
     });
@@ -962,25 +954,15 @@ elemento("distributor-form").addEventListener("submit", async event => {
 });
 
 elemento("admin-distributors-list").addEventListener("click", async event => {
-    const renameButton = event.target.closest("button[data-distributor-rename]");
-    if (renameButton) {
-        elemento("distributor-name-id").value = renameButton.dataset.distributorRename;
-        elemento("distributor-name-current").textContent = `Distribuidor: ${renameButton.dataset.distributorName}`;
-        elemento("distributor-new-name").value = renameButton.dataset.distributorName;
-        elemento("distributor-name-status").textContent = "";
-        elemento("distributor-name-dialog").showModal();
-        elemento("distributor-new-name").focus();
-        return;
-    }
-
-    const passwordButton = event.target.closest("button[data-distributor-password]");
-    if (passwordButton) {
-        elemento("distributor-password-id").value = passwordButton.dataset.distributorPassword;
-        elemento("distributor-password-name").textContent = `Distribuidor: ${passwordButton.dataset.distributorName}`;
-        elemento("distributor-new-password").value = "";
-        elemento("distributor-password-status").textContent = "";
-        elemento("distributor-password-dialog").showModal();
-        elemento("distributor-new-password").focus();
+    const editButton = event.target.closest("button[data-distributor-edit]");
+    if (editButton) {
+        elemento("distributor-edit-id").value = editButton.dataset.distributorEdit;
+        elemento("distributor-edit-current").textContent = `Distribuidor: ${editButton.dataset.distributorName}`;
+        elemento("distributor-edit-name").value = editButton.dataset.distributorName;
+        elemento("distributor-edit-password").value = "";
+        elemento("distributor-edit-status").textContent = "";
+        elemento("distributor-edit-dialog").showModal();
+        elemento("distributor-edit-name").focus();
         return;
     }
 
@@ -1000,56 +982,47 @@ elemento("admin-distributors-list").addEventListener("click", async event => {
     }
 });
 
-elemento("distributor-password-close").addEventListener("click", () => {
-    elemento("distributor-password-dialog").close();
+elemento("distributor-edit-close").addEventListener("click", () => {
+    elemento("distributor-edit-dialog").close();
 });
 
-elemento("distributor-name-close").addEventListener("click", () => {
-    elemento("distributor-name-dialog").close();
-});
-
-elemento("distributor-name-form").addEventListener("submit", async event => {
+elemento("distributor-edit-form").addEventListener("submit", async event => {
     event.preventDefault();
-    const saveButton = elemento("distributor-name-save");
-    const name = elemento("distributor-new-name").value.trim();
+    const saveButton = elemento("distributor-edit-save");
+    const distributorId = elemento("distributor-edit-id").value;
+    const name = elemento("distributor-edit-name").value.trim();
+    const password = elemento("distributor-edit-password").value;
     if (!name) {
-        elemento("distributor-name-status").textContent = "Escribe el nombre del distribuidor.";
+        elemento("distributor-edit-status").textContent = "Escribe el nombre del distribuidor.";
+        return;
+    }
+    if (password && password.length < 8) {
+        elemento("distributor-edit-status").textContent = "La contraseña debe tener al menos 8 caracteres.";
         return;
     }
     saveButton.disabled = true;
-    elemento("distributor-name-status").textContent = "Guardando nombre...";
+    elemento("distributor-edit-status").textContent = "Guardando cambios...";
     try {
-        await request(`/api/admin/distributors/${encodeURIComponent(elemento("distributor-name-id").value)}`, {
+        await request(`/api/admin/distributors/${encodeURIComponent(distributorId)}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ name })
         });
-        elemento("distributor-name-status").textContent = "Nombre actualizado.";
+        if (password) {
+            await request(`/api/admin/distributors/${encodeURIComponent(distributorId)}/password`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ password })
+            });
+        }
+        elemento("distributor-edit-status").textContent = password
+            ? "Nombre y contraseña actualizados."
+            : "Nombre actualizado.";
+        elemento("distributor-edit-password").value = "";
         await loadDistributors();
-        setTimeout(() => elemento("distributor-name-dialog").close(), 500);
+        setTimeout(() => elemento("distributor-edit-dialog").close(), 500);
     } catch (error) {
-        elemento("distributor-name-status").textContent = error.message;
-    } finally {
-        saveButton.disabled = false;
-    }
-});
-
-elemento("distributor-password-form").addEventListener("submit", async event => {
-    event.preventDefault();
-    const saveButton = elemento("distributor-password-save");
-    saveButton.disabled = true;
-    elemento("distributor-password-status").textContent = "Guardando contraseña...";
-    try {
-        await request(`/api/admin/distributors/${encodeURIComponent(elemento("distributor-password-id").value)}/password`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ password: elemento("distributor-new-password").value })
-        });
-        elemento("distributor-password-status").textContent = "Contraseña actualizada.";
-        elemento("distributor-new-password").value = "";
-        setTimeout(() => elemento("distributor-password-dialog").close(), 500);
-    } catch (error) {
-        elemento("distributor-password-status").textContent = error.message;
+        elemento("distributor-edit-status").textContent = error.message;
     } finally {
         saveButton.disabled = false;
     }

@@ -175,37 +175,25 @@
                 </div>
             </section>
 
-            <dialog id="distributor-name-dialog" class="order-dialog" aria-labelledby="distributor-name-title">
-                <form id="distributor-name-form" class="distributor-password-form">
+            <dialog id="distributor-edit-dialog" class="order-dialog" aria-labelledby="distributor-edit-title">
+                <form id="distributor-edit-form" class="distributor-password-form">
                     <div class="order-dialog-heading">
-                        <h2 id="distributor-name-title">Editar nombre del distribuidor</h2>
-                        <button id="distributor-name-close" class="admin-secondary" type="button">Cerrar</button>
+                        <h2 id="distributor-edit-title">Editar distribuidor</h2>
+                        <button id="distributor-edit-close" class="admin-secondary" type="button">Cerrar</button>
                     </div>
-                    <p id="distributor-name-current" class="panel-intro"></p>
-                    <input id="distributor-name-id" type="hidden">
+                    <p id="distributor-edit-current" class="panel-intro"></p>
+                    <input id="distributor-edit-id" type="hidden">
                     <div class="form-field">
-                        <label for="distributor-new-name">Nuevo nombre</label>
-                        <input id="distributor-new-name" type="text" maxlength="100" required>
+                        <label for="distributor-edit-name">Nombre</label>
+                        <input id="distributor-edit-name" type="text" maxlength="100" required>
                     </div>
-                    <p id="distributor-name-status" class="admin-status" aria-live="polite"></p>
-                    <button id="distributor-name-save" class="admin-primary" type="submit">Guardar nombre</button>
-                </form>
-            </dialog>
-
-            <dialog id="distributor-password-dialog" class="order-dialog" aria-labelledby="distributor-password-title">
-                <form id="distributor-password-form" class="distributor-password-form">
-                    <div class="order-dialog-heading">
-                        <h2 id="distributor-password-title">Cambiar contraseña</h2>
-                        <button id="distributor-password-close" class="admin-secondary" type="button">Cerrar</button>
-                    </div>
-                    <p id="distributor-password-name" class="panel-intro"></p>
-                    <input id="distributor-password-id" type="hidden">
                     <div class="form-field">
-                        <label for="distributor-new-password">Nueva contraseña</label>
-                        <input id="distributor-new-password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+                        <label for="distributor-edit-password">Nueva contraseña (opcional)</label>
+                        <input id="distributor-edit-password" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Déjala vacía para conservar la actual">
+                        <small>Mínimo 8 caracteres. Si la cambias, el distribuidor deberá iniciar sesión de nuevo.</small>
                     </div>
-                    <p id="distributor-password-status" class="admin-status" aria-live="polite"></p>
-                    <button id="distributor-password-save" class="admin-primary" type="submit">Guardar contraseña</button>
+                    <p id="distributor-edit-status" class="admin-status" aria-live="polite"></p>
+                    <button id="distributor-edit-save" class="admin-primary" type="submit">Guardar cambios</button>
                 </form>
             </dialog>
 

@@ -738,15 +738,24 @@ header h1 {
     padding-inline: 10px;
 }
 
-.admin-distributor-actions .admin-distributor-password,
-.admin-distributor-actions .admin-distributor-delete,
-.admin-distributor-actions .admin-distributor-rename {
+.admin-distributor-actions .admin-distributor-edit,
+.admin-distributor-actions .admin-distributor-delete {
     display: inline-grid;
     width: 42px;
     height: 42px;
     min-width: 42px;
     padding: 0;
     place-items: center;
+}
+
+.admin-distributor-actions .admin-distributor-delete {
+    border-color: #e5484d;
+    background: #e5484d;
+    color: #fff;
+}
+
+.admin-distributor-actions .admin-distributor-delete:hover:not(:disabled) {
+    background: #cf3a3f;
 }
 
 .admin-distributor-actions svg {
