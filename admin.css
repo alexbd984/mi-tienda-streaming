@@ -365,20 +365,35 @@ header h1 {
     border-radius: 10px;
     background: transparent;
     color: #59647c;
-    transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease;
+    transition: box-shadow 150ms ease, transform 150ms ease;
 }
 
-.distributor-page .distributor-dashboard-nav button:hover:not([aria-pressed="true"]),
-.admin-page .admin-dashboard-nav button:hover:not([aria-pressed="true"]) {
-    background: #f3f5fb;
-    color: #34415f;
+.distributor-page .distributor-dashboard-nav button.admin-secondary,
+.admin-page .admin-dashboard-nav button.admin-secondary {
+    border-color: transparent;
+    background: transparent;
+    color: #59647c;
 }
 
-.distributor-page .distributor-dashboard-nav button[aria-pressed="true"],
-.admin-page .admin-dashboard-nav button[aria-pressed="true"] {
+.distributor-page .distributor-dashboard-nav button.admin-secondary:hover:not([aria-pressed="true"]),
+.admin-page .admin-dashboard-nav button.admin-secondary:hover:not([aria-pressed="true"]) {
+    border-color: #c9d2f2;
+    background: #e4e9fb;
+    color: #26314f;
+}
+
+.distributor-page .distributor-dashboard-nav button.admin-secondary[aria-pressed="true"],
+.admin-page .admin-dashboard-nav button.admin-secondary[aria-pressed="true"] {
+    border-color: #4f60c9;
     background: #6678e5;
     color: #fff;
     box-shadow: 0 5px 12px rgba(79, 96, 201, 0.22);
+}
+
+.distributor-page .distributor-dashboard-nav button.admin-secondary[aria-pressed="true"]:hover,
+.admin-page .admin-dashboard-nav button.admin-secondary[aria-pressed="true"]:hover {
+    background: #5366d2;
+    color: #fff;
 }
 
 .distributor-page .distributor-content-panel {

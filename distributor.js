@@ -440,6 +440,51 @@ function renderOrders(orders) {
     });
 }
 
+let audioPedidosContext = null;
+
+function reproducirSonidoPedido() {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!audioPedidosContext) audioPedidosContext = new AudioCtx();
+        const ctx = audioPedidosContext;
+        if (ctx.state === "suspended") ctx.resume();
+        const ahora = ctx.currentTime;
+        [880, 1174.66, 1567.98].forEach((frecuencia, indice) => {
+            const oscilador = ctx.createOscillator();
+            const ganancia = ctx.createGain();
+            oscilador.type = "sine";
+            oscilador.frequency.value = frecuencia;
+            const inicio = ahora + indice * 0.18;
+            ganancia.gain.setValueAtTime(0.0001, inicio);
+            ganancia.gain.exponentialRampToValueAtTime(0.28, inicio + 0.03);
+            ganancia.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.3);
+            oscilador.connect(ganancia).connect(ctx.destination);
+            oscilador.start(inicio);
+            oscilador.stop(inicio + 0.32);
+        });
+    } catch {
+        // El navegador bloqueó la reproducción de audio.
+    }
+}
+
+function anunciarPedidoNuevo(cantidad) {
+    reproducirSonidoPedido();
+    try {
+        if (!("speechSynthesis" in window)) return;
+        const mensaje = new SpeechSynthesisUtterance(
+            cantidad === 1 ? "Tienes un pedido nuevo" : `Tienes ${cantidad} pedidos nuevos`
+        );
+        mensaje.lang = "es-CO";
+        mensaje.rate = 1;
+        mensaje.volume = 1;
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(mensaje);
+    } catch {
+        // Sin síntesis de voz disponible.
+    }
+}
+
 async function loadOrders() {
     try {
         const orders = await request("/api/distributor/orders");
@@ -450,6 +495,7 @@ async function loadOrders() {
                 elemento("orders-status").textContent = newOrders.length === 1
                     ? "Llegó un nuevo pedido."
                     : `Llegaron ${newOrders.length} nuevos pedidos.`;
+                anunciarPedidoNuevo(newOrders.length);
             }
         } else {
             const pendingCount = orders.filter(order => order.status !== "delivered").length;
