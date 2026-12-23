@@ -152,6 +152,98 @@ function countOrderedUnitsByProduct(orders) {
     return counts;
 }
 
+function buildOrderStats(orders, options = {}) {
+    const list = Array.isArray(orders) ? orders : [];
+    const delivered = list.filter(order => order.status === "delivered");
+    const pending = list.filter(order => order.status !== "delivered");
+    const sumTotal = (items) => items.reduce((sum, order) => sum + (Number(order.total) || 0), 0);
+    const totalRevenue = sumTotal(list);
+    const unitsSold = list.reduce((sum, order) => sum + (Array.isArray(order.productos)
+        ? order.productos.reduce((acc, item) => acc + (Number(item.cantidad) || 0), 0)
+        : 0), 0);
+
+    const days = 14;
+    const toDayKey = date => date.toISOString().slice(0, 10);
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const daily = [];
+    for (let index = days - 1; index >= 0; index -= 1) {
+        daily.push({ date: toDayKey(new Date(today.getTime() - index * 86400000)), orders: 0, revenue: 0 });
+    }
+    const dailyByKey = new Map(daily.map(item => [item.date, item]));
+    for (const order of list) {
+        const time = Date.parse(order?.createdAt || "");
+        if (!Number.isFinite(time)) continue;
+        const item = dailyByKey.get(toDayKey(new Date(time)));
+        if (!item) continue;
+        item.orders += 1;
+        item.revenue += Number(order.total) || 0;
+    }
+
+    const last7 = daily.slice(-7).reduce((sum, item) => sum + item.revenue, 0);
+    const prev7 = daily.slice(-14, -7).reduce((sum, item) => sum + item.revenue, 0);
+    const trendPercent = prev7 > 0
+        ? Math.round(((last7 - prev7) / prev7) * 100)
+        : (last7 > 0 ? 100 : 0);
+
+    const productMap = new Map();
+    for (const order of list) {
+        for (const item of Array.isArray(order.productos) ? order.productos : []) {
+            const key = String(item?.id ?? item?.nombre ?? "");
+            if (!key) continue;
+            const current = productMap.get(key) || { nombre: String(item?.nombre || "Producto"), unidades: 0, ingresos: 0 };
+            current.unidades += Number(item?.cantidad) || 0;
+            current.ingresos += Number(item?.subtotal) || 0;
+            productMap.set(key, current);
+        }
+    }
+    const topProducts = [...productMap.values()]
+        .sort((left, right) => right.ingresos - left.ingresos)
+        .slice(0, 6);
+
+    const paymentMap = new Map();
+    for (const order of list) {
+        const key = String(order.metodoPagoNombre || order.metodoPago || "Otro");
+        const current = paymentMap.get(key) || { nombre: key, pedidos: 0, ingresos: 0 };
+        current.pedidos += 1;
+        current.ingresos += Number(order.total) || 0;
+        paymentMap.set(key, current);
+    }
+    const paymentMethods = [...paymentMap.values()].sort((left, right) => right.ingresos - left.ingresos);
+
+    let distributors = null;
+    if (options.includeDistributors) {
+        const distributorMap = new Map();
+        for (const order of list) {
+            const key = String(order.distributorId || "principal");
+            const nombre = String(order.distributorName || "Tienda principal");
+            const current = distributorMap.get(key) || { id: key, nombre, pedidos: 0, ingresos: 0 };
+            current.pedidos += 1;
+            current.ingresos += Number(order.total) || 0;
+            distributorMap.set(key, current);
+        }
+        distributors = [...distributorMap.values()].sort((left, right) => right.ingresos - left.ingresos);
+    }
+
+    return {
+        totals: {
+            orders: list.length,
+            delivered: delivered.length,
+            pending: pending.length,
+            revenue: totalRevenue,
+            deliveredRevenue: sumTotal(delivered),
+            pendingRevenue: sumTotal(pending),
+            unitsSold,
+            averageTicket: list.length ? Math.round(totalRevenue / list.length) : 0
+        },
+        trend: { last7, prev7, percent: trendPercent },
+        daily,
+        topProducts,
+        paymentMethods,
+        distributors
+    };
+}
+
 function sortProductsByName(products) {
     return [...products].sort((left, right) =>
         String(left?.nombre || "").localeCompare(String(right?.nombre || ""), "es", { sensitivity: "base" })
@@ -1129,6 +1221,27 @@ async function handleRequest(req, res) {
             });
         } catch {
             sendJson(res, 500, { error: "No se pudo consultar el pedido." });
+        }
+        return;
+    }
+
+    const statsRole = pathname.match(/^\/api\/(admin|distributor)\/stats$/)?.[1];
+    if (statsRole && req.method === "GET") {
+        if (!requireRouteRole(statsRole, req, res)) return;
+        try {
+            if (statsRole === "admin") {
+                sendJson(res, 200, buildOrderStats(readOrders(), { includeDistributors: true }));
+                return;
+            }
+            const distributor = getActiveDistributor(req);
+            if (!distributor) {
+                sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
+                return;
+            }
+            const orders = readOrders().filter(order => order.distributorId === distributor.id);
+            sendJson(res, 200, buildOrderStats(orders));
+        } catch {
+            sendJson(res, 500, { error: "No se pudieron calcular las estadísticas." });
         }
         return;
     }

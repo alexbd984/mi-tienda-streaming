@@ -51,6 +51,7 @@
 
             <nav class="admin-dashboard-nav" aria-label="Secciones de administración">
                 <button class="admin-secondary" type="button" data-admin-view="orders" aria-controls="admin-orders-panel" aria-pressed="true">Pedidos recibidos</button>
+                <button class="admin-secondary" type="button" data-admin-view="stats" aria-controls="admin-stats-panel" aria-pressed="false">Estadísticas</button>
                 <button class="admin-secondary" type="button" data-admin-view="catalog" aria-controls="admin-catalog-panel" aria-pressed="false">Catálogo</button>
                 <button class="admin-secondary" type="button" data-admin-view="distributors" aria-controls="admin-distributors-panel" aria-pressed="false">Distribuidores</button>
                 <button class="admin-secondary" type="button" data-admin-view="whatsapp" aria-controls="admin-whatsapp-panel" aria-pressed="false">WhatsApp</button>
@@ -76,6 +77,39 @@
                 </div>
                 <p id="orders-status" class="admin-status" aria-live="polite"></p>
                 <div id="admin-orders-list" class="admin-orders-list"></div>
+            </section>
+
+            <section id="admin-stats-panel" class="admin-panel stats-panel" data-admin-panel="stats" hidden aria-labelledby="admin-stats-title">
+                <div class="stats-heading">
+                    <div>
+                        <h2 id="admin-stats-title">Estadísticas</h2>
+                        <p class="panel-intro">Análisis de tus ventas: ingresos, pedidos, tendencia y productos destacados.</p>
+                    </div>
+                    <button id="stats-refresh" class="admin-secondary" type="button">Actualizar</button>
+                </div>
+                <p id="stats-status" class="admin-status" aria-live="polite"></p>
+                <div id="stats-kpis" class="stats-kpis"></div>
+                <div class="stats-grid">
+                    <article class="stats-card stats-card-wide">
+                        <header class="stats-card-head">
+                            <h3>Ingresos por día (últimos 14 días)</h3>
+                            <span id="stats-trend" class="stats-trend"></span>
+                        </header>
+                        <div id="stats-chart-revenue" class="stats-chart"></div>
+                    </article>
+                    <article class="stats-card">
+                        <h3>Productos más vendidos</h3>
+                        <div id="stats-top-products" class="stats-bars"></div>
+                    </article>
+                    <article class="stats-card">
+                        <h3>Métodos de pago</h3>
+                        <div id="stats-payment-methods" class="stats-bars"></div>
+                    </article>
+                    <article class="stats-card">
+                        <h3>Ventas por origen</h3>
+                        <div id="stats-distributors" class="stats-bars"></div>
+                    </article>
+                </div>
             </section>
 
             <div id="admin-catalog-panel" data-admin-panel="catalog" hidden>

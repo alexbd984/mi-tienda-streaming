@@ -175,6 +175,7 @@ function setActiveView(view) {
     document.querySelectorAll("[data-distributor-panel]").forEach(panel => {
         panel.hidden = panel.dataset.distributorPanel !== view;
     });
+    if (view === "stats") cargarEstadisticas();
 }
 
 function crearEstrellasProducto(compras) {
@@ -615,6 +616,135 @@ elemento("btn-sonido-pedidos")?.addEventListener("click", () => {
     actualizarBotonSonidoPedidos();
     if (sonidoPedidosActivo) reproducirSonidoPedido();
 });
+
+function formatearValorCompacto(valor) {
+    const numero = Number(valor) || 0;
+    if (Math.abs(numero) >= 1000000) return `$${(numero / 1000000).toFixed(1)}M`;
+    if (Math.abs(numero) >= 1000) return `$${Math.round(numero / 1000)}k`;
+    return `$${Math.round(numero)}`;
+}
+
+function renderKpisEstadisticas(totales) {
+    const contenedor = elemento("stats-kpis");
+    if (!contenedor) return;
+    const items = [
+        { label: "Ingresos totales", value: formatPrice(totales.revenue || 0), hint: `Entregados: ${formatPrice(totales.deliveredRevenue || 0)}` },
+        { label: "Pedidos", value: String(totales.orders || 0), hint: `${totales.delivered || 0} entregados · ${totales.pending || 0} pendientes` },
+        { label: "Ticket promedio", value: formatPrice(totales.averageTicket || 0), hint: `${totales.unitsSold || 0} unidades vendidas` },
+        { label: "Por entregar", value: formatPrice(totales.pendingRevenue || 0), hint: `${totales.pending || 0} pedidos pendientes` }
+    ];
+    contenedor.replaceChildren(...items.map(item => {
+        const card = crearElemento("article", "stats-kpi");
+        card.append(
+            crearElemento("span", "stats-kpi-label", item.label),
+            crearElemento("strong", "stats-kpi-value", item.value),
+            crearElemento("span", "stats-kpi-hint", item.hint)
+        );
+        return card;
+    }));
+}
+
+function renderGraficoIngresos(diarios) {
+    const contenedor = elemento("stats-chart-revenue");
+    if (!contenedor) return;
+    const datos = Array.isArray(diarios) ? diarios : [];
+    if (!datos.length) {
+        contenedor.replaceChildren(crearElemento("p", "stats-empty", "Sin datos todavía."));
+        return;
+    }
+    const ancho = 720;
+    const alto = 240;
+    const margen = { top: 18, right: 18, bottom: 30, left: 62 };
+    const maximo = Math.max(1, ...datos.map(dia => Number(dia.revenue) || 0));
+    const anchoUtil = ancho - margen.left - margen.right;
+    const altoUtil = alto - margen.top - margen.bottom;
+    const pasoX = datos.length > 1 ? anchoUtil / (datos.length - 1) : 0;
+    const x = indice => margen.left + indice * pasoX;
+    const y = valor => margen.top + altoUtil * (1 - (Number(valor) || 0) / maximo);
+    const baseY = (margen.top + altoUtil).toFixed(1);
+    const puntos = datos.map((dia, indice) => `${x(indice).toFixed(1)},${y(dia.revenue).toFixed(1)}`).join(" ");
+    const area = `M ${x(0).toFixed(1)},${baseY} L ${datos
+        .map((dia, indice) => `${x(indice).toFixed(1)},${y(dia.revenue).toFixed(1)}`)
+        .join(" L ")} L ${x(datos.length - 1).toFixed(1)},${baseY} Z`;
+    const rejilla = [0, 0.5, 1].map(fraccion => {
+        const valor = maximo * fraccion;
+        const lineaY = y(valor).toFixed(1);
+        return `<line x1="${margen.left}" y1="${lineaY}" x2="${ancho - margen.right}" y2="${lineaY}" stroke="#e8ecf6" stroke-width="1"/>`
+            + `<text x="${margen.left - 8}" y="${(Number(lineaY) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#8a93a6">${formatearValorCompacto(valor)}</text>`;
+    }).join("");
+    const circulos = datos.map((dia, indice) => (Number(dia.revenue) > 0
+        ? `<circle cx="${x(indice).toFixed(1)}" cy="${y(dia.revenue).toFixed(1)}" r="4" fill="#6678e5" stroke="#fff" stroke-width="2"/>`
+        : "")).join("");
+    const etiquetas = datos.map((dia, indice) => {
+        if (indice !== 0 && indice !== datos.length - 1 && indice !== Math.floor(datos.length / 2)) return "";
+        const [, mes, numeroDia] = String(dia.date || "").split("-");
+        return `<text x="${x(indice).toFixed(1)}" y="${alto - 8}" text-anchor="middle" font-size="11" fill="#8a93a6">${numeroDia || ""}/${mes || ""}</text>`;
+    }).join("");
+    contenedor.innerHTML = `<svg viewBox="0 0 ${ancho} ${alto}" role="img" aria-label="Ingresos por día en los últimos 14 días">`
+        + `${rejilla}`
+        + `<path d="${area}" fill="rgba(102, 120, 229, 0.16)"/>`
+        + `<polyline points="${puntos}" fill="none" stroke="#6678e5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`
+        + `${circulos}${etiquetas}</svg>`;
+}
+
+function renderBarrasEstadisticas(contenedorId, items, textoVacio) {
+    const contenedor = elemento(contenedorId);
+    if (!contenedor) return;
+    const lista = Array.isArray(items) ? items : [];
+    if (!lista.length) {
+        contenedor.replaceChildren(crearElemento("p", "stats-empty", textoVacio || "Sin datos todavía."));
+        return;
+    }
+    const maximo = Math.max(1, ...lista.map(item => Number(item.valor) || 0));
+    contenedor.replaceChildren(...lista.map(item => {
+        const fila = crearElemento("div", "stats-bar-row");
+        const cabecera = crearElemento("div", "stats-bar-head");
+        cabecera.append(
+            crearElemento("span", "", item.nombre),
+            crearElemento("span", "", item.texto)
+        );
+        const pista = crearElemento("div", "stats-bar-track");
+        const relleno = crearElemento("div", "stats-bar-fill");
+        relleno.style.width = `${Math.max(4, Math.round(((Number(item.valor) || 0) / maximo) * 100))}%`;
+        pista.append(relleno);
+        fila.append(cabecera, pista);
+        return fila;
+    }));
+}
+
+async function cargarEstadisticas() {
+    const estado = elemento("stats-status");
+    if (!estado) return;
+    estado.textContent = "Calculando estadísticas...";
+    try {
+        const datos = await request("/api/distributor/stats");
+        renderKpisEstadisticas(datos.totals || {});
+        renderGraficoIngresos(datos.daily);
+        const tendencia = elemento("stats-trend");
+        if (tendencia) {
+            const porcentaje = Number(datos.trend?.percent) || 0;
+            const sube = porcentaje >= 0;
+            tendencia.classList.toggle("sube", sube && porcentaje > 0);
+            tendencia.classList.toggle("baja", !sube);
+            tendencia.textContent = `${sube ? "▲" : "▼"} ${Math.abs(porcentaje)}% vs 7 días anteriores`;
+        }
+        renderBarrasEstadisticas("stats-top-products", (datos.topProducts || []).map(producto => ({
+            nombre: producto.nombre,
+            valor: producto.ingresos,
+            texto: `${formatPrice(producto.ingresos)} · ${producto.unidades} u.`
+        })), "Aún no hay productos vendidos.");
+        renderBarrasEstadisticas("stats-payment-methods", (datos.paymentMethods || []).map(metodo => ({
+            nombre: metodo.nombre,
+            valor: metodo.ingresos,
+            texto: `${formatPrice(metodo.ingresos)} · ${metodo.pedidos} ped.`
+        })), "Aún no hay pagos registrados.");
+        estado.textContent = "";
+    } catch (error) {
+        estado.textContent = error.message;
+    }
+}
+
+elemento("stats-refresh")?.addEventListener("click", cargarEstadisticas);
 
 async function loadOrders() {
     try {
