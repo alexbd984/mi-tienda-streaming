@@ -286,9 +286,13 @@ function crearEstrellasProducto(compras) {
 
 function pintarProductos(contenedor) {
     const termino = normalizarTextoBusqueda(busquedaCatalogo);
-    const productosFiltrados = productos.filter(producto =>
-        normalizarTextoBusqueda(`${producto.nombre} ${producto.descripcion || ""}`).includes(termino)
-    );
+    const productosFiltrados = productos
+        .filter(producto =>
+            normalizarTextoBusqueda(`${producto.nombre} ${producto.descripcion || ""}`).includes(termino)
+        )
+        .sort((left, right) =>
+            String(left.nombre || "").localeCompare(String(right.nombre || ""), "es", { sensitivity: "base" })
+        );
     const estado = document.getElementById("products-status");
     if (productosFiltrados.length === 0) {
         contenedor.replaceChildren();
@@ -412,6 +416,58 @@ const metodosPago = [
     { id: "breb", nombre: "Bre-B", logoClass: "payment-logo-breb" }
 ];
 
+function obtenerMetodosPagoDisponibles() {
+    return [
+        ...metodosPago.map(metodo => ({
+            ...metodo,
+            nombre: String(cuentasPago[`${metodo.id}Nombre`] || metodo.nombre).trim() || metodo.nombre,
+            cuenta: cuentasPago[metodo.id]
+        })),
+        ...(Array.isArray(cuentasPago.metodosAdicionales) ? cuentasPago.metodosAdicionales.map(metodo => ({
+            id: metodo.id,
+            nombre: metodo.nombre,
+            cuenta: metodo.cuenta,
+            logoClass: "payment-logo-extra"
+        })) : [])
+    ];
+}
+
+function renderCuentasPagoModal() {
+    const lista = document.getElementById("cuentas-pago-list");
+    if (!lista) return;
+    lista.replaceChildren();
+    const disponibles = obtenerMetodosPagoDisponibles()
+        .filter(metodo => String(metodo.cuenta || "").trim());
+    if (disponibles.length === 0) {
+        const aviso = document.createElement("p");
+        aviso.className = "cuentas-pago-hint";
+        aviso.textContent = "Aún no hay cuentas de pago configuradas.";
+        lista.append(aviso);
+        return;
+    }
+    disponibles.forEach(metodo => {
+        const item = document.createElement("div");
+        item.className = "cuenta-pago-item";
+
+        const logo = document.createElement("span");
+        logo.className = `payment-logo ${metodo.logoClass || "payment-logo-extra"}`;
+        logo.textContent = metodo.nombre;
+        logo.setAttribute("aria-hidden", "true");
+
+        const info = document.createElement("span");
+        info.className = "cuenta-pago-info";
+        const nombre = document.createElement("strong");
+        nombre.textContent = metodo.nombre;
+        const numero = document.createElement("span");
+        numero.className = "cuenta-pago-numero";
+        numero.textContent = String(metodo.cuenta).trim();
+        info.append(nombre, numero);
+
+        item.append(logo, info);
+        lista.append(item);
+    });
+}
+
 async function cargarCuentasPago() {
     const contenedor = document.getElementById("metodos-pago");
     contenedor.replaceChildren(document.createTextNode("Cargando cuentas de pago..."));
@@ -431,19 +487,8 @@ async function cargarCuentasPago() {
         }
         contenedor.replaceChildren();
 
-        const metodosPagoDisponibles = [
-            ...metodosPago.map(metodo => ({
-                ...metodo,
-                nombre: String(cuentasPago[`${metodo.id}Nombre`] || metodo.nombre).trim() || metodo.nombre,
-                cuenta: cuentasPago[metodo.id]
-            })),
-            ...(Array.isArray(cuentasPago.metodosAdicionales) ? cuentasPago.metodosAdicionales.map(metodo => ({
-                id: metodo.id,
-                nombre: metodo.nombre,
-                cuenta: metodo.cuenta,
-                logoClass: "payment-logo-extra"
-            })) : [])
-        ];
+        const metodosPagoDisponibles = obtenerMetodosPagoDisponibles();
+        renderCuentasPagoModal();
 
         metodosPagoDisponibles.forEach(metodo => {
             const cuenta = String(metodo.cuenta || "").trim();
@@ -603,7 +648,21 @@ document.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
         document.getElementById('modal-carrito').classList.add('oculto');
         document.getElementById("modal-estado-pedido").classList.add("oculto");
+        document.getElementById("modal-cuentas-pago").classList.add("oculto");
     }
+});
+
+document.getElementById("btn-cuentas-pago").addEventListener("click", () => {
+    renderCuentasPagoModal();
+    document.getElementById("modal-cuentas-pago").classList.remove("oculto");
+});
+
+document.getElementById("btn-cerrar-cuentas-pago").addEventListener("click", () => {
+    document.getElementById("modal-cuentas-pago").classList.add("oculto");
+});
+
+document.getElementById("modal-cuentas-pago").addEventListener("click", event => {
+    if (event.target === event.currentTarget) event.currentTarget.classList.add("oculto");
 });
 
 document.getElementById("order-form").addEventListener("submit", enviarPedido);

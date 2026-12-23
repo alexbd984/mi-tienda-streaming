@@ -166,13 +166,16 @@ function crearEstrellasProducto(compras) {
 }
 
 function renderProducts(products) {
+    const ordenados = [...products].sort((left, right) =>
+        String(left?.nombre || "").localeCompare(String(right?.nombre || ""), "es", { sensitivity: "base" })
+    );
     productList.replaceChildren();
-    if (products.length === 0) {
+    if (ordenados.length === 0) {
         productList.append(crearElemento("p", "admin-empty", "Aún no hay productos en el catálogo."));
         return;
     }
 
-    products.forEach(product => {
+    ordenados.forEach(product => {
         const card = crearElemento("article", "admin-product");
         const image = document.createElement("img");
         image.src = product.imagen;

@@ -716,6 +716,98 @@ header h1 {
     line-height: 1.5;
 }
 
+.catalog-toolbar {
+    display: flex;
+    width: min(820px, 100%);
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0 auto 12px;
+}
+
+.catalog-toolbar .catalog-search {
+    flex: 1 1 240px;
+    width: auto;
+    margin: 0;
+}
+
+.btn-cuentas-pago {
+    display: inline-flex;
+    min-height: 46px;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 0 16px;
+    border: 1px solid #6678e5;
+    border-radius: 13px;
+    background: #6678e5;
+    color: #fff;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 5px 16px rgba(31, 42, 77, 0.08);
+    transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.btn-cuentas-pago svg {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.btn-cuentas-pago:hover {
+    background: #5366d2;
+    transform: translateY(-1px);
+}
+
+.cuentas-pago-hint {
+    margin-bottom: 12px;
+    color: #667085;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.cuentas-pago-list {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 6px;
+}
+
+.cuenta-pago-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid #e3e7f0;
+    border-radius: 11px;
+    background: #fff;
+}
+
+.cuenta-pago-info {
+    display: grid;
+    min-width: 0;
+    gap: 2px;
+}
+
+.cuenta-pago-info strong {
+    color: #2c3852;
+    font-size: 14px;
+}
+
+.cuenta-pago-numero {
+    color: #1b2540;
+    font-size: 15px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
 .catalog-search {
     display: flex;
     width: min(560px, 100%);

@@ -152,12 +152,19 @@ function countOrderedUnitsByProduct(orders) {
     return counts;
 }
 
+function sortProductsByName(products) {
+    return [...products].sort((left, right) =>
+        String(left?.nombre || "").localeCompare(String(right?.nombre || ""), "es", { sensitivity: "base" })
+    );
+}
+
 function withProductPurchaseCounts(products, orders) {
     const counts = orders ? countOrderedUnitsByProduct(orders) : null;
-    return (Array.isArray(products) ? products : []).map(product => ({
+    const withCounts = (Array.isArray(products) ? products : []).map(product => ({
         ...product,
         compras: counts ? (counts.get(String(product?.id ?? "")) || 0) : (Number(product?.compras) || 0)
     }));
+    return sortProductsByName(withCounts);
 }
 
 function readDistributors() {

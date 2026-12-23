@@ -32,19 +32,38 @@
                 <p>Elige un servicio, agrégalo al carrito y completa tu pedido.</p>
             </div>
         </section>
-        <label class="catalog-search">
-            <span class="sr-only">Buscar productos en el catálogo</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="10.8" cy="10.8" r="6.8"></circle>
-                <path d="m16 16 4.5 4.5"></path>
-            </svg>
-            <input id="catalog-search" type="search" placeholder="Buscar en el catálogo..." autocomplete="off" aria-controls="productos">
-        </label>
+        <div class="catalog-toolbar">
+            <label class="catalog-search">
+                <span class="sr-only">Buscar productos en el catálogo</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="10.8" cy="10.8" r="6.8"></circle>
+                    <path d="m16 16 4.5 4.5"></path>
+                </svg>
+                <input id="catalog-search" type="search" placeholder="Buscar en el catálogo..." autocomplete="off" aria-controls="productos">
+            </label>
+            <button id="btn-cuentas-pago" class="btn-cuentas-pago" type="button" aria-haspopup="dialog" aria-controls="modal-cuentas-pago">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="2.5" y="5.5" width="19" height="13" rx="2.5"></rect>
+                    <path d="M2.5 10h19"></path>
+                    <path d="M6.5 14.5h4"></path>
+                </svg>
+                Cuentas de pago
+            </button>
+        </div>
         <p id="products-status" class="products-status" aria-live="polite"></p>
         <section id="productos" class="productos-grid">
             <!-- Los productos se cargan dinámicamente -->
         </section>
     </main>
+
+    <div id="modal-cuentas-pago" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="cuentas-pago-title">
+        <section class="modal-contenido cuentas-pago-panel">
+            <h2 id="cuentas-pago-title">Cuentas de pago</h2>
+            <p class="cuentas-pago-hint">Usa cualquiera de estas cuentas para realizar tu pago y luego adjunta el comprobante en el carrito.</p>
+            <div id="cuentas-pago-list" class="cuentas-pago-list"></div>
+            <button id="btn-cerrar-cuentas-pago" class="btn-cerrar" type="button">Cerrar</button>
+        </section>
+    </div>
 
     <a class="btn-whatsapp" href="https://wa.me/573134875438" target="_blank" rel="noopener noreferrer" aria-label="Contactar por WhatsApp, abre una nueva pestaña">
         <span class="whatsapp-soporte" aria-hidden="true">SOPORTE</span>
