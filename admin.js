@@ -899,47 +899,75 @@ function renderKpisEstadisticas(totales, visitas) {
     }));
 }
 
-function renderGraficoIngresos(diarios) {
-    const contenedor = elemento("stats-chart-revenue");
+function renderGraficoEstadisticas(contenedorId, puntos, opciones = {}) {
+    const contenedor = elemento(contenedorId);
     if (!contenedor) return;
-    const datos = Array.isArray(diarios) ? diarios : [];
+    const datos = Array.isArray(puntos) ? puntos : [];
     if (!datos.length) {
-        contenedor.replaceChildren(crearElemento("p", "stats-empty", "Sin datos todavía."));
+        contenedor.replaceChildren(crearElemento("p", "stats-empty", opciones.vacio || "Sin datos todavía."));
         return;
     }
+    const color = opciones.color || "#6678e5";
+    const colorArea = opciones.colorArea || "rgba(102, 120, 229, 0.16)";
+    const formatear = typeof opciones.formatear === "function" ? opciones.formatear : valor => String(valor);
     const ancho = 720;
     const alto = 240;
     const margen = { top: 18, right: 18, bottom: 30, left: 62 };
-    const maximo = Math.max(1, ...datos.map(dia => Number(dia.revenue) || 0));
+    const maximo = Math.max(1, ...datos.map(punto => Number(punto.valor) || 0));
     const anchoUtil = ancho - margen.left - margen.right;
     const altoUtil = alto - margen.top - margen.bottom;
     const pasoX = datos.length > 1 ? anchoUtil / (datos.length - 1) : 0;
     const x = indice => margen.left + indice * pasoX;
     const y = valor => margen.top + altoUtil * (1 - (Number(valor) || 0) / maximo);
     const baseY = (margen.top + altoUtil).toFixed(1);
-    const puntos = datos.map((dia, indice) => `${x(indice).toFixed(1)},${y(dia.revenue).toFixed(1)}`).join(" ");
+    const puntosTexto = datos.map((punto, indice) => `${x(indice).toFixed(1)},${y(punto.valor).toFixed(1)}`).join(" ");
     const area = `M ${x(0).toFixed(1)},${baseY} L ${datos
-        .map((dia, indice) => `${x(indice).toFixed(1)},${y(dia.revenue).toFixed(1)}`)
+        .map((punto, indice) => `${x(indice).toFixed(1)},${y(punto.valor).toFixed(1)}`)
         .join(" L ")} L ${x(datos.length - 1).toFixed(1)},${baseY} Z`;
     const rejilla = [0, 0.5, 1].map(fraccion => {
         const valor = maximo * fraccion;
         const lineaY = y(valor).toFixed(1);
         return `<line x1="${margen.left}" y1="${lineaY}" x2="${ancho - margen.right}" y2="${lineaY}" stroke="#e8ecf6" stroke-width="1"/>`
-            + `<text x="${margen.left - 8}" y="${(Number(lineaY) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#8a93a6">${formatearValorCompacto(valor)}</text>`;
+            + `<text x="${margen.left - 8}" y="${(Number(lineaY) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#8a93a6">${formatear(valor, true)}</text>`;
     }).join("");
-    const circulos = datos.map((dia, indice) => (Number(dia.revenue) > 0
-        ? `<circle cx="${x(indice).toFixed(1)}" cy="${y(dia.revenue).toFixed(1)}" r="4" fill="#6678e5" stroke="#fff" stroke-width="2"/>`
+    const circulos = datos.map((punto, indice) => (Number(punto.valor) > 0
+        ? `<circle cx="${x(indice).toFixed(1)}" cy="${y(punto.valor).toFixed(1)}" r="4" fill="${color}" stroke="#fff" stroke-width="2"/>`
         : "")).join("");
-    const etiquetas = datos.map((dia, indice) => {
+    const etiquetas = datos.map((punto, indice) => {
         if (indice !== 0 && indice !== datos.length - 1 && indice !== Math.floor(datos.length / 2)) return "";
-        const [, mes, numeroDia] = String(dia.date || "").split("-");
+        const [, mes, numeroDia] = String(punto.date || "").split("-");
         return `<text x="${x(indice).toFixed(1)}" y="${alto - 8}" text-anchor="middle" font-size="11" fill="#8a93a6">${numeroDia || ""}/${mes || ""}</text>`;
     }).join("");
-    contenedor.innerHTML = `<svg viewBox="0 0 ${ancho} ${alto}" role="img" aria-label="Ingresos por día en los últimos 14 días">`
+    contenedor.innerHTML = `<svg viewBox="0 0 ${ancho} ${alto}" role="img" aria-label="${opciones.ariaLabel || "Gráfico por día"}">`
         + `${rejilla}`
-        + `<path d="${area}" fill="rgba(102, 120, 229, 0.16)"/>`
-        + `<polyline points="${puntos}" fill="none" stroke="#6678e5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`
+        + `<path d="${area}" fill="${colorArea}"/>`
+        + `<polyline points="${puntosTexto}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`
         + `${circulos}${etiquetas}</svg>`;
+}
+
+function renderGraficoIngresos(diarios) {
+    renderGraficoEstadisticas("stats-chart-revenue", (Array.isArray(diarios) ? diarios : []).map(dia => ({
+        date: dia.date,
+        valor: dia.revenue
+    })), {
+        color: "#6678e5",
+        colorArea: "rgba(102, 120, 229, 0.16)",
+        formatear: valor => formatearValorCompacto(valor),
+        ariaLabel: "Ingresos por día en los últimos 14 días"
+    });
+}
+
+function renderGraficoVisitas(visitas) {
+    renderGraficoEstadisticas("stats-chart-visits", (visitas?.daily || []).map(dia => ({
+        date: dia.date,
+        valor: dia.count
+    })), {
+        color: "#0ea5e9",
+        colorArea: "rgba(14, 165, 233, 0.16)",
+        formatear: valor => String(Math.round(Number(valor) || 0)),
+        ariaLabel: "Visitas por día en los últimos 14 días",
+        vacio: "Aún no hay visitas registradas."
+    });
 }
 
 function renderBarrasEstadisticas(contenedorId, items, textoVacio) {
@@ -975,6 +1003,12 @@ async function cargarEstadisticas() {
         const datos = await request("/api/admin/stats");
         renderKpisEstadisticas(datos.totals || {}, datos.visits);
         renderGraficoIngresos(datos.daily);
+        renderGraficoVisitas(datos.visits);
+        const resumenVisitas = elemento("stats-visits-summary");
+        if (resumenVisitas && datos.visits) {
+            resumenVisitas.textContent = `Hoy: ${datos.visits.today || 0} · Total: ${datos.visits.total || 0}`;
+            resumenVisitas.classList.toggle("sube", (Number(datos.visits.today) || 0) > 0);
+        }
         const tendencia = elemento("stats-trend");
         if (tendencia) {
             const porcentaje = Number(datos.trend?.percent) || 0;
@@ -1000,10 +1034,6 @@ async function cargarEstadisticas() {
                 texto: `${formatPrice(origen.ingresos)} · ${origen.pedidos} ped.${origen.visitas !== undefined ? ` · ${origen.visitas} vis.` : ""}`
             })), "Sin ventas por origen todavía.");
         }
-        renderBarrasEstadisticas("stats-visits-daily", (datos.visits?.daily || []).map(dia => {
-            const [, mes, numeroDia] = String(dia.date || "").split("-");
-            return { nombre: `${numeroDia || ""}/${mes || ""}`, valor: dia.count, texto: `${dia.count} vis.` };
-        }), "Aún no hay visitas registradas.");
         estado.textContent = "";
     } catch (error) {
         estado.textContent = error.message;
