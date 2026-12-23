@@ -477,6 +477,14 @@ header h1 {
     line-height: 1;
 }
 
+.distributor-page .admin-product-info .producto-rating .estrellas-llenas {
+    color: #f5b301;
+}
+
+.distributor-page .admin-product-info .producto-rating .estrellas-vacias {
+    color: #d7dbe3;
+}
+
 .distributor-page .admin-product-info strong {
     margin-bottom: 12px;
     color: #1b2540;
@@ -1187,6 +1195,14 @@ header h1 {
     line-height: 1;
 }
 
+.admin-product-info .producto-rating .estrellas-llenas {
+    color: #f5b301;
+}
+
+.admin-product-info .producto-rating .estrellas-vacias {
+    color: #d7dbe3;
+}
+
 .admin-product-info strong {
     margin-bottom: clamp(7px, 0.8vw, 12px);
     color: #1b2540;
@@ -1847,6 +1863,14 @@ header h1 {
     font-size: 15px;
     letter-spacing: 2px;
     line-height: 1;
+}
+
+.admin-page .admin-product-info .producto-rating .estrellas-llenas {
+    color: #f5b301;
+}
+
+.admin-page .admin-product-info .producto-rating .estrellas-vacias {
+    color: #d7dbe3;
 }
 
 .admin-page .admin-product-info strong {

@@ -260,6 +260,27 @@ function normalizarTextoBusqueda(value) {
         .toLowerCase();
 }
 
+function crearEstrellasProducto(compras) {
+    const cantidad = Math.max(0, Math.trunc(Number(compras) || 0));
+    const estrellasLlenas = Math.min(5, cantidad);
+    const rating = document.createElement("div");
+    rating.className = "producto-rating";
+    rating.setAttribute("aria-label", cantidad === 0
+        ? "Sin compras todavía"
+        : `Valoración: ${estrellasLlenas} de 5 estrellas (${cantidad} ${cantidad === 1 ? "compra" : "compras"})`);
+    rating.title = cantidad === 0
+        ? "Sin compras todavía"
+        : `${cantidad} ${cantidad === 1 ? "compra" : "compras"}`;
+    const llenas = document.createElement("span");
+    llenas.className = "estrellas-llenas";
+    llenas.textContent = "★".repeat(estrellasLlenas);
+    const vacias = document.createElement("span");
+    vacias.className = "estrellas-vacias";
+    vacias.textContent = "★".repeat(5 - estrellasLlenas);
+    rating.append(llenas, vacias);
+    return rating;
+}
+
 function pintarProductos(contenedor) {
     const termino = normalizarTextoBusqueda(busquedaCatalogo);
     const productosFiltrados = productos.filter(producto =>
@@ -295,10 +316,7 @@ function pintarProductos(contenedor) {
         name.className = "producto-nombre";
         name.textContent = producto.nombre;
         name.title = producto.nombre;
-        const rating = document.createElement("div");
-        rating.className = "producto-rating";
-        rating.setAttribute("aria-label", "Valoración: 5 de 5 estrellas");
-        rating.textContent = "★★★★★";
+        const rating = crearEstrellasProducto(producto.compras);
         const price = document.createElement("div");
         price.className = "precio";
         price.textContent = `$ ${Number(producto.precio).toLocaleString("es-MX")}`;

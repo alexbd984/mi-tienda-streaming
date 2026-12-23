@@ -138,6 +138,28 @@ function writeOrders(orders) {
     return writeJson("orders", ordersFile, orders);
 }
 
+function countOrderedUnitsByProduct(orders) {
+    const counts = new Map();
+    for (const order of Array.isArray(orders) ? orders : []) {
+        if (!order || !Array.isArray(order.productos)) continue;
+        for (const item of order.productos) {
+            const productId = String(item?.id ?? "");
+            const quantity = Math.max(1, Math.trunc(Number(item?.cantidad) || 1));
+            if (!productId) continue;
+            counts.set(productId, (counts.get(productId) || 0) + quantity);
+        }
+    }
+    return counts;
+}
+
+function withProductPurchaseCounts(products, orders) {
+    const counts = orders ? countOrderedUnitsByProduct(orders) : null;
+    return (Array.isArray(products) ? products : []).map(product => ({
+        ...product,
+        compras: counts ? (counts.get(String(product?.id ?? "")) || 0) : (Number(product?.compras) || 0)
+    }));
+}
+
 function readDistributors() {
     const distributors = readJson("distributors", distributorsFile, []);
     const needsCatalog = distributors.some(distributor => !Array.isArray(distributor.products));
@@ -485,7 +507,7 @@ async function handleRequest(req, res) {
     const pathname = decodeURIComponent(url.pathname);
 
     if (pathname === "/api/products" && req.method === "GET") {
-        try { sendJson(res, 200, readProducts()); }
+        try { sendJson(res, 200, withProductPurchaseCounts(readProducts(), readOrders())); }
         catch { sendJson(res, 500, { error: "No se pudo leer el catálogo." }); }
         return;
     }
@@ -508,7 +530,8 @@ async function handleRequest(req, res) {
                 sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
                 return;
             }
-            sendJson(res, 200, distributor.products);
+            const distributorOrders = readOrders().filter(order => order.distributorId === distributor.id);
+            sendJson(res, 200, withProductPurchaseCounts(distributor.products, distributorOrders));
         } catch {
             sendJson(res, 500, { error: "No se pudo leer el catálogo del distribuidor." });
         }
@@ -526,11 +549,12 @@ async function handleRequest(req, res) {
                 return;
             }
             res.setHeader("Cache-Control", "no-store");
+            const distributorOrders = readOrders().filter(order => order.distributorId === distributor.id);
             sendJson(res, 200, {
                 id: distributor.id,
                 name: distributor.storefront.name || distributor.name,
                 branding: distributor.storefront,
-                products: distributor.products,
+                products: withProductPurchaseCounts(distributor.products, distributorOrders),
                 paymentAccounts: distributor.paymentAccounts
             });
         } catch {

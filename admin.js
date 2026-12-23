@@ -297,6 +297,27 @@ function crearElemento(tag, className = "", text = "") {
     return node;
 }
 
+function crearEstrellasProducto(compras) {
+    const cantidad = Math.max(0, Math.trunc(Number(compras) || 0));
+    const estrellasLlenas = Math.min(5, cantidad);
+    const rating = document.createElement("div");
+    rating.className = "producto-rating";
+    rating.setAttribute("aria-label", cantidad === 0
+        ? "Sin compras todavía"
+        : `Valoración: ${estrellasLlenas} de 5 estrellas (${cantidad} ${cantidad === 1 ? "compra" : "compras"})`);
+    rating.title = cantidad === 0
+        ? "Sin compras todavía"
+        : `${cantidad} ${cantidad === 1 ? "compra" : "compras"}`;
+    const llenas = document.createElement("span");
+    llenas.className = "estrellas-llenas";
+    llenas.textContent = "★".repeat(estrellasLlenas);
+    const vacias = document.createElement("span");
+    vacias.className = "estrellas-vacias";
+    vacias.textContent = "★".repeat(5 - estrellasLlenas);
+    rating.append(llenas, vacias);
+    return rating;
+}
+
 function renderProducts(products) {
     productList.replaceChildren();
     if (products.length === 0) {
@@ -315,8 +336,7 @@ function renderProducts(products) {
         const productBrand = crearElemento("span", "producto-marca", "CUENTA STREAMING");
         const productName = crearElemento("h2", "producto-nombre", product.nombre);
         productName.title = product.nombre;
-        const productRating = crearElemento("div", "producto-rating", "★★★★★");
-        productRating.setAttribute("aria-label", "Valoración: 5 de 5 estrellas");
+        const productRating = crearEstrellasProducto(product.compras);
         const productPrice = crearElemento("strong", "precio", `$ ${Number(product.precio).toLocaleString("es-MX")}`);
         details.append(productBrand, productName, productRating, productPrice);
 

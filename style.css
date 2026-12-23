@@ -767,6 +767,14 @@ header h1 {
     line-height: 1;
 }
 
+.producto-rating .estrellas-llenas {
+    color: #f5b301;
+}
+
+.producto-rating .estrellas-vacias {
+    color: #d7dbe3;
+}
+
 .store-page .precio {
     margin-bottom: 12px;
     color: #1b2540;
