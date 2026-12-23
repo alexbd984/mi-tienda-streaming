@@ -682,6 +682,16 @@ header h1 {
     transform: translateY(-2px) scale(1.05);
 }
 
+.catalog-toolbar .btn-carrito {
+    flex: 0 0 auto;
+    min-height: 46px;
+    padding: 0 16px;
+    border: 1px solid #ff7a00;
+    border-radius: 13px;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
 .store-page .btn-distribuidor:hover,
 .store-page .btn-admin:hover {
     border-color: #cbd2ef;
