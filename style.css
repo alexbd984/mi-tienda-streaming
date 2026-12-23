@@ -112,7 +112,8 @@ header h1 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .btn-whatsapp .whatsapp-soporte {
+    .btn-whatsapp .whatsapp-soporte,
+    .btn-cuentas-pago {
         animation: none;
     }
 }
@@ -738,17 +739,30 @@ header h1 {
     align-items: center;
     justify-content: center;
     gap: 9px;
-    padding: 0 16px;
-    border: 1px solid #6678e5;
+    padding: 0 18px;
+    border: 1px solid #ff7a00;
     border-radius: 13px;
-    background: #6678e5;
+    background: linear-gradient(135deg, #ffa41b 0%, #ff7a00 55%, #f25c00 100%);
     color: #fff;
     cursor: pointer;
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 800;
+    letter-spacing: 0.2px;
     white-space: nowrap;
-    box-shadow: 0 5px 16px rgba(31, 42, 77, 0.08);
-    transition: background-color 150ms ease, transform 150ms ease;
+    box-shadow: 0 8px 20px rgba(255, 122, 0, 0.42);
+    transition: box-shadow 150ms ease, transform 150ms ease, filter 150ms ease;
+    animation: cuentas-pago-latido 2s ease-in-out infinite;
+}
+
+@keyframes cuentas-pago-latido {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 8px 20px rgba(255, 122, 0, 0.42);
+    }
+    50% {
+        transform: scale(1.04);
+        box-shadow: 0 10px 26px rgba(255, 122, 0, 0.62);
+    }
 }
 
 .btn-cuentas-pago svg {
@@ -763,8 +777,9 @@ header h1 {
 }
 
 .btn-cuentas-pago:hover {
-    background: #5366d2;
-    transform: translateY(-1px);
+    animation: none;
+    filter: brightness(1.06);
+    transform: translateY(-2px) scale(1.04);
 }
 
 .cuentas-pago-hint {
