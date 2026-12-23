@@ -113,7 +113,8 @@ header h1 {
 
 @media (prefers-reduced-motion: reduce) {
     .btn-whatsapp .whatsapp-soporte,
-    .btn-cuentas-pago {
+    .btn-cuentas-pago,
+    .store-page .btn-carrito {
         animation: none;
     }
 }
@@ -654,14 +655,31 @@ header h1 {
 }
 
 .store-page .btn-carrito {
-    border-color: #6678e5;
-    background: #6678e5;
+    border-color: #ff2d55;
+    background: linear-gradient(135deg, #ff5f6d 0%, #ff2d55 55%, #d81b4a 100%);
     color: #fff;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    box-shadow: 0 8px 20px rgba(255, 45, 85, 0.42);
+    transition: box-shadow 150ms ease, transform 150ms ease, filter 150ms ease;
+    animation: carrito-latido 2s ease-in-out infinite;
+}
+
+@keyframes carrito-latido {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 8px 20px rgba(255, 45, 85, 0.42);
+    }
+    50% {
+        transform: scale(1.05);
+        box-shadow: 0 10px 26px rgba(255, 45, 85, 0.62);
+    }
 }
 
 .store-page .btn-carrito:hover {
-    transform: translateY(-1px);
-    background: #5366d2;
+    animation: none;
+    filter: brightness(1.06);
+    transform: translateY(-2px) scale(1.05);
 }
 
 .store-page .btn-distribuidor:hover,
