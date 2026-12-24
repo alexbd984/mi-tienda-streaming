@@ -717,10 +717,10 @@ header h1 {
     align-items: center;
     justify-content: space-between;
     gap: 24px;
-    margin-bottom: 18px;
-    padding: clamp(22px, 4vw, 34px);
+    margin-bottom: 16px;
+    padding: clamp(18px, 3vw, 28px);
     overflow: hidden;
-    border-radius: 20px;
+    border-radius: 18px;
     background:
         radial-gradient(circle at 85% 12%, rgba(133, 154, 255, 0.26), transparent 17rem),
         linear-gradient(120deg, #202b52, #344578 75%, #455b9a);
@@ -754,7 +754,7 @@ header h1 {
     justify-content: center;
     flex-wrap: wrap;
     gap: 12px;
-    margin: 0 auto 12px;
+    margin: 0 auto 14px;
 }
 
 .catalog-toolbar .catalog-search {
@@ -899,17 +899,15 @@ header h1 {
 }
 
 .store-page .productos-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 220px));
-    justify-content: center;
-    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+    gap: 16px;
 }
 
 .store-page .producto {
-    max-width: 220px;
-    border: 1px solid #e9ecf3;
-    border-radius: 14px;
+    border: 1px solid #e3e8f2;
+    border-radius: 16px;
     background: #fff;
-    box-shadow: 0 5px 16px rgba(31, 42, 77, 0.06);
+    box-shadow: 0 6px 18px rgba(31, 42, 77, 0.07);
     transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
 }
 
@@ -926,25 +924,25 @@ header h1 {
 }
 
 .store-page .producto-info {
-    padding: 12px 14px 14px;
+    padding: 14px 16px 16px;
 }
 
 .store-page .producto-marca {
     display: block;
-    margin-bottom: 3px;
-    color: #8a93a6;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.2px;
+    margin-bottom: 5px;
+    color: #46536e;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
     text-transform: uppercase;
 }
 
 .store-page .producto-info h3 {
     min-height: 0;
-    margin-bottom: 8px;
-    color: #1b2540;
-    font-size: 17px;
-    font-weight: 600;
+    margin-bottom: 10px;
+    color: #0c1a33;
+    font-size: 18px;
+    font-weight: 800;
     line-height: 1.3;
     white-space: nowrap;
     overflow: hidden;
@@ -952,9 +950,9 @@ header h1 {
 }
 
 .store-page .producto-rating {
-    margin-bottom: 8px;
+    margin-bottom: 10px;
     color: #c9ced8;
-    font-size: 15px;
+    font-size: 16px;
     letter-spacing: 2px;
     line-height: 1;
 }
@@ -968,10 +966,10 @@ header h1 {
 }
 
 .store-page .precio {
-    margin-bottom: 12px;
-    color: #1b2540;
-    font-size: 20px;
-    font-weight: 700;
+    margin-bottom: 14px;
+    color: #0b1830;
+    font-size: 22px;
+    font-weight: 800;
 }
 
 .store-page .producto-info p:not(.precio) {
@@ -979,12 +977,12 @@ header h1 {
 }
 
 .store-page .btn-agregar {
-    min-height: 40px;
+    min-height: 42px;
     padding: 10px 12px;
-    border-radius: 9px;
+    border-radius: 10px;
     background: #6678e5;
-    font-size: 13px;
-    font-weight: 700;
+    font-size: 14px;
+    font-weight: 800;
 }
 
 .store-page .btn-agregar:hover {
@@ -1171,19 +1169,23 @@ header h1 {
     }
 
     .store-page .producto-info {
-        padding: 11px;
+        padding: 12px;
+    }
+
+    .store-page .producto-marca {
+        font-size: 11px;
     }
 
     .store-page .producto-info h3 {
-        font-size: 14px;
+        font-size: 15px;
     }
 
     .store-page .producto-rating {
-        font-size: 13px;
+        font-size: 14px;
     }
 
     .store-page .precio {
-        font-size: 16px;
+        font-size: 18px;
     }
 
     .store-page .modal {
