@@ -402,9 +402,9 @@ function openProductForm(product = null) {
         : "Producto nuevo: el administrador aún no le asigna precio.";
     const casillaEditable = elemento("product-price-editable");
     const precioInput = elemento("product-price");
-    casillaEditable.checked = product ? (Number(product.precio) !== precioAdmin) : true;
-    precioInput.disabled = !casillaEditable.checked;
-    if (!casillaEditable.checked && product) precioInput.value = String(precioAdmin);
+    casillaEditable.checked = true;
+    precioInput.disabled = false;
+    if (product) precioInput.value = String(product.precio);
 
     productForm.hidden = false;
     productForm.scrollIntoView({ behavior: "smooth", block: "start" });
