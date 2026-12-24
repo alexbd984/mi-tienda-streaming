@@ -347,6 +347,101 @@ function publicProduct(product) {
     return rest;
 }
 
+async function ensureDistributorCatalogSync() {
+    const products = readProducts();
+    const list = readDistributors();
+    let changed = false;
+    for (const distributor of list) {
+        if (!Array.isArray(distributor.products)) continue;
+        for (const product of products) {
+            const newAdmin = productDistributorPrice(product);
+            const index = distributor.products.findIndex(item => Number(item?.id) === Number(product.id));
+            if (index === -1) {
+                distributor.products.push({
+                    id: product.id,
+                    nombre: product.nombre,
+                    descripcion: product.descripcion,
+                    imagen: product.imagen,
+                    precio: newAdmin,
+                    precioAdmin: newAdmin
+                });
+                changed = true;
+                continue;
+            }
+            const item = distributor.products[index];
+            const previousAdmin = Number.isFinite(Number(item.precioAdmin)) && Number(item.precioAdmin) > 0
+                ? Number(item.precioAdmin)
+                : Number(item.precio) || 0;
+            const currentPrice = Number(item.precio) || 0;
+            const precio = currentPrice === previousAdmin ? newAdmin : currentPrice;
+            if (item.nombre !== product.nombre
+                || item.descripcion !== product.descripcion
+                || item.imagen !== product.imagen
+                || Number(item.precioAdmin) !== newAdmin
+                || Number(item.precio) !== precio) {
+                distributor.products[index] = {
+                    ...item,
+                    nombre: product.nombre,
+                    descripcion: product.descripcion,
+                    imagen: product.imagen,
+                    precioAdmin: newAdmin,
+                    precio
+                };
+                changed = true;
+            }
+        }
+    }
+    if (changed) await writeDistributors(list);
+}
+
+async function syncProductToDistributors(product, action) {
+    if (!product) return;
+    const list = readDistributors();
+    let changed = false;
+    for (const distributor of list) {
+        if (!Array.isArray(distributor.products)) continue;
+        if (action === "delete") {
+            const before = distributor.products.length;
+            distributor.products = distributor.products.filter(item => Number(item?.id) !== Number(product.id));
+            if (distributor.products.length !== before) changed = true;
+            continue;
+        }
+        if (action === "create") {
+            if (distributor.products.some(item => Number(item?.id) === Number(product.id))) continue;
+            const precioAdmin = productDistributorPrice(product);
+            distributor.products.push({
+                id: product.id,
+                nombre: product.nombre,
+                descripcion: product.descripcion,
+                imagen: product.imagen,
+                precio: precioAdmin,
+                precioAdmin
+            });
+            changed = true;
+            continue;
+        }
+        distributor.products = distributor.products.map(item => {
+            if (Number(item?.id) !== Number(product.id)) return item;
+            changed = true;
+            const previousAdmin = Number.isFinite(Number(item.precioAdmin)) && Number(item.precioAdmin) > 0
+                ? Number(item.precioAdmin)
+                : Number(item.precio) || 0;
+            const newAdmin = productDistributorPrice(product);
+            const currentPrice = Number(item.precio) || 0;
+            const precio = currentPrice === previousAdmin ? newAdmin : currentPrice;
+            return {
+                ...item,
+                nombre: product.nombre,
+                descripcion: product.descripcion,
+                imagen: product.imagen,
+                precioAdmin: newAdmin,
+                precio
+            };
+        });
+    }
+    if (changed) await writeDistributors(list);
+}
+
 function sortProductsByName(products) {
     return [...products].sort((left, right) =>
         String(left?.nombre || "").localeCompare(String(right?.nombre || ""), "es", { sensitivity: "base" })
@@ -1901,6 +1996,7 @@ async function handleRequest(req, res) {
                 await writeDistributors(distributors);
             } else {
                 await writeProducts(products);
+                await syncProductToDistributors(removed, "delete");
             }
             await removeUnusedUpload(removed.imagen);
             res.writeHead(204);
@@ -1976,6 +2072,7 @@ async function handleRequest(req, res) {
                     await writeDistributors(distributors);
                 } else {
                     await writeProducts(products);
+                    await syncProductToDistributors(products[index], "update");
                 }
                 uploadedImagePath = "";
                 if (file) await removeUnusedUpload(previousImagePath);
@@ -1991,6 +2088,7 @@ async function handleRequest(req, res) {
                     await writeDistributors(distributors);
                 } else {
                     await writeProducts(products);
+                    await syncProductToDistributors(product, "create");
                 }
                 uploadedImagePath = "";
                 sendJson(res, 201, distributor ? withDistributorPricingFields(product) : product);
@@ -2083,6 +2181,11 @@ async function startServer() {
         await migrateDistributorSlugs();
     } catch (error) {
         console.error("No se pudieron preparar los enlaces cortos de las tiendas:", error.message);
+    }
+    try {
+        await ensureDistributorCatalogSync();
+    } catch (error) {
+        console.error("No se pudo sincronizar el catálogo con los distribuidores:", error.message);
     }
     if (!isPersistentStorageEnabled()) {
         console.warn("DATABASE_URL no está configurado; los datos se guardarán en archivos locales.");
