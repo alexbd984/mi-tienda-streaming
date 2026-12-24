@@ -946,16 +946,45 @@ header h1 {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 14px 18px;
+}
+
+.orders-heading > div:first-child {
+    flex: 1 1 260px;
+    min-width: 0;
 }
 
 .orders-controls {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
     gap: 10px;
+    max-width: 100%;
+}
+
+.orders-controls > * {
+    flex: 0 0 auto;
+}
+
+.orders-controls .btn-sonido,
+.orders-controls #orders-view-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    border-radius: 9px;
+    white-space: nowrap;
+}
+
+.orders-controls #orders-view-toggle {
+    font-weight: 700;
 }
 
 .orders-scope {
+    min-width: 190px;
+    max-width: 100%;
     min-height: 42px;
     padding: 8px 12px;
     border: 1px solid #dfe4f1;
@@ -980,6 +1009,7 @@ header h1 {
     color: #b4232d;
     font-size: 13px;
     font-weight: bold;
+    white-space: nowrap;
 }
 
 .admin-orders-list {
@@ -2357,5 +2387,86 @@ header h1 {
     .admin-page .admin-order-summary-actions {
         width: 100%;
         justify-content: space-between;
+    }
+}
+
+
+/* Organización de los controles de pedidos por dispositivo */
+@media (max-width: 1024px) {
+    .orders-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .orders-heading > div:first-child {
+        flex: 0 0 auto;
+        width: 100%;
+    }
+
+    .orders-controls {
+        width: 100%;
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 700px) {
+    .orders-controls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        gap: 8px;
+    }
+
+    .orders-controls > * {
+        width: 100%;
+        min-width: 0;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .orders-controls .btn-sonido,
+    .orders-scope,
+    .orders-controls #orders-view-toggle {
+        min-height: 44px;
+    }
+
+    .orders-count {
+        padding: 10px 12px;
+    }
+
+    .orders-scope {
+        min-width: 0;
+    }
+}
+
+@media (min-width: 1500px) {
+    .orders-heading h2 {
+        font-size: 26px;
+    }
+
+    .orders-heading .panel-intro {
+        font-size: 17px;
+    }
+
+    .orders-controls {
+        gap: 12px;
+    }
+
+    .orders-controls .btn-sonido,
+    .orders-scope,
+    .orders-controls #orders-view-toggle {
+        min-height: 50px;
+        padding: 10px 18px;
+        font-size: 15px;
+    }
+
+    .orders-count {
+        padding: 10px 16px;
+        font-size: 15px;
+    }
+
+    .orders-scope {
+        min-width: 240px;
     }
 }
