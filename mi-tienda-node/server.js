@@ -326,6 +326,27 @@ function buildOrderStats(orders, options = {}) {
     };
 }
 
+function productDistributorPrice(product) {
+    const value = Number(product?.precioDistribuidor);
+    if (Number.isFinite(value) && value > 0) return value;
+    return Number(product?.precio) || 0;
+}
+
+function withDistributorPricingFields(product) {
+    if (!product || typeof product !== "object") return product;
+    const precio = Number(product.precio) || 0;
+    const precioAdmin = Number.isFinite(Number(product.precioAdmin)) && Number(product.precioAdmin) > 0
+        ? Number(product.precioAdmin)
+        : precio;
+    return { ...product, precioAdmin, precioEditableLocal: Number(product.precio) !== precioAdmin };
+}
+
+function publicProduct(product) {
+    if (!product || typeof product !== "object") return product;
+    const { precioDistribuidor, precioEditablePorDistribuidor, precioAdmin, precioEditableLocal, ...rest } = product;
+    return rest;
+}
+
 function sortProductsByName(products) {
     return [...products].sort((left, right) =>
         String(left?.nombre || "").localeCompare(String(right?.nombre || ""), "es", { sensitivity: "base" })
@@ -785,8 +806,76 @@ async function handleRequest(req, res) {
     const pathname = decodeURIComponent(url.pathname);
 
     if (pathname === "/api/products" && req.method === "GET") {
-        try { sendJson(res, 200, withProductPurchaseCounts(readProducts(), readOrders())); }
+        try {
+            sendJson(res, 200, withProductPurchaseCounts(readProducts(), readOrders()).map(publicProduct));
+        } catch { sendJson(res, 500, { error: "No se pudo leer el catálogo." }); }
+        return;
+    }
+
+    if (pathname === "/api/admin/products" && req.method === "GET") {
+        if (!requireAdmin(req, res)) return;
+        try { sendJson(res, 200, readProducts()); }
         catch { sendJson(res, 500, { error: "No se pudo leer el catálogo." }); }
+        return;
+    }
+
+    if (pathname === "/api/admin/distributor-prices" && req.method === "PUT") {
+        if (!requireAdmin(req, res)) return;
+        try {
+            const data = JSON.parse((await readBody(req, 128 * 1024)).toString("utf8"));
+            const items = Array.isArray(data.items) ? data.items : [];
+            const products = readProducts();
+            const pricesById = new Map();
+            for (const item of items) {
+                const product = products.find(entry => Number(entry.id) === Number(item?.id));
+                if (!product) continue;
+                const price = Number(item?.precioDistribuidor);
+                if (!Number.isFinite(price) || price < 0.01 || price > 100000000) {
+                    sendJson(res, 400, { error: "Revisa los precios para distribuidores." });
+                    return;
+                }
+                product.precioDistribuidor = price;
+                pricesById.set(Number(product.id), price);
+            }
+            if (!pricesById.size) {
+                sendJson(res, 400, { error: "No hay productos para actualizar." });
+                return;
+            }
+            await writeProducts(products);
+            const distributors = readDistributors();
+            let distributorsChanged = false;
+            for (const distributor of distributors) {
+                if (!Array.isArray(distributor.products)) continue;
+                distributor.products = distributor.products.map(product => {
+                    const newAdminPrice = pricesById.get(Number(product.id));
+                    if (newAdminPrice === undefined) return product;
+                    distributorsChanged = true;
+                    const previousAdmin = Number.isFinite(Number(product.precioAdmin)) && Number(product.precioAdmin) > 0
+                        ? Number(product.precioAdmin)
+                        : Number(product.precio) || 0;
+                    const currentPrice = Number(product.precio) || 0;
+                    const precio = currentPrice === previousAdmin ? newAdminPrice : currentPrice;
+                    return {
+                        ...product,
+                        precioAdmin: newAdminPrice,
+                        precio
+                    };
+                });
+            }
+            if (distributorsChanged) await writeDistributors(distributors);
+            sendJson(res, 200, {
+                updated: pricesById.size,
+                products: products.map(product => ({
+                    id: product.id,
+                    nombre: product.nombre,
+                    precio: product.precio,
+                    precioDistribuidor: product.precioDistribuidor ?? null
+                }))
+            });
+        } catch (error) {
+            console.error("No se pudieron guardar los precios para distribuidores:", error.message);
+            sendJson(res, 500, { error: "No se pudieron guardar los precios para distribuidores." });
+        }
         return;
     }
 
@@ -809,7 +898,10 @@ async function handleRequest(req, res) {
                 return;
             }
             const distributorOrders = readOrders().filter(order => order.distributorId === distributor.id);
-            sendJson(res, 200, withProductPurchaseCounts(distributor.products, distributorOrders));
+            sendJson(res, 200, withProductPurchaseCounts(
+                distributor.products.map(withDistributorPricingFields),
+                distributorOrders
+            ));
         } catch {
             sendJson(res, 500, { error: "No se pudo leer el catálogo del distribuidor." });
         }
@@ -830,7 +922,7 @@ async function handleRequest(req, res) {
                 id: distributor.id,
                 name: distributor.storefront.name || distributor.name,
                 branding: distributor.storefront,
-                products: withProductPurchaseCounts(distributor.products, distributorOrders),
+                products: withProductPurchaseCounts(distributor.products, distributorOrders).map(publicProduct),
                 paymentAccounts: distributor.paymentAccounts
             });
         } catch {
@@ -1568,7 +1660,11 @@ async function handleRequest(req, res) {
                 passwordHash: hashDistributorPassword(password),
                 createdAt: new Date().toISOString(),
                 active: true,
-                products: readProducts().map(product => ({ ...product })),
+                products: readProducts().map(product => {
+                    const { precioDistribuidor, precioEditablePorDistribuidor, ...resto } = product;
+                    const precioAdmin = productDistributorPrice(product);
+                    return { ...resto, precio: precioAdmin, precioAdmin };
+                }),
                 paymentAccounts: cloneInitialPaymentAccounts(),
                 storefront: { name: storeName || name, logo: "", favicon: "" }
             };
@@ -1865,7 +1961,16 @@ async function handleRequest(req, res) {
             }
 
             if (req.method === "PUT") {
-                products[index] = { ...products[index], nombre, descripcion, precio, imagen: imagePath };
+                const actual = products[index];
+                const precioAdmin = distributor
+                    ? (Number.isFinite(Number(actual?.precioAdmin)) && Number(actual.precioAdmin) > 0
+                        ? Number(actual.precioAdmin)
+                        : precio)
+                    : undefined;
+                const actualizado = distributor
+                    ? { ...actual, nombre, descripcion, precio, imagen: imagePath, precioAdmin }
+                    : { ...actual, nombre, descripcion, precio, imagen: imagePath };
+                products[index] = actualizado;
                 if (distributor) {
                     distributor.products = products;
                     await writeDistributors(distributors);
@@ -1874,10 +1979,12 @@ async function handleRequest(req, res) {
                 }
                 uploadedImagePath = "";
                 if (file) await removeUnusedUpload(previousImagePath);
-                sendJson(res, 200, products[index]);
+                sendJson(res, 200, distributor ? withDistributorPricingFields(products[index]) : products[index]);
             } else {
                 const newId = products.reduce((max, product) => Math.max(max, Number(product.id) || 0), 0) + 1;
-                const product = { id: newId, nombre, descripcion, precio, imagen: imagePath };
+                const product = distributor
+                    ? { id: newId, nombre, descripcion, precio, precioAdmin: precio, imagen: imagePath }
+                    : { id: newId, nombre, descripcion, precio, imagen: imagePath };
                 products.push(product);
                 if (distributor) {
                     distributor.products = products;
@@ -1886,7 +1993,7 @@ async function handleRequest(req, res) {
                     await writeProducts(products);
                 }
                 uploadedImagePath = "";
-                sendJson(res, 201, product);
+                sendJson(res, 201, distributor ? withDistributorPricingFields(product) : product);
             }
         } catch (error) {
             if (uploadedImagePath) {

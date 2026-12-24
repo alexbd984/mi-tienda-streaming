@@ -237,6 +237,7 @@ function setActiveAdminView(view) {
         panel.hidden = panel.dataset.adminPanel !== view;
     });
     if (view === "stats") cargarEstadisticas();
+    if (view === "distributor-prices") cargarPreciosDistribuidores();
 }
 
 async function showDashboard() {
@@ -1142,13 +1143,98 @@ async function loadDistributors() {
 async function loadProducts() {
     elemento("products-status").textContent = "Cargando productos...";
     try {
-        const products = await request("/api/products");
+        const products = await request("/api/admin/products");
         renderProducts(products);
         elemento("products-status").textContent = "";
     } catch (error) {
         elemento("products-status").textContent = error.message;
     }
 }
+
+function renderPreciosDistribuidores(products) {
+    const lista = elemento("distributor-prices-list");
+    if (!lista) return;
+    const ordenados = [...(Array.isArray(products) ? products : [])].sort((left, right) =>
+        String(left?.nombre || "").localeCompare(String(right?.nombre || ""), "es", { sensitivity: "base" })
+    );
+    if (!ordenados.length) {
+        lista.replaceChildren(crearElemento("p", "admin-empty", "Aún no hay productos en el catálogo."));
+        return;
+    }
+    lista.replaceChildren(...ordenados.map(product => {
+        const row = crearElemento("div", "distributor-price-row");
+        const info = crearElemento("div", "distributor-price-info");
+        info.append(
+            crearElemento("strong", "", product.nombre),
+            crearElemento("small", "", `Precio al cliente en tu tienda: ${formatPrice(Number(product.precio) || 0)}`)
+        );
+        const field = crearElemento("label", "distributor-price-field");
+        const valor = Number.isFinite(Number(product.precioDistribuidor)) && Number(product.precioDistribuidor) > 0
+            ? Number(product.precioDistribuidor)
+            : Number(product.precio) || 0;
+        const input = document.createElement("input");
+        input.type = "number";
+        input.min = "0.01";
+        input.step = "0.01";
+        input.value = String(valor);
+        input.dataset.distributorPrice = String(product.id);
+        input.setAttribute("aria-label", `Precio para distribuidores de ${product.nombre}`);
+        field.append(crearElemento("span", "", "Precio distribuidor"), input);
+        row.append(info, field);
+        return row;
+    }));
+}
+
+async function cargarPreciosDistribuidores() {
+    const estado = elemento("distributor-prices-status");
+    if (!estado) return;
+    estado.textContent = "Cargando productos...";
+    try {
+        const products = await request("/api/admin/products");
+        renderPreciosDistribuidores(products);
+        estado.textContent = "";
+    } catch (error) {
+        estado.textContent = error.message;
+    }
+}
+
+async function guardarPreciosDistribuidores() {
+    const estado = elemento("distributor-prices-status");
+    const boton = elemento("btn-save-distributor-prices");
+    if (!estado || !boton) return;
+    const inputs = [...document.querySelectorAll("[data-distributor-price]")];
+    if (!inputs.length) {
+        estado.textContent = "No hay productos para actualizar.";
+        return;
+    }
+    const items = [];
+    for (const input of inputs) {
+        const price = Number(input.value);
+        if (!Number.isFinite(price) || price < 0.01) {
+            estado.textContent = "Revisa los precios para distribuidores.";
+            input.focus();
+            return;
+        }
+        items.push({ id: Number(input.dataset.distributorPrice), precioDistribuidor: price });
+    }
+    boton.disabled = true;
+    estado.textContent = "Guardando precios...";
+    try {
+        const result = await request("/api/admin/distributor-prices", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ items })
+        });
+        estado.textContent = `Precios actualizados para ${result.updated} producto${result.updated === 1 ? "" : "s"}.`;
+    } catch (error) {
+        estado.textContent = error.message;
+    } finally {
+        boton.disabled = false;
+    }
+}
+
+elemento("distributor-prices-refresh")?.addEventListener("click", cargarPreciosDistribuidores);
+elemento("btn-save-distributor-prices")?.addEventListener("click", guardarPreciosDistribuidores);
 
 function clearPreview() {
     if (previewObjectUrl) {

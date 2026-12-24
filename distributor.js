@@ -223,6 +223,14 @@ function renderProducts(products) {
         const productRating = crearEstrellasProducto(product.compras);
         const productPrice = crearElemento("strong", "precio", `$ ${Number(product.precio).toLocaleString("es-MX")}`);
         details.append(productBrand, productName, productRating, productPrice);
+        const precioAdmin = Number(product.precioAdmin);
+        if (Number.isFinite(precioAdmin) && precioAdmin > 0) {
+            details.append(crearElemento(
+                "span",
+                "product-admin-price",
+                `Precio admin: $ ${precioAdmin.toLocaleString("es-MX")}`
+            ));
+        }
 
         const actions = crearElemento("div", "admin-product-actions");
         const editButton = crearElemento("button", "btn-edit");
@@ -383,6 +391,20 @@ function openProductForm(product = null) {
     } else {
         elemento("product-form-status").textContent = "";
     }
+
+    const precioAdmin = product
+        ? (Number(product.precioAdmin) > 0 ? Number(product.precioAdmin) : Number(product.precio) || 0)
+        : 0;
+    const avisoAdmin = elemento("product-admin-price");
+    avisoAdmin.dataset.precio = String(precioAdmin);
+    avisoAdmin.textContent = product
+        ? `Precio fijado por el administrador: ${formatPrice(precioAdmin)}`
+        : "Producto nuevo: el administrador aún no le asigna precio.";
+    const casillaEditable = elemento("product-price-editable");
+    const precioInput = elemento("product-price");
+    casillaEditable.checked = product ? (Number(product.precio) !== precioAdmin) : true;
+    precioInput.disabled = !casillaEditable.checked;
+    if (!casillaEditable.checked && product) precioInput.value = String(precioAdmin);
 
     productForm.hidden = false;
     productForm.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1109,6 +1131,15 @@ imageInput.addEventListener("change", () => {
     elemento("product-form-status").textContent = `Imagen seleccionada: ${file.name}`;
 });
 
+elemento("product-price-editable").addEventListener("change", event => {
+    const precioInput = elemento("product-price");
+    precioInput.disabled = !event.target.checked;
+    if (!event.target.checked) {
+        const precioAdmin = Number(elemento("product-admin-price").dataset.precio) || 0;
+        if (precioAdmin > 0) precioInput.value = String(precioAdmin);
+    }
+});
+
 productForm.addEventListener("submit", async event => {
     event.preventDefault();
     const submitButton = elemento("product-save");
@@ -1117,7 +1148,11 @@ productForm.addEventListener("submit", async event => {
     const formData = new FormData();
     formData.append("nombre", elemento("product-name").value.trim());
     formData.append("descripcion", elemento("product-description").value.trim());
-    formData.append("precio", elemento("product-price").value);
+    const precioEditable = elemento("product-price-editable").checked;
+    const precioCliente = precioEditable
+        ? elemento("product-price").value
+        : String(Number(elemento("product-admin-price").dataset.precio) || elemento("product-price").value);
+    formData.append("precio", precioCliente);
     if (imageInput.files[0]) formData.append("image", imageInput.files[0]);
 
     try {
