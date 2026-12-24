@@ -1387,6 +1387,13 @@ header h1 {
     color: #333;
 }
 
+.form-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
 .form-fields {
     display: grid;
     grid-template-columns: 2fr 1fr;

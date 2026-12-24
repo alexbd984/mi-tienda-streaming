@@ -136,7 +136,6 @@
                 <form id="distributor-product-form" class="product-form distributor-product-form" hidden>
                     <div class="form-heading">
                         <h2 id="product-form-title">Agregar producto</h2>
-                        <button id="product-form-cancel" class="admin-secondary" type="button">Cancelar</button>
                     </div>
                     <div class="form-fields">
                         <div class="form-field">
@@ -164,7 +163,10 @@
                         </div>
                     </div>
                     <p id="product-form-status" class="admin-status" aria-live="polite"></p>
-                    <button id="product-save" class="admin-primary" type="submit">Guardar producto</button>
+                    <div class="form-actions">
+                        <button id="product-save" class="admin-primary" type="submit">Guardar producto</button>
+                        <button id="product-form-cancel" class="admin-secondary" type="button">Cancelar</button>
+                    </div>
                 </form>
             </section>
 
