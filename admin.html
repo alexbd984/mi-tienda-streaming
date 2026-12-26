@@ -137,7 +137,11 @@
                 <section id="catalogo-productos" class="admin-panel admin-catalog" aria-labelledby="catalogo-productos-title">
                     <div class="catalog-header">
                         <h2 id="catalogo-productos-title" class="catalog-heading">Catálogo de productos</h2>
-                        <button id="btn-nuevo" class="admin-primary" type="button">Agregar producto</button>
+                        <div class="catalog-header-actions">
+                            <button id="admin-catalog-tab-productos" class="catalog-tab is-active" type="button" aria-pressed="true">Productos</button>
+                            <button id="admin-catalog-tab-combos" class="catalog-tab" type="button" aria-pressed="false">Combos</button>
+                            <button id="btn-nuevo" class="admin-primary" type="button">Agregar producto</button>
+                        </div>
                     </div>
                     <div class="catalog-toolbar">
                         <label class="catalog-search">
@@ -152,6 +156,56 @@
                     <p id="products-status" class="admin-status" aria-live="polite"></p>
                     <div id="admin-products" class="admin-products"></div>
                 </section>
+
+                <section id="admin-combos-section" class="admin-panel admin-catalog" aria-labelledby="admin-combos-title" hidden>
+                    <div class="catalog-header">
+                        <h2 id="admin-combos-title" class="catalog-heading">Catálogo de combos</h2>
+                        <button id="btn-nuevo-combo" class="admin-primary" type="button">Agregar combo</button>
+                    </div>
+                    <div class="catalog-toolbar">
+                        <label class="catalog-search">
+                            <span class="sr-only">Buscar combos en el catálogo</span>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="10.8" cy="10.8" r="6.8"></circle>
+                                <path d="m16 16 4.5 4.5"></path>
+                            </svg>
+                            <input id="combo-search" type="search" placeholder="Buscar combos..." autocomplete="off" aria-controls="admin-combos">
+                        </label>
+                    </div>
+                    <p id="combos-status" class="admin-status" aria-live="polite"></p>
+                    <div id="admin-combos" class="admin-products"></div>
+                </section>
+
+                <form id="combo-form" class="admin-panel product-form" hidden>
+                    <div class="form-heading">
+                        <h2 id="combo-form-title">Nuevo combo</h2>
+                    </div>
+                    <div class="form-fields">
+                        <div class="form-field">
+                            <label for="combo-name">Nombre</label>
+                            <input id="combo-name" name="nombre" maxlength="100" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="combo-price">Precio</label>
+                            <input id="combo-price" name="precio" type="number" min="0.01" max="100000000" step="0.01" required>
+                        </div>
+                        <div class="form-field form-field-wide">
+                            <label for="combo-description">Descripción</label>
+                            <textarea id="combo-description" name="descripcion" rows="2" maxlength="250"></textarea>
+                        </div>
+                        <div class="form-field form-field-wide">
+                            <label for="combo-image">Imagen del combo</label>
+                            <input id="combo-image" name="image" type="file" accept="image/png,image/jpeg,image/webp">
+                            <small class="field-help">JPG, PNG o WebP · máximo 5 MB. Al editar, puedes conservar la imagen actual.</small>
+                            <img id="combo-image-preview" class="image-preview" alt="Vista previa de la imagen del combo" hidden>
+                        </div>
+                    </div>
+                    <p id="combo-form-status" class="admin-status" aria-live="polite"></p>
+                    <div class="form-actions">
+                        <button id="combo-guardar" class="admin-primary" type="submit">Guardar combo</button>
+                        <button id="combo-cancelar" class="admin-secondary" type="button">Cancelar</button>
+                    </div>
+                </form>
 
                 <form id="product-form" class="admin-panel product-form" hidden>
                     <div class="form-heading">

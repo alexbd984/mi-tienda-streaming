@@ -25,6 +25,14 @@ let adminFaviconPreviewUrl = null;
 let activeAdminView = "orders";
 let busquedaCatalogo = "";
 let cachedProducts = [];
+let busquedaCombos = "";
+let cachedCombos = [];
+let comboFormElement = null;
+let comboList = null;
+let comboImageInput = null;
+let comboImagePreview = null;
+let editingComboId = null;
+let comboPreviewObjectUrl = null;
 const maxAdditionalPaymentMethods = 10;
 const fixedPaymentMethods = [
     { id: "nequi", nameInputId: "account-nequi-name", accountInputId: "account-nequi" },
@@ -251,6 +259,7 @@ async function showDashboard() {
     setActiveAdminView(activeAdminView);
     await Promise.all([
         loadProducts(),
+        loadCombos(),
         loadPaymentAccounts(),
         loadOrders(),
         loadDistributors(),
@@ -1780,6 +1789,249 @@ async function initializeAdmin() {
 elemento("catalog-search").addEventListener("input", event => {
     busquedaCatalogo = event.target.value.trim();
     renderProducts(cachedProducts);
+});
+
+// ===== Combos (misma pantalla que el catálogo de productos) =====
+comboFormElement = elemento("combo-form");
+comboList = elemento("admin-combos");
+comboImageInput = elemento("combo-image");
+comboImagePreview = elemento("combo-image-preview");
+
+function clearComboPreview() {
+    if (comboPreviewObjectUrl) {
+        URL.revokeObjectURL(comboPreviewObjectUrl);
+        comboPreviewObjectUrl = null;
+    }
+    comboImagePreview.removeAttribute("src");
+    comboImagePreview.hidden = true;
+}
+
+function setCatalogoTabProducto(tab) {
+    const esCombos = tab === "combos";
+    elemento("catalogo-productos").hidden = esCombos;
+    elemento("admin-combos-section").hidden = !esCombos;
+    elemento("admin-catalog-tab-productos").classList.toggle("is-active", !esCombos);
+    elemento("admin-catalog-tab-productos").setAttribute("aria-pressed", String(!esCombos));
+    elemento("admin-catalog-tab-combos").classList.toggle("is-active", esCombos);
+    elemento("admin-catalog-tab-combos").setAttribute("aria-pressed", String(esCombos));
+    if (!esCombos) closeComboForm();
+}
+
+function renderCombos(combos) {
+    const termino = normalizarTextoBusqueda(busquedaCombos);
+    const ordenados = [...combos]
+        .filter(combo =>
+            normalizarTextoBusqueda(`${combo?.nombre || ""} ${combo?.descripcion || ""}`).includes(termino)
+        )
+        .sort((left, right) =>
+            String(left?.nombre || "").localeCompare(String(right?.nombre || ""), "es", { sensitivity: "base" })
+        );
+    comboList.replaceChildren();
+    if (ordenados.length === 0) {
+        comboList.append(crearElemento("p", "admin-empty", termino
+            ? `No se encontraron combos para «${busquedaCombos}».`
+            : "Aún no hay combos. Agrega el primero para que aparezca en la tienda."));
+        return;
+    }
+
+    ordenados.forEach(combo => {
+        const agotado = Boolean(combo.agotado);
+        const card = crearElemento("article", agotado ? "admin-product agotado" : "admin-product");
+        const image = document.createElement("img");
+        image.src = combo.imagen;
+        image.alt = `Imagen de ${combo.nombre}`;
+        image.loading = "lazy";
+        image.addEventListener("error", () => {
+            image.src = "https://placehold.co/300x200/667eea/FFFFFF?text=Combo";
+        }, { once: true });
+
+        const details = crearElemento("div", "admin-product-info");
+        const productBrand = crearElemento("span", "producto-marca", "COMBO");
+        const productName = crearElemento("h2", "producto-nombre", combo.nombre);
+        productName.title = combo.nombre;
+        const productRating = crearEstrellasProducto(combo.compras);
+        const productPrice = crearElemento("strong", "precio", `$ ${Number(combo.precio).toLocaleString("es-MX")}`);
+        details.append(productBrand, productName, productRating, productPrice);
+
+        const actions = crearElemento("div", "admin-product-actions");
+        const editButton = crearElemento("button", "btn-edit");
+        editButton.type = "button";
+        editButton.innerHTML = pencilIconSvg;
+        editButton.dataset.editarCombo = combo.id;
+        editButton.setAttribute("aria-label", `Editar combo ${combo.nombre}`);
+        editButton.title = "Editar combo";
+        const deleteButton = crearElemento("button", "btn-delete");
+        deleteButton.type = "button";
+        deleteButton.innerHTML = trashIconSvg;
+        deleteButton.dataset.eliminarCombo = combo.id;
+        deleteButton.setAttribute("aria-label", `Eliminar combo ${combo.nombre}`);
+        deleteButton.title = "Eliminar combo";
+        actions.append(editButton, deleteButton);
+        details.append(actions);
+
+        const stockButton = crearElemento("button", "btn-agotado", agotado ? "Reactivar combo" : "Marcar como agotado");
+        stockButton.type = "button";
+        stockButton.dataset.toggleAgotadoCombo = combo.id;
+        stockButton.setAttribute("aria-pressed", agotado ? "true" : "false");
+        stockButton.setAttribute("aria-label", agotado
+            ? `Reactivar combo ${combo.nombre}`
+            : `Marcar como agotado el combo ${combo.nombre}`);
+        details.append(stockButton);
+
+        card.append(image, details);
+        if (agotado) card.append(crearElemento("span", "producto-agotado-badge", "Agotado"));
+        comboList.append(card);
+    });
+}
+
+async function loadCombos() {
+    elemento("combos-status").textContent = "Cargando combos...";
+    try {
+        const combos = await request("/api/admin/combos");
+        cachedCombos = Array.isArray(combos) ? combos : [];
+        renderCombos(cachedCombos);
+        elemento("combos-status").textContent = "";
+    } catch (error) {
+        elemento("combos-status").textContent = error.message;
+    }
+}
+
+function openComboForm(combo = null) {
+    comboFormElement.reset();
+    clearComboPreview();
+    editingComboId = combo ? combo.id : null;
+    elemento("combo-form-title").textContent = combo ? "Editar combo" : "Nuevo combo";
+    elemento("combo-guardar").textContent = combo ? "Guardar cambios" : "Guardar combo";
+    comboImageInput.required = !combo;
+
+    if (combo) {
+        elemento("combo-name").value = combo.nombre;
+        elemento("combo-description").value = combo.descripcion || "";
+        elemento("combo-price").value = combo.precio;
+        comboImagePreview.src = combo.imagen;
+        comboImagePreview.hidden = false;
+        elemento("combo-form-status").textContent = "Si no eliges otra imagen, se conservará la actual.";
+    } else {
+        elemento("combo-form-status").textContent = "";
+    }
+
+    comboFormElement.hidden = false;
+    comboFormElement.scrollIntoView({ behavior: "smooth", block: "start" });
+    elemento("combo-name").focus();
+}
+
+function closeComboForm() {
+    comboFormElement.hidden = true;
+    comboFormElement.reset();
+    comboImageInput.required = false;
+    editingComboId = null;
+    clearComboPreview();
+    elemento("combo-form-status").textContent = "";
+}
+
+elemento("admin-catalog-tab-productos").addEventListener("click", () => setCatalogoTabProducto("productos"));
+elemento("admin-catalog-tab-combos").addEventListener("click", () => setCatalogoTabProducto("combos"));
+
+elemento("combo-search").addEventListener("input", event => {
+    busquedaCombos = event.target.value.trim();
+    renderCombos(cachedCombos);
+});
+
+elemento("btn-nuevo-combo").addEventListener("click", () => openComboForm());
+elemento("combo-cancelar").addEventListener("click", closeComboForm);
+
+comboImageInput.addEventListener("change", () => {
+    const file = comboImageInput.files[0];
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        comboImageInput.value = "";
+        elemento("combo-form-status").textContent = "Selecciona una imagen JPG, PNG o WebP.";
+        clearComboPreview();
+        return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+        comboImageInput.value = "";
+        elemento("combo-form-status").textContent = "La imagen no puede superar 5 MB.";
+        clearComboPreview();
+        return;
+    }
+    clearComboPreview();
+    comboPreviewObjectUrl = URL.createObjectURL(file);
+    comboImagePreview.src = comboPreviewObjectUrl;
+    comboImagePreview.hidden = false;
+    elemento("combo-form-status").textContent = `Imagen seleccionada: ${file.name}`;
+});
+
+comboFormElement.addEventListener("submit", async event => {
+    event.preventDefault();
+    const submitButton = elemento("combo-guardar");
+    submitButton.disabled = true;
+    elemento("combo-form-status").textContent = "Guardando combo...";
+
+    const formData = new FormData();
+    formData.append("nombre", elemento("combo-name").value.trim());
+    formData.append("descripcion", elemento("combo-description").value.trim());
+    formData.append("precio", elemento("combo-price").value);
+    if (comboImageInput.files[0]) formData.append("image", comboImageInput.files[0]);
+
+    const url = editingComboId
+        ? `/api/admin/combos/${encodeURIComponent(editingComboId)}`
+        : "/api/admin/combos";
+
+    try {
+        await request(url, { method: editingComboId ? "PUT" : "POST", body: formData });
+        closeComboForm();
+        await loadCombos();
+        elemento("combos-status").textContent = "Combo guardado correctamente.";
+    } catch (error) {
+        elemento("combo-form-status").textContent = error.message;
+    } finally {
+        submitButton.disabled = false;
+    }
+});
+
+comboList.addEventListener("click", async event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+
+    if (button.dataset.toggleAgotadoCombo) {
+        const combo = cachedCombos.find(item => String(item.id) === button.dataset.toggleAgotadoCombo);
+        if (!combo) return;
+        button.disabled = true;
+        try {
+            await request(`/api/admin/combos/${encodeURIComponent(combo.id)}/agotado`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ agotado: !combo.agotado })
+            });
+            await loadCombos();
+            elemento("combos-status").textContent = combo.agotado
+                ? `«${combo.nombre}» está disponible de nuevo.`
+                : `«${combo.nombre}» se marcó como agotado.`;
+        } catch (error) {
+            elemento("combos-status").textContent = error.message;
+            button.disabled = false;
+        }
+        return;
+    }
+
+    if (button.dataset.editarCombo) {
+        const combo = cachedCombos.find(item => String(item.id) === button.dataset.editarCombo);
+        if (combo) openComboForm(combo);
+        return;
+    }
+
+    if (button.dataset.eliminarCombo && window.confirm("¿Eliminar este combo de la tienda?")) {
+        button.disabled = true;
+        try {
+            await request(`/api/admin/combos/${encodeURIComponent(button.dataset.eliminarCombo)}`, { method: "DELETE" });
+            await loadCombos();
+            elemento("combos-status").textContent = "Combo eliminado.";
+        } catch (error) {
+            elemento("combos-status").textContent = error.message;
+            button.disabled = false;
+        }
+    }
 });
 
 initializeAdmin();

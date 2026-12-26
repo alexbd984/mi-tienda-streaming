@@ -44,6 +44,7 @@ const productos = [
     }
 ];
 
+const combos = [];
 let carrito = [];
 let cuentasPago = {};
 let comprobantePreviewUrl = null;
@@ -263,13 +264,23 @@ async function renderProductos() {
     estado.textContent = "Cargando productos...";
     try {
         let productosRemotos;
+        let combosRemotos;
         if (distributorStoreId) {
-            productosRemotos = (await loadDistributorStoreData()).products;
+            const storeData = await loadDistributorStoreData();
+            productosRemotos = storeData.products;
+            combosRemotos = storeData.combos || [];
         } else {
             const response = await fetch('/api/products', { credentials: 'same-origin' });
             if (!response.ok) throw new Error("No se pudieron cargar los productos.");
             productosRemotos = await response.json();
+            try {
+                const combosResponse = await fetch('/api/combos', { credentials: 'same-origin' });
+                combosRemotos = combosResponse.ok ? await combosResponse.json() : [];
+            } catch {
+                combosRemotos = [];
+            }
         }
+        combos.splice(0, combos.length, ...(Array.isArray(combosRemotos) ? combosRemotos : []));
         if (!Array.isArray(productosRemotos) || productosRemotos.length === 0) {
             productos.splice(0, productos.length);
             catalogoListo = true;
@@ -283,6 +294,7 @@ async function renderProductos() {
         estado.textContent = error.message;
         if (distributorStoreId) {
             productos.splice(0, productos.length);
+            combos.splice(0, combos.length);
             contenedor.replaceChildren();
             catalogoListo = false;
         } else {
@@ -329,8 +341,15 @@ function pintarProductos(contenedor) {
         .sort((left, right) =>
             String(left.nombre || "").localeCompare(String(right.nombre || ""), "es", { sensitivity: "base" })
         );
+    const combosFiltrados = combos
+        .filter(combo =>
+            normalizarTextoBusqueda(`${combo.nombre} ${combo.descripcion || ""}`).includes(termino)
+        )
+        .sort((left, right) =>
+            String(left.nombre || "").localeCompare(String(right.nombre || ""), "es", { sensitivity: "base" })
+        );
     const estado = document.getElementById("products-status");
-    if (productosFiltrados.length === 0) {
+    if (productosFiltrados.length === 0 && combosFiltrados.length === 0) {
         contenedor.replaceChildren();
         estado.textContent = termino
             ? `No se encontraron productos para «${busquedaCatalogo}».`
@@ -339,7 +358,51 @@ function pintarProductos(contenedor) {
     }
 
     estado.textContent = "";
-    contenedor.replaceChildren(...productosFiltrados.map(producto => {
+    contenedor.replaceChildren(...combosFiltrados.map(combo => {
+        const agotado = Boolean(combo.agotado);
+        const card = document.createElement("article");
+        card.className = agotado ? "producto combo agotado" : "producto combo";
+        const image = document.createElement("img");
+        image.src = combo.imagen;
+        image.alt = combo.nombre;
+        image.loading = "lazy";
+        image.addEventListener("error", () => {
+            image.src = "https://placehold.co/300x200/667eea/FFFFFF?text=Combo";
+        }, { once: true });
+
+        const info = document.createElement("div");
+        info.className = "producto-info";
+        const brand = document.createElement("span");
+        brand.className = "producto-marca";
+        brand.textContent = "COMBO";
+        const name = document.createElement("h3");
+        name.className = "producto-nombre";
+        name.textContent = combo.nombre;
+        name.title = combo.nombre;
+        const rating = crearEstrellasProducto(combo.compras);
+        const price = document.createElement("div");
+        price.className = "precio";
+        price.textContent = `$ ${Number(combo.precio).toLocaleString("es-MX")}`;
+        const addButton = document.createElement("button");
+        addButton.className = "btn-agregar";
+        addButton.type = "button";
+        if (agotado) {
+            addButton.disabled = true;
+            addButton.textContent = "Combo agotado";
+        } else {
+            addButton.textContent = "Agregar al carrito";
+            addButton.addEventListener("click", () => agregarCarrito(combo.id, true));
+        }
+        info.append(brand, name, rating, price, addButton);
+        card.append(image, info);
+        if (agotado) {
+            const badge = document.createElement("span");
+            badge.className = "producto-agotado-badge";
+            badge.textContent = "Agotado";
+            card.append(badge);
+        }
+        return card;
+    }), ...productosFiltrados.map(producto => {
         const agotado = Boolean(producto.agotado);
         const card = document.createElement("article");
         card.className = agotado ? "producto agotado" : "producto";
@@ -372,7 +435,7 @@ function pintarProductos(contenedor) {
             addButton.textContent = "Producto agotado";
         } else {
             addButton.textContent = "Agregar al carrito";
-            addButton.addEventListener("click", () => agregarCarrito(producto.id));
+            addButton.addEventListener("click", () => agregarCarrito(producto.id, false));
         }
         info.append(brand, name, rating, price, addButton);
         card.append(image, info);
@@ -387,29 +450,38 @@ function pintarProductos(contenedor) {
 }
 
 // 🛒 Agregar al carrito
-function agregarCarrito(id) {
-    const producto = productos.find(p => String(p.id) === String(id));
+function agregarCarrito(id, esCombo = false) {
+    const producto = esCombo
+        ? combos.find(c => String(c.id) === String(id))
+        : productos.find(p => String(p.id) === String(id));
     if (!producto) return;
+    const etiqueta = esCombo ? "combo" : "producto";
     if (producto.agotado) {
         alert(`⚠️ ${producto.nombre} está agotado en este momento.`);
         return;
     }
-    const existente = carrito.find(item => String(item.id) === String(id));
+    const existente = carrito.find(item =>
+        String(item.id) === String(id) && Boolean(item.tipo === "combo") === esCombo
+    );
     
     if (existente) {
         existente.cantidad++;
     } else {
-        carrito.push({ ...producto, cantidad: 1 });
+        const nuevo = { ...producto, cantidad: 1 };
+        if (esCombo) nuevo.tipo = "combo";
+        carrito.push(nuevo);
     }
     
     actualizarCarrito();
     guardarCarrito();
-    alert(`✅ ${producto.nombre} agregado al carrito`);
+    alert(`✅ ${producto.nombre} (${etiqueta}) agregado al carrito`);
 }
 
 // 🗑️ Eliminar del carrito
-function eliminarDelCarrito(id) {
-    carrito = carrito.filter(item => item.id !== id);
+function eliminarDelCarrito(id, esCombo = false) {
+    carrito = carrito.filter(item =>
+        !(String(item.id) === String(id) && Boolean(item.tipo === "combo") === esCombo)
+    );
     actualizarCarrito();
     guardarCarrito();
     renderCarrito();
@@ -435,14 +507,18 @@ function renderCarrito() {
     }
     
     lista.replaceChildren(...carrito.map(item => {
-        const productoActual = productos.find(p => String(p.id) === String(item.id));
+        const esCombo = item.tipo === "combo";
+        const productoActual = esCombo
+            ? combos.find(c => String(c.id) === String(item.id))
+            : productos.find(p => String(p.id) === String(item.id));
         const agotado = Boolean(productoActual?.agotado ?? item.agotado);
         const row = document.createElement("div");
         row.className = agotado ? "item-carrito agotado" : "item-carrito";
 
         const details = document.createElement("div");
         const name = document.createElement("strong");
-        name.textContent = agotado ? `${item.nombre} (agotado)` : item.nombre;
+        const etiqueta = esCombo ? " (combo)" : "";
+        name.textContent = agotado ? `${item.nombre}${etiqueta} (agotado)` : `${item.nombre}${etiqueta}`;
         const price = document.createElement("small");
         price.textContent = `$${item.precio} x ${item.cantidad}`;
         details.append(name, document.createElement("br"), price);
@@ -453,7 +529,7 @@ function renderCarrito() {
         const removeButton = document.createElement("button");
         removeButton.type = "button";
         removeButton.textContent = "🗑️";
-        removeButton.addEventListener("click", () => eliminarDelCarrito(item.id));
+        removeButton.addEventListener("click", () => eliminarDelCarrito(item.id, esCombo));
         actions.append(subtotal, removeButton);
 
         row.append(details, actions);
@@ -646,7 +722,10 @@ async function enviarPedido(event) {
         return;
     }
     const agotadosEnCarrito = carrito.filter(item => {
-        const actual = productos.find(p => String(p.id) === String(item.id));
+        const esCombo = item.tipo === "combo";
+        const actual = esCombo
+            ? combos.find(c => String(c.id) === String(item.id))
+            : productos.find(p => String(p.id) === String(item.id));
         return Boolean(actual?.agotado ?? item.agotado);
     });
     if (agotadosEnCarrito.length > 0) {
@@ -670,7 +749,11 @@ async function enviarPedido(event) {
         formData.append("nombre", document.getElementById("nombre-cliente").value.trim());
         formData.append("email", document.getElementById("email-cliente").value.trim());
         formData.append("metodoPago", metodoPago.value);
-        formData.append("productos", JSON.stringify(carrito.map(item => ({ id: item.id, cantidad: item.cantidad }))));
+        formData.append("productos", JSON.stringify(carrito.map(item => ({
+            id: item.id,
+            cantidad: item.cantidad,
+            ...(item.tipo === "combo" ? { tipo: "combo" } : {})
+        }))));
         formData.append("comprobante", comprobanteInput.files[0]);
         const orderUrl = distributorStoreId
             ? `/api/store/${encodeURIComponent(distributorStoreId)}/orders`

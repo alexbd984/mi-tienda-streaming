@@ -1279,3 +1279,20 @@ header h1 {
     color: #b42318;
 }
 
+
+/* Combos en la tienda para clientes */
+.producto.combo {
+    border-color: #c9d2f5;
+    background: linear-gradient(180deg, #f7f9ff 0%, #ffffff 42%);
+}
+
+.producto.combo .producto-marca {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #e7ecff;
+    color: #3f51c9;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+}
+

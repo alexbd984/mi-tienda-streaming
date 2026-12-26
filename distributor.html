@@ -129,20 +129,76 @@
             <section id="distributor-catalog-panel" class="admin-panel admin-catalog distributor-content-panel" data-distributor-panel="catalog" hidden>
                 <div class="catalog-header">
                     <h2 class="catalog-heading">Catálogo de productos</h2>
-                    <button id="product-form-toggle" class="admin-primary" type="button">Agregar producto</button>
+                    <div class="catalog-header-actions">
+                        <button id="distributor-catalog-tab-productos" class="catalog-tab is-active" type="button" aria-pressed="true">Productos</button>
+                        <button id="distributor-catalog-tab-combos" class="catalog-tab" type="button" aria-pressed="false">Combos</button>
+                        <button id="product-form-toggle" class="admin-primary" type="button">Agregar producto</button>
+                    </div>
                 </div>
-                <div class="catalog-toolbar">
-                    <label class="catalog-search">
-                        <span class="sr-only">Buscar productos en el catálogo</span>
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <circle cx="10.8" cy="10.8" r="6.8"></circle>
-                            <path d="m16 16 4.5 4.5"></path>
-                        </svg>
-                        <input id="catalog-search" type="search" placeholder="Buscar en el catálogo..." autocomplete="off" aria-controls="distributor-products">
-                    </label>
+                <div id="distributor-productos-section">
+                    <div class="catalog-toolbar">
+                        <label class="catalog-search">
+                            <span class="sr-only">Buscar productos en el catálogo</span>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="10.8" cy="10.8" r="6.8"></circle>
+                                <path d="m16 16 4.5 4.5"></path>
+                            </svg>
+                            <input id="catalog-search" type="search" placeholder="Buscar en el catálogo..." autocomplete="off" aria-controls="distributor-products">
+                        </label>
+                    </div>
+                    <p id="products-status" class="admin-status" aria-live="polite"></p>
+                    <div id="distributor-products" class="admin-products distributor-products"></div>
                 </div>
-                <p id="products-status" class="admin-status" aria-live="polite"></p>
-                <div id="distributor-products" class="admin-products distributor-products"></div>
+
+                <section id="distributor-combos-section" aria-labelledby="distributor-combos-title" hidden>
+                    <div class="catalog-header">
+                        <h2 id="distributor-combos-title" class="catalog-heading">Catálogo de combos</h2>
+                        <button id="combo-form-toggle" class="admin-primary" type="button">Agregar combo</button>
+                    </div>
+                    <div class="catalog-toolbar">
+                        <label class="catalog-search">
+                            <span class="sr-only">Buscar combos en el catálogo</span>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="10.8" cy="10.8" r="6.8"></circle>
+                                <path d="m16 16 4.5 4.5"></path>
+                            </svg>
+                            <input id="combo-search" type="search" placeholder="Buscar combos..." autocomplete="off" aria-controls="distributor-combos">
+                        </label>
+                    </div>
+                    <p id="combos-status" class="admin-status" aria-live="polite"></p>
+                    <div id="distributor-combos" class="admin-products distributor-products"></div>
+                </section>
+
+                <form id="combo-form" class="product-form distributor-product-form combo-form" hidden>
+                    <div class="form-heading">
+                        <h2 id="combo-form-title">Agregar combo</h2>
+                    </div>
+                    <div class="form-fields">
+                        <div class="form-field">
+                            <label for="combo-name">Nombre</label>
+                            <input id="combo-name" name="nombre" maxlength="100" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="combo-price">Precio al cliente</label>
+                            <input id="combo-price" name="precio" type="number" min="0.01" max="100000000" step="0.01" required>
+                        </div>
+                        <div class="form-field form-field-wide">
+                            <label for="combo-description">Descripción</label>
+                            <textarea id="combo-description" name="descripcion" rows="2" maxlength="250"></textarea>
+                        </div>
+                        <div class="form-field form-field-wide">
+                            <label for="combo-image">Imagen del combo</label>
+                            <input id="combo-image" name="image" type="file" accept="image/png,image/jpeg,image/webp" required>
+                            <small class="field-help">JPG, PNG o WebP · máximo 5 MB. Al editar, déjalo vacío para conservar la imagen actual.</small>
+                            <img id="combo-image-preview" class="image-preview" alt="Vista previa de la imagen del combo" hidden>
+                        </div>
+                    </div>
+                    <p id="combo-form-status" class="admin-status" aria-live="polite"></p>
+                    <div class="form-actions">
+                        <button id="combo-save" class="admin-primary" type="submit">Guardar combo</button>
+                        <button id="combo-form-cancel" class="admin-secondary" type="button">Cancelar</button>
+                    </div>
+                </form>
                 <form id="distributor-product-form" class="product-form distributor-product-form" hidden>
                     <div class="form-heading">
                         <h2 id="product-form-title">Agregar producto</h2>

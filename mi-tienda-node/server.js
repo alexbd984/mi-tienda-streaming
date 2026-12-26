@@ -33,6 +33,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const rootDir = path.join(__dirname, "..");
 const dataDir = path.join(__dirname, "data");
 const dataFile = path.join(dataDir, "products.json");
+const combosFile = path.join(dataDir, "combos.json");
 const paymentAccountsFile = path.join(dataDir, "payment-accounts.json");
 const storeBrandingFile = path.join(dataDir, "store-branding.json");
 const ordersFile = path.join(dataDir, "orders.json");
@@ -71,6 +72,7 @@ if (!isPersistentStorageEnabled() && !fs.existsSync(storeBrandingFile)) {
 }
 if (!isPersistentStorageEnabled() && !fs.existsSync(ordersFile)) fs.writeFileSync(ordersFile, "[]");
 if (!isPersistentStorageEnabled() && !fs.existsSync(distributorsFile)) fs.writeFileSync(distributorsFile, "[]");
+if (!isPersistentStorageEnabled() && !fs.existsSync(combosFile)) fs.writeFileSync(combosFile, "[]");
 
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const sessions = new Map();
@@ -131,6 +133,14 @@ function writeProducts(products) {
     return writeJson("products", dataFile, products);
 }
 
+function readCombos() {
+    return readJson("combos", combosFile, []);
+}
+
+function writeCombos(combos) {
+    return writeJson("combos", combosFile, combos);
+}
+
 function readOrders() {
     return readJson("orders", ordersFile, []);
 }
@@ -182,7 +192,8 @@ function countOrderedUnitsByProduct(orders) {
             const productId = String(item?.id ?? "");
             const quantity = Math.max(1, Math.trunc(Number(item?.cantidad) || 1));
             if (!productId) continue;
-            counts.set(productId, (counts.get(productId) || 0) + quantity);
+            const key = item?.tipo === "combo" ? `combo:${productId}` : productId;
+            counts.set(key, (counts.get(key) || 0) + quantity);
         }
     }
     return counts;
@@ -394,6 +405,33 @@ async function ensureDistributorCatalogSync() {
     if (changed) await writeDistributors(list);
 }
 
+async function syncComboToDistributors(combo, action) {
+    if (!combo) return;
+    const list = readDistributors();
+    let changed = false;
+    for (const distributor of list) {
+        if (!Array.isArray(distributor.combos)) continue;
+        if (action === "delete") {
+            const before = distributor.combos.length;
+            distributor.combos = distributor.combos.filter(item => Number(item?.id) !== Number(combo.id));
+            if (distributor.combos.length !== before) changed = true;
+            continue;
+        }
+        if (action === "create") {
+            if (distributor.combos.some(item => Number(item?.id) === Number(combo.id))) continue;
+            distributor.combos.push({ ...combo });
+            changed = true;
+            continue;
+        }
+        distributor.combos = distributor.combos.map(item => {
+            if (Number(item?.id) !== Number(combo.id)) return item;
+            changed = true;
+            return { ...item, ...combo };
+        });
+    }
+    if (changed) await writeDistributors(list);
+}
+
 async function syncProductToDistributors(product, action) {
     if (!product) return;
     const list = readDistributors();
@@ -448,11 +486,12 @@ function sortProductsByName(products) {
     );
 }
 
-function withProductPurchaseCounts(products, orders) {
+function withProductPurchaseCounts(products, orders, esCombo = false) {
     const counts = orders ? countOrderedUnitsByProduct(orders) : null;
+    const prefijo = esCombo ? "combo:" : "";
     const withCounts = (Array.isArray(products) ? products : []).map(product => ({
         ...product,
-        compras: counts ? (counts.get(String(product?.id ?? "")) || 0) : (Number(product?.compras) || 0)
+        compras: counts ? (counts.get(`${prefijo}${String(product?.id ?? "")}`) || 0) : (Number(product?.compras) || 0)
     }));
     return sortProductsByName(withCounts);
 }
@@ -524,20 +563,26 @@ async function migrateDistributorSlugs() {
 function readDistributors() {
     const distributors = readJson("distributors", distributorsFile, []);
     const needsCatalog = distributors.some(distributor => !Array.isArray(distributor.products));
+    const needsCombos = distributors.some(distributor => !Array.isArray(distributor.combos));
     const needsAccounts = distributors.some(distributor =>
         !distributor.paymentAccounts || typeof distributor.paymentAccounts !== "object"
     );
     const needsStorefront = distributors.some(distributor =>
         !distributor.storefront || typeof distributor.storefront !== "object"
     );
-    if (!needsCatalog && !needsAccounts && !needsStorefront) return distributors;
+    if (!needsCatalog && !needsCombos && !needsAccounts && !needsStorefront) return distributors;
 
     const initialCatalog = needsCatalog ? readProducts() : [];
+    const initialCombos = needsCombos ? readCombos() : [];
     const initialAccounts = needsAccounts ? readPaymentAccounts() : {};
     let updated = false;
     for (const distributor of distributors) {
         if (!Array.isArray(distributor.products)) {
             distributor.products = initialCatalog.map(product => ({ ...product }));
+            updated = true;
+        }
+        if (!Array.isArray(distributor.combos)) {
+            distributor.combos = initialCombos.map(combo => ({ ...combo }));
             updated = true;
         }
         if (!distributor.paymentAccounts || typeof distributor.paymentAccounts !== "object") {
@@ -578,7 +623,7 @@ function verifyDistributorPassword(password, storedHash) {
 }
 
 function sanitizeDistributor(distributor) {
-    const { passwordHash, products, paymentAccounts, storefront, ...safeDistributor } = distributor;
+    const { passwordHash, products, combos, paymentAccounts, storefront, ...safeDistributor } = distributor;
     return safeDistributor;
 }
 
@@ -907,6 +952,40 @@ async function handleRequest(req, res) {
         return;
     }
 
+    if (pathname === "/api/combos" && req.method === "GET") {
+        try {
+            sendJson(res, 200, withProductPurchaseCounts(readCombos(), readOrders(), true).map(publicProduct));
+        } catch { sendJson(res, 500, { error: "No se pudo leer los combos." }); }
+        return;
+    }
+
+    if (pathname === "/api/admin/combos" && req.method === "GET") {
+        if (!requireAdmin(req, res)) return;
+        try { sendJson(res, 200, readCombos()); }
+        catch { sendJson(res, 500, { error: "No se pudo leer los combos." }); }
+        return;
+    }
+
+    if (pathname === "/api/distributor/combos" && req.method === "GET") {
+        if (!requireDistributor(req, res)) return;
+        try {
+            const distributor = getActiveDistributor(req);
+            if (!distributor) {
+                sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
+                return;
+            }
+            const distributorOrders = readOrders().filter(order => order.distributorId === distributor.id);
+            sendJson(res, 200, withProductPurchaseCounts(
+                (distributor.combos || []).map(withDistributorPricingFields),
+                distributorOrders,
+                true
+            ));
+        } catch {
+            sendJson(res, 500, { error: "No se pudo leer los combos del distribuidor." });
+        }
+        return;
+    }
+
     if (pathname === "/api/admin/products" && req.method === "GET") {
         if (!requireAdmin(req, res)) return;
         try { sendJson(res, 200, readProducts()); }
@@ -1018,6 +1097,7 @@ async function handleRequest(req, res) {
                 name: distributor.storefront.name || distributor.name,
                 branding: distributor.storefront,
                 products: withProductPurchaseCounts(distributor.products, distributorOrders).map(publicProduct),
+                combos: withProductPurchaseCounts(distributor.combos || [], distributorOrders, true).map(publicProduct),
                 paymentAccounts: distributor.paymentAccounts
             });
         } catch {
@@ -1406,25 +1486,31 @@ async function handleRequest(req, res) {
                 : String(accounts[`${metodoPago}Nombre`] || defaultPaymentNames[metodoPago]);
 
             const products = storeDistributor ? storeDistributor.products : readProducts();
+            const combos = storeDistributor ? (storeDistributor.combos || []) : readCombos();
             const lineItems = [];
             for (const item of payload.productos) {
-                const product = products.find(entry => Number(entry.id) === Number(item.id));
+                const esCombo = item?.tipo === "combo";
+                const catalogo = esCombo ? combos : products;
+                const producto = catalogo.find(entry => Number(entry.id) === Number(item.id));
                 const cantidad = Number(item.cantidad);
-                if (!product || !Number.isInteger(cantidad) || cantidad < 1 || cantidad > 99) {
+                if (!producto || !Number.isInteger(cantidad) || cantidad < 1 || cantidad > 99) {
                     sendJson(res, 400, { error: "El carrito contiene un producto o cantidad inválidos." });
                     return;
                 }
-                if (product.agotado) {
-                    sendJson(res, 400, { error: `«${product.nombre}» está agotado. Quítalo del carrito para continuar.` });
+                if (producto.agotado) {
+                    const etiqueta = esCombo ? "El combo" : "";
+                    sendJson(res, 400, { error: `${etiqueta ? `${etiqueta} «${producto.nombre}» está agotado` : `«${producto.nombre}» está agotado`}. Quítalo del carrito para continuar.` });
                     return;
                 }
-                lineItems.push({
-                    id: product.id,
-                    nombre: String(product.nombre),
+                const lineItem = {
+                    id: producto.id,
+                    nombre: String(producto.nombre),
                     cantidad,
-                    precio: Number(product.precio),
-                    subtotal: Number(product.precio) * cantidad
-                });
+                    precio: Number(producto.precio),
+                    subtotal: Number(producto.precio) * cantidad
+                };
+                if (esCombo) lineItem.tipo = "combo";
+                lineItems.push(lineItem);
             }
 
             const orders = readOrders();
@@ -1764,6 +1850,7 @@ async function handleRequest(req, res) {
                     const precioAdmin = productDistributorPrice(product);
                     return { ...resto, precio: precioAdmin, precioAdmin };
                 }),
+                combos: readCombos().map(combo => ({ ...combo })),
                 paymentAccounts: cloneInitialPaymentAccounts(),
                 storefront: { name: storeName || name, logo: "", favicon: "" }
             };
@@ -2143,6 +2230,176 @@ async function handleRequest(req, res) {
                 }
             }
             sendJson(res, 400, { error: error.message || "No se pudo guardar el producto." });
+        }
+        return;
+    }
+
+    const comboAgotadoMatch = pathname.match(/^\/api\/(admin|distributor)\/combos\/([^/]+)\/agotado$/);
+    if (comboAgotadoMatch && req.method === "PATCH") {
+        const role = comboAgotadoMatch[1];
+        if (!requireRouteRole(role, req, res)) return;
+        try {
+            const id = Number(comboAgotadoMatch[2]);
+            const data = JSON.parse((await readBody(req, 8 * 1024)).toString("utf8") || "{}");
+            const distributors = role === "distributor" ? readDistributors() : null;
+            const distributor = distributors ? getActiveDistributor(req, distributors) : null;
+            if (role === "distributor" && !distributor) {
+                sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
+                return;
+            }
+            const combos = distributor ? (distributor.combos || []) : readCombos();
+            const combo = combos.find(entry => Number(entry.id) === id);
+            if (!combo) {
+                sendJson(res, 404, { error: "Combo no encontrado." });
+                return;
+            }
+            combo.agotado = typeof data.agotado === "boolean" ? data.agotado : !combo.agotado;
+            if (distributor) {
+                distributor.combos = combos;
+                await writeDistributors(distributors);
+                sendJson(res, 200, withDistributorPricingFields(combo));
+            } else {
+                await writeCombos(combos);
+                sendJson(res, 200, combo);
+            }
+        } catch (error) {
+            sendJson(res, 400, { error: error.message || "No se pudo actualizar la disponibilidad del combo." });
+        }
+        return;
+    }
+
+    const comboMatch = pathname.match(/^\/api\/(admin|distributor)\/combos(?:\/([^/]+))?$/);
+    if (comboMatch && ["POST", "PUT", "DELETE"].includes(req.method)) {
+        const role = comboMatch[1];
+        if (!requireRouteRole(role, req, res)) return;
+        const distributors = role === "distributor" ? readDistributors() : null;
+        const distributor = distributors
+            ? getActiveDistributor(req, distributors)
+            : null;
+        if (role === "distributor" && !distributor) {
+            sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
+            return;
+        }
+        const id = comboMatch[2] ? Number(comboMatch[2]) : null;
+
+        if (req.method === "DELETE") {
+            const combos = distributor ? (distributor.combos || []) : readCombos();
+            const index = combos.findIndex(combo => Number(combo.id) === id);
+            if (index === -1) { sendJson(res, 404, { error: "Combo no encontrado." }); return; }
+            const [removed] = combos.splice(index, 1);
+            if (distributor) {
+                distributor.combos = combos;
+                await writeDistributors(distributors);
+            } else {
+                await writeCombos(combos);
+                await syncComboToDistributors(removed, "delete");
+            }
+            await removeUnusedUpload(removed.imagen);
+            res.writeHead(204);
+            res.end();
+            return;
+        }
+
+        let uploadedImagePath = "";
+        try {
+            const contentTypeHeader = req.headers["content-type"] || "";
+            let fields = {};
+            let file = null;
+            if (contentTypeHeader.startsWith("multipart/form-data")) {
+                const body = await readBody(req, 6 * 1024 * 1024);
+                const parsed = parseMultipart(body, contentTypeHeader);
+                fields = parsed.fields;
+                file = parsed.file;
+            } else {
+                fields = JSON.parse((await readBody(req)).toString("utf8"));
+            }
+
+            if (file && (
+                !["image/jpeg", "image/png", "image/webp"].includes(file.mime) ||
+                file.content.length > 5 * 1024 * 1024 ||
+                !validImageFile(file)
+            )) {
+                sendJson(res, 400, { error: "La imagen debe ser JPG, PNG o WebP y pesar máximo 5 MB." });
+                return;
+            }
+
+            const nombre = String(fields.nombre || "").trim();
+            const descripcion = String(fields.descripcion || "").trim();
+            const precio = Number(fields.precio);
+            if (!nombre || !Number.isFinite(precio) || precio < 0.01 || precio > 100000000) {
+                sendJson(res, 400, { error: "Revisa el nombre y el precio del combo." });
+                return;
+            }
+
+            const combos = distributor ? (distributor.combos || []) : readCombos();
+            let index = -1;
+            if (req.method === "PUT") {
+                index = combos.findIndex(combo => Number(combo.id) === id);
+                if (index === -1) { sendJson(res, 404, { error: "Combo no encontrado." }); return; }
+                if (!file && !combos[index].imagen) { sendJson(res, 400, { error: "El combo necesita una imagen." }); return; }
+            } else if (!file) {
+                sendJson(res, 400, { error: "Debes seleccionar una imagen." });
+                return;
+            }
+
+            let imagePath = index >= 0 ? combos[index].imagen : "";
+            const previousImagePath = imagePath;
+            if (file) {
+                const extension = file.mime === "image/png" ? ".png" : file.mime === "image/webp" ? ".webp" : ".jpg";
+                const safeName = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${extension}`;
+                imagePath = `/uploads/${safeName}`;
+                uploadedImagePath = imagePath;
+                await saveStoredFile(imagePath, path.join(uploadsDir, safeName), file.content, file.mime);
+            }
+            if (req.method === "PUT") {
+                const actual = combos[index];
+                const precioAdmin = distributor
+                    ? (Number.isFinite(Number(actual?.precioAdmin)) && Number(actual.precioAdmin) > 0
+                        ? Number(actual.precioAdmin)
+                        : precio)
+                    : undefined;
+                const actualizado = distributor
+                    ? { ...actual, nombre, descripcion, precio, imagen: imagePath, precioAdmin }
+                    : { ...actual, nombre, descripcion, precio, imagen: imagePath };
+                combos[index] = actualizado;
+                if (distributor) {
+                    distributor.combos = combos;
+                    await writeDistributors(distributors);
+                } else {
+                    await writeCombos(combos);
+                    await syncComboToDistributors(combos[index], "update");
+                }
+                uploadedImagePath = "";
+                if (file) await removeUnusedUpload(previousImagePath);
+                sendJson(res, 200, distributor ? withDistributorPricingFields(combos[index]) : combos[index]);
+            } else {
+                const newId = combos.reduce((max, combo) => Math.max(max, Number(combo.id) || 0), 0) + 1;
+                const combo = distributor
+                    ? { id: newId, nombre, descripcion, precio, precioAdmin: precio, imagen: imagePath, agotado: false }
+                    : { id: newId, nombre, descripcion, precio, imagen: imagePath, agotado: false };
+                combos.push(combo);
+                if (distributor) {
+                    distributor.combos = combos;
+                    await writeDistributors(distributors);
+                } else {
+                    await writeCombos(combos);
+                    await syncComboToDistributors(combo, "create");
+                }
+                uploadedImagePath = "";
+                sendJson(res, 201, distributor ? withDistributorPricingFields(combo) : combo);
+            }
+        } catch (error) {
+            if (uploadedImagePath) {
+                try {
+                    await deleteStoredFile(
+                        uploadedImagePath,
+                        path.join(uploadsDir, path.basename(uploadedImagePath))
+                    );
+                } catch (cleanupError) {
+                    console.error("No se pudo limpiar la imagen del combo no guardado:", cleanupError.message);
+                }
+            }
+            sendJson(res, 400, { error: error.message || "No se pudo guardar el combo." });
         }
         return;
     }
