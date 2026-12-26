@@ -131,6 +131,16 @@
                     <h2 class="catalog-heading">Catálogo de productos</h2>
                     <button id="product-form-toggle" class="admin-primary" type="button">Agregar producto</button>
                 </div>
+                <div class="catalog-toolbar">
+                    <label class="catalog-search">
+                        <span class="sr-only">Buscar productos en el catálogo</span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="10.8" cy="10.8" r="6.8"></circle>
+                            <path d="m16 16 4.5 4.5"></path>
+                        </svg>
+                        <input id="catalog-search" type="search" placeholder="Buscar en el catálogo..." autocomplete="off" aria-controls="distributor-products">
+                    </label>
+                </div>
                 <p id="products-status" class="admin-status" aria-live="polite"></p>
                 <div id="distributor-products" class="admin-products distributor-products"></div>
                 <form id="distributor-product-form" class="product-form distributor-product-form" hidden>

@@ -13,6 +13,7 @@ const orderDetailsContent = elemento("order-details-content");
 let editingProductId = null;
 let editingProductImage = "";
 let cachedProducts = [];
+let busquedaCatalogo = "";
 let ordersRefreshTimer = null;
 let knownOrderIds = null;
 let ordersView = "pending";
@@ -199,18 +200,33 @@ function crearEstrellasProducto(compras) {
     return rating;
 }
 
+function normalizarTextoBusqueda(value) {
+    return String(value || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+}
+
 function renderProducts(products) {
-    const ordenados = [...products].sort((left, right) =>
-        String(left?.nombre || "").localeCompare(String(right?.nombre || ""), "es", { sensitivity: "base" })
-    );
+    const termino = normalizarTextoBusqueda(busquedaCatalogo);
+    const ordenados = [...products]
+        .filter(product =>
+            normalizarTextoBusqueda(`${product?.nombre || ""} ${product?.descripcion || ""}`).includes(termino)
+        )
+        .sort((left, right) =>
+            String(left?.nombre || "").localeCompare(String(right?.nombre || ""), "es", { sensitivity: "base" })
+        );
     productList.replaceChildren();
     if (ordenados.length === 0) {
-        productList.append(crearElemento("p", "admin-empty", "Aún no hay productos en el catálogo."));
+        productList.append(crearElemento("p", "admin-empty", termino
+            ? `No se encontraron productos para «${busquedaCatalogo}».`
+            : "Aún no hay productos en el catálogo."));
         return;
     }
 
     ordenados.forEach(product => {
-        const card = crearElemento("article", "admin-product");
+        const agotado = Boolean(product.agotado);
+        const card = crearElemento("article", agotado ? "admin-product agotado" : "admin-product");
         const image = document.createElement("img");
         image.src = product.imagen;
         image.alt = `Imagen de ${product.nombre}`;
@@ -247,7 +263,16 @@ function renderProducts(products) {
         deleteButton.title = "Eliminar producto";
         actions.append(editButton, deleteButton);
         details.append(actions);
+        const stockButton = crearElemento("button", "btn-agotado", agotado ? "Reactivar producto" : "Marcar como agotado");
+        stockButton.type = "button";
+        stockButton.dataset.toggleAgotado = product.id;
+        stockButton.setAttribute("aria-pressed", agotado ? "true" : "false");
+        stockButton.setAttribute("aria-label", agotado
+            ? `Reactivar producto ${product.nombre}`
+            : `Marcar como agotado el producto ${product.nombre}`);
+        details.append(stockButton);
         card.append(image, details);
+        if (agotado) card.append(crearElemento("span", "producto-agotado-badge", "Agotado"));
         productList.append(card);
     });
 }
@@ -1177,6 +1202,27 @@ productList.addEventListener("click", async event => {
     const button = event.target.closest("button");
     if (!button) return;
 
+    if (button.dataset.toggleAgotado) {
+        const product = cachedProducts.find(item => String(item.id) === button.dataset.toggleAgotado);
+        if (!product) return;
+        button.disabled = true;
+        try {
+            await request(`/api/distributor/products/${encodeURIComponent(product.id)}/agotado`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ agotado: !product.agotado })
+            });
+            await loadProducts();
+            elemento("products-status").textContent = product.agotado
+                ? `«${product.nombre}» está disponible de nuevo.`
+                : `«${product.nombre}» se marcó como agotado.`;
+        } catch (error) {
+            elemento("products-status").textContent = error.message;
+            button.disabled = false;
+        }
+        return;
+    }
+
     if (button.dataset.productEdit) {
         const product = cachedProducts.find(item => String(item.id) === button.dataset.productEdit);
         if (!product) {
@@ -1426,6 +1472,11 @@ async function checkDistributorSession() {
         elemento("login-status").textContent = error.message;
     }
 }
+
+elemento("catalog-search").addEventListener("input", event => {
+    busquedaCatalogo = event.target.value.trim();
+    renderProducts(cachedProducts);
+});
 
 setActiveView("orders");
 const cachedDistributorBranding = readCachedBrandingValue(distributorBrandingCacheKey);

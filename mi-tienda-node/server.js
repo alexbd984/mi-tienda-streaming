@@ -1414,6 +1414,10 @@ async function handleRequest(req, res) {
                     sendJson(res, 400, { error: "El carrito contiene un producto o cantidad inválidos." });
                     return;
                 }
+                if (product.agotado) {
+                    sendJson(res, 400, { error: `«${product.nombre}» está agotado. Quítalo del carrito para continuar.` });
+                    return;
+                }
                 lineItems.push({
                     id: product.id,
                     nombre: String(product.nombre),
@@ -1972,6 +1976,40 @@ async function handleRequest(req, res) {
         return;
     }
 
+    const agotadoMatch = pathname.match(/^\/api\/(admin|distributor)\/products\/([^/]+)\/agotado$/);
+    if (agotadoMatch && req.method === "PATCH") {
+        const role = agotadoMatch[1];
+        if (!requireRouteRole(role, req, res)) return;
+        try {
+            const id = Number(agotadoMatch[2]);
+            const data = JSON.parse((await readBody(req, 8 * 1024)).toString("utf8") || "{}");
+            const distributors = role === "distributor" ? readDistributors() : null;
+            const distributor = distributors ? getActiveDistributor(req, distributors) : null;
+            if (role === "distributor" && !distributor) {
+                sendJson(res, 401, { error: "Tu sesión expiró. Inicia sesión nuevamente." });
+                return;
+            }
+            const products = distributor ? distributor.products : readProducts();
+            const product = products.find(entry => Number(entry.id) === id);
+            if (!product) {
+                sendJson(res, 404, { error: "Producto no encontrado." });
+                return;
+            }
+            product.agotado = typeof data.agotado === "boolean" ? data.agotado : !product.agotado;
+            if (distributor) {
+                distributor.products = products;
+                await writeDistributors(distributors);
+                sendJson(res, 200, withDistributorPricingFields(product));
+            } else {
+                await writeProducts(products);
+                sendJson(res, 200, product);
+            }
+        } catch (error) {
+            sendJson(res, 400, { error: error.message || "No se pudo actualizar la disponibilidad del producto." });
+        }
+        return;
+    }
+
     const productMatch = pathname.match(/^\/api\/(admin|distributor)\/products(?:\/([^/]+))?$/);
     if (productMatch && ["POST", "PUT", "DELETE"].includes(req.method)) {
         const role = productMatch[1];
@@ -2080,8 +2118,8 @@ async function handleRequest(req, res) {
             } else {
                 const newId = products.reduce((max, product) => Math.max(max, Number(product.id) || 0), 0) + 1;
                 const product = distributor
-                    ? { id: newId, nombre, descripcion, precio, precioAdmin: precio, imagen: imagePath }
-                    : { id: newId, nombre, descripcion, precio, imagen: imagePath };
+                    ? { id: newId, nombre, descripcion, precio, precioAdmin: precio, imagen: imagePath, agotado: false }
+                    : { id: newId, nombre, descripcion, precio, imagen: imagePath, agotado: false };
                 products.push(product);
                 if (distributor) {
                     distributor.products = products;

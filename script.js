@@ -340,8 +340,9 @@ function pintarProductos(contenedor) {
 
     estado.textContent = "";
     contenedor.replaceChildren(...productosFiltrados.map(producto => {
+        const agotado = Boolean(producto.agotado);
         const card = document.createElement("article");
-        card.className = "producto";
+        card.className = agotado ? "producto agotado" : "producto";
         const image = document.createElement("img");
         image.src = producto.imagen;
         image.alt = producto.nombre;
@@ -366,10 +367,21 @@ function pintarProductos(contenedor) {
         const addButton = document.createElement("button");
         addButton.className = "btn-agregar";
         addButton.type = "button";
-        addButton.textContent = "Agregar al carrito";
-        addButton.addEventListener("click", () => agregarCarrito(producto.id));
+        if (agotado) {
+            addButton.disabled = true;
+            addButton.textContent = "Producto agotado";
+        } else {
+            addButton.textContent = "Agregar al carrito";
+            addButton.addEventListener("click", () => agregarCarrito(producto.id));
+        }
         info.append(brand, name, rating, price, addButton);
         card.append(image, info);
+        if (agotado) {
+            const badge = document.createElement("span");
+            badge.className = "producto-agotado-badge";
+            badge.textContent = "Agotado";
+            card.append(badge);
+        }
         return card;
     }));
 }
@@ -378,6 +390,10 @@ function pintarProductos(contenedor) {
 function agregarCarrito(id) {
     const producto = productos.find(p => String(p.id) === String(id));
     if (!producto) return;
+    if (producto.agotado) {
+        alert(`⚠️ ${producto.nombre} está agotado en este momento.`);
+        return;
+    }
     const existente = carrito.find(item => String(item.id) === String(id));
     
     if (existente) {
@@ -419,12 +435,14 @@ function renderCarrito() {
     }
     
     lista.replaceChildren(...carrito.map(item => {
+        const productoActual = productos.find(p => String(p.id) === String(item.id));
+        const agotado = Boolean(productoActual?.agotado ?? item.agotado);
         const row = document.createElement("div");
-        row.className = "item-carrito";
+        row.className = agotado ? "item-carrito agotado" : "item-carrito";
 
         const details = document.createElement("div");
         const name = document.createElement("strong");
-        name.textContent = item.nombre;
+        name.textContent = agotado ? `${item.nombre} (agotado)` : item.nombre;
         const price = document.createElement("small");
         price.textContent = `$${item.precio} x ${item.cantidad}`;
         details.append(name, document.createElement("br"), price);
@@ -625,6 +643,14 @@ async function enviarPedido(event) {
 
     if (carrito.length === 0) {
         estado.textContent = "Tu carrito está vacío.";
+        return;
+    }
+    const agotadosEnCarrito = carrito.filter(item => {
+        const actual = productos.find(p => String(p.id) === String(item.id));
+        return Boolean(actual?.agotado ?? item.agotado);
+    });
+    if (agotadosEnCarrito.length > 0) {
+        estado.textContent = `Quita del carrito los productos agotados: ${agotadosEnCarrito.map(item => item.nombre).join(", ")}.`;
         return;
     }
     if (!metodoPago) {

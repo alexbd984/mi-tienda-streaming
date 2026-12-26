@@ -1236,3 +1236,46 @@ header h1 {
         font-size: 17px;
     }
 }
+
+/* Productos agotados en la tienda */
+.producto {
+    position: relative;
+}
+
+.producto.agotado {
+    border-color: #f3c2c2;
+}
+
+.producto.agotado img {
+    filter: grayscale(0.85);
+    opacity: 0.6;
+}
+
+.producto-agotado-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 2;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #d92d20;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    box-shadow: 0 3px 10px rgba(217, 45, 32, 0.35);
+}
+
+.btn-agregar:disabled,
+.btn-agregar:disabled:hover,
+.store-page .btn-agregar:disabled,
+.store-page .btn-agregar:disabled:hover {
+    background: #c3c9d6;
+    cursor: not-allowed;
+}
+
+.item-carrito.agotado strong {
+    color: #b42318;
+}
+
