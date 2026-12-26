@@ -51,6 +51,7 @@ let comprobantePreviewUrl = null;
 let seguimientoPedidoTimer = null;
 let busquedaCatalogo = "";
 let catalogoListo = false;
+let vistaCatalogo = "productos";
 const distributorStorePathId = window.location.pathname.match(/^\/tienda\/([A-Za-z0-9_-]+)\/?$/)?.[1] || null;
 const isDistributorStorePage = ["/cliente-distribuidor.html", "/cliente-distribuidor"].includes(window.location.pathname);
 const distributorStoreQueryId = isDistributorStorePage
@@ -334,6 +335,7 @@ function crearEstrellasProducto(compras) {
 
 function pintarProductos(contenedor) {
     const termino = normalizarTextoBusqueda(busquedaCatalogo);
+    const mostrarCombos = vistaCatalogo === "combos";
     const productosFiltrados = productos
         .filter(producto =>
             normalizarTextoBusqueda(`${producto.nombre} ${producto.descripcion || ""}`).includes(termino)
@@ -349,16 +351,24 @@ function pintarProductos(contenedor) {
             String(left.nombre || "").localeCompare(String(right.nombre || ""), "es", { sensitivity: "base" })
         );
     const estado = document.getElementById("products-status");
-    if (productosFiltrados.length === 0 && combosFiltrados.length === 0) {
+    const listaProductos = mostrarCombos ? [] : productosFiltrados;
+    const listaCombos = mostrarCombos ? combosFiltrados : [];
+    if (listaProductos.length === 0 && listaCombos.length === 0) {
         contenedor.replaceChildren();
-        estado.textContent = termino
-            ? `No se encontraron productos para «${busquedaCatalogo}».`
-            : "Aún no hay productos disponibles.";
+        if (termino) {
+            estado.textContent = mostrarCombos
+                ? `No se encontraron combos para «${busquedaCatalogo}».`
+                : `No se encontraron productos para «${busquedaCatalogo}».`;
+        } else {
+            estado.textContent = mostrarCombos
+                ? "Aún no hay combos disponibles."
+                : "Aún no hay productos disponibles.";
+        }
         return;
     }
 
     estado.textContent = "";
-    contenedor.replaceChildren(...combosFiltrados.map(combo => {
+    contenedor.replaceChildren(...listaCombos.map(combo => {
         const agotado = Boolean(combo.agotado);
         const card = document.createElement("article");
         card.className = agotado ? "producto combo agotado" : "producto combo";
@@ -402,7 +412,7 @@ function pintarProductos(contenedor) {
             card.append(badge);
         }
         return card;
-    }), ...productosFiltrados.map(producto => {
+    }), ...listaProductos.map(producto => {
         const agotado = Boolean(producto.agotado);
         const card = document.createElement("article");
         card.className = agotado ? "producto agotado" : "producto";
@@ -862,6 +872,24 @@ document.getElementById("catalog-search").addEventListener("input", event => {
     busquedaCatalogo = event.target.value.trim();
     if (catalogoListo) pintarProductos(document.getElementById("productos"));
 });
+
+function setVistaCatalogo(vista) {
+    vistaCatalogo = vista === "combos" ? "combos" : "productos";
+    const esCombos = vistaCatalogo === "combos";
+    document.getElementById("store-tab-productos")?.classList.toggle("is-active", !esCombos);
+    document.getElementById("store-tab-productos")?.setAttribute("aria-pressed", String(!esCombos));
+    document.getElementById("store-tab-combos")?.classList.toggle("is-active", esCombos);
+    document.getElementById("store-tab-combos")?.setAttribute("aria-pressed", String(esCombos));
+    const buscador = document.querySelector(".catalog-search input");
+    if (buscador) {
+        buscador.placeholder = esCombos ? "Buscar combos..." : "Buscar en el catálogo...";
+        buscador.setAttribute("aria-label", esCombos ? "Buscar combos en el catálogo" : "Buscar productos en el catálogo");
+    }
+    if (catalogoListo) pintarProductos(document.getElementById("productos"));
+}
+
+document.getElementById("store-tab-productos").addEventListener("click", () => setVistaCatalogo("productos"));
+document.getElementById("store-tab-combos").addEventListener("click", () => setVistaCatalogo("combos"));
 
 cargarCarrito();
 actualizarCarrito();
