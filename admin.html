@@ -121,16 +121,25 @@
             </section>
 
             <section id="admin-distributor-prices-panel" class="admin-panel distributor-pricing-panel" data-admin-panel="distributor-prices" hidden aria-labelledby="admin-distributor-prices-title">
-                <div class="orders-heading">
-                    <div>
+                <div class="pricing-hero">
+                    <div class="pricing-hero-copy">
+                        <span class="pricing-eyebrow">CATÁLOGO MAYORISTA</span>
                         <h2 id="admin-distributor-prices-title">Precios distribuidor</h2>
-                        <p class="panel-intro">Sección aparte del catálogo principal: define aquí el precio que se le asigna a cada producto y combo para los distribuidores. Ellos podrán venderlo al mismo precio o cambiar el precio al cliente desde su panel.</p>
+                        <p class="panel-intro">Define el precio que se le asigna a cada producto y combo para los distribuidores. Ellos pueden venderlo al mismo precio o cambiarlo desde su panel.</p>
                     </div>
-                    <button id="distributor-prices-refresh" class="admin-secondary" type="button">Recargar</button>
+                    <div class="pricing-hero-actions">
+                        <button id="distributor-prices-refresh" class="admin-secondary" type="button">↻ Recargar</button>
+                    </div>
                 </div>
-                <p id="distributor-prices-status" class="admin-status" aria-live="polite"></p>
+                <div class="pricing-summary">
+                    <span id="distributor-prices-count" class="pricing-count" aria-live="polite"></span>
+                    <p id="distributor-prices-status" class="admin-status pricing-status" aria-live="polite"></p>
+                </div>
                 <div id="distributor-prices-list" class="distributor-prices-list"></div>
-                <button id="btn-save-distributor-prices" class="admin-primary" type="button">Guardar precios</button>
+                <div class="pricing-actions">
+                    <span class="pricing-actions-hint">Los cambios se aplican a todos los distribuidores activos.</span>
+                    <button id="btn-save-distributor-prices" class="admin-primary pricing-save" type="button">Guardar precios</button>
+                </div>
             </section>
 
             <div id="admin-catalog-panel" data-admin-panel="catalog" hidden>

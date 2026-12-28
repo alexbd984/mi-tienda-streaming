@@ -2654,3 +2654,307 @@ header h1 {
     text-transform: uppercase;
 }
 
+
+/* ===== Rediseño de la sección Precios distribuidor ===== */
+.distributor-pricing-panel {
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid #e7eaf2;
+    border-radius: 18px;
+    background: #fff;
+}
+
+.distributor-pricing-panel .pricing-hero {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding: 22px 26px;
+    background:
+        radial-gradient(120% 160% at 100% 0%, rgba(130, 148, 255, 0.35) 0%, rgba(130, 148, 255, 0) 55%),
+        linear-gradient(135deg, #1f2a52 0%, #38478c 55%, #4b5bd0 100%);
+    color: #fff;
+}
+
+.pricing-eyebrow {
+    display: inline-block;
+    margin-bottom: 7px;
+    color: #b9c4ff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.1px;
+    text-transform: uppercase;
+}
+
+.admin-page .distributor-pricing-panel .pricing-hero h2 {
+    margin: 0 0 8px;
+    color: #fff;
+    font-size: clamp(22px, 2.4vw, 28px);
+    letter-spacing: -0.03em;
+}
+
+.pricing-hero .panel-intro {
+    max-width: 660px;
+    margin: 0;
+    color: #d3daf0;
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+.pricing-hero .admin-secondary {
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    font-weight: 700;
+}
+
+.pricing-hero .admin-secondary:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.24);
+}
+
+.distributor-pricing-panel .pricing-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    min-height: 44px;
+    padding: 10px 26px;
+    border-bottom: 1px solid #eef0f7;
+    background: #fafbff;
+}
+
+.pricing-count {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #e8ecfb;
+    color: #3f4ea8;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.distributor-pricing-panel .pricing-status {
+    margin: 0;
+    color: #5b6785;
+    font-size: 13px;
+    text-align: right;
+}
+
+.distributor-pricing-panel .distributor-prices-list {
+    display: grid;
+    gap: 20px;
+    margin: 0;
+    padding: 20px 26px 22px;
+}
+
+.price-group {
+    display: grid;
+    gap: 12px;
+}
+
+.price-group-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.price-group-title {
+    margin: 0;
+    color: #2b3554;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+
+.price-group-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 26px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #eef1f9;
+    color: #5b6785;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.price-group-head::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #edf0f7;
+}
+
+.price-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+    gap: 12px;
+}
+
+.price-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid #e6eaf4;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(31, 42, 77, 0.05);
+    transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.price-card:hover {
+    border-color: #cfd7f2;
+    box-shadow: 0 10px 22px rgba(31, 42, 77, 0.09);
+    transform: translateY(-1px);
+}
+
+.price-card.is-combo {
+    border-color: #d4dbf8;
+    background: linear-gradient(180deg, #f8f9ff 0%, #ffffff 55%);
+}
+
+.price-card-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.price-card-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #eef1f9;
+    color: #5b6785;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+}
+
+.price-card.is-combo .price-card-tag {
+    background: #e7ecff;
+    color: #3f51c9;
+}
+
+.price-card-tag.is-agotado {
+    background: #fdecea;
+    color: #b42318;
+}
+
+
+.admin-page .distributor-pricing-panel .price-card-name {
+    display: block;
+    color: #20283a;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.distributor-pricing-panel .distributor-price-info {
+    display: grid;
+    gap: 3px;
+}
+
+.distributor-pricing-panel .distributor-price-info small {
+    color: #78829a;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.distributor-pricing-panel .distributor-price-field {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+    margin-top: auto;
+}
+
+.distributor-pricing-panel .distributor-price-field .price-field-label {
+    color: #78829a;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.distributor-pricing-panel .distributor-price-field input {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid #dfe4f1;
+    border-radius: 10px;
+    background: #fff;
+    color: #232d46;
+    font-size: 15px;
+    font-weight: 800;
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.distributor-pricing-panel .distributor-price-field input:focus {
+    outline: none;
+    border-color: #6678e5;
+    box-shadow: 0 0 0 3px rgba(102, 120, 229, 0.16);
+}
+
+.distributor-pricing-panel .price-card-margin {
+    color: #1c7a46;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.distributor-pricing-panel .price-card-margin.is-warning {
+    color: #b42318;
+}
+
+.distributor-pricing-panel .pricing-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 14px 26px;
+    border-top: 1px solid #eef0f7;
+    background: #fafbff;
+}
+
+.pricing-actions-hint {
+    color: #78829a;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.distributor-pricing-panel .pricing-save {
+    min-width: 190px;
+}
+
+@media (max-width: 640px) {
+    .distributor-pricing-panel .pricing-hero {
+        padding: 18px;
+    }
+
+    .distributor-pricing-panel .pricing-summary,
+    .distributor-pricing-panel .distributor-prices-list,
+    .distributor-pricing-panel .pricing-actions {
+        padding-left: 18px;
+        padding-right: 18px;
+    }
+
+    .distributor-pricing-panel .pricing-status {
+        text-align: left;
+    }
+
+    .distributor-pricing-panel .pricing-save {
+        width: 100%;
+    }
+}
+

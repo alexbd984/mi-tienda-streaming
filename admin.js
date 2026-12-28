@@ -1187,6 +1187,27 @@ async function loadProducts() {
     }
 }
 
+function actualizarMargenPrecio(card) {
+    const input = card?.querySelector("[data-distributor-price]");
+    const margen = card?.querySelector(".price-card-margin");
+    if (!input || !margen) return;
+    const precioCliente = Number(card.dataset.clientPrice) || 0;
+    const precio = Number(input.value);
+    if (!Number.isFinite(precio) || precio <= 0) {
+        margen.textContent = "";
+        margen.className = "price-card-margin";
+        return;
+    }
+    const diferencia = precioCliente - precio;
+    if (diferencia >= 0) {
+        margen.textContent = `Ganancia del distribuidor: ${formatPrice(diferencia)}`;
+        margen.className = "price-card-margin";
+    } else {
+        margen.textContent = `Queda ${formatPrice(Math.abs(diferencia))} por encima del precio al cliente`;
+        margen.className = "price-card-margin is-warning";
+    }
+}
+
 function renderPreciosDistribuidores(products, combos = []) {
     const lista = elemento("distributor-prices-list");
     if (!lista) return;
@@ -1195,21 +1216,34 @@ function renderPreciosDistribuidores(products, combos = []) {
     );
     const ordenados = ordenar(products);
     const combosOrdenados = ordenar(combos);
+    const contador = elemento("distributor-prices-count");
+    if (contador) {
+        const partes = [];
+        if (ordenados.length) partes.push(`${ordenados.length} producto${ordenados.length === 1 ? "" : "s"}`);
+        if (combosOrdenados.length) partes.push(`${combosOrdenados.length} combo${combosOrdenados.length === 1 ? "" : "s"}`);
+        contador.textContent = partes.length ? partes.join(" · ") : "Sin elementos";
+    }
     if (!ordenados.length && !combosOrdenados.length) {
         lista.replaceChildren(crearElemento("p", "admin-empty", "Aún no hay productos en el catálogo."));
         return;
     }
-    const crearFila = (entry, esCombo) => {
-        const row = crearElemento("div", "distributor-price-row");
+    const crearTarjeta = (entry, esCombo) => {
+        const precioCliente = Number(entry.precio) || 0;
+        const card = crearElemento("article", esCombo ? "price-card is-combo" : "price-card");
+        card.dataset.clientPrice = String(precioCliente);
+        const head = crearElemento("div", "price-card-head");
+        head.append(crearElemento("span", "price-card-tag", esCombo ? "Combo" : "Producto"));
+        if (entry.agotado) head.append(crearElemento("span", "price-card-tag is-agotado", "Agotado"));
+
         const info = crearElemento("div", "distributor-price-info");
-        info.append(
-            crearElemento("strong", "", esCombo ? `Combo: ${entry.nombre}` : entry.nombre),
-            crearElemento("small", "", `Precio al cliente: ${formatPrice(Number(entry.precio) || 0)}`)
-        );
+        const nombre = crearElemento("strong", "price-card-name", entry.nombre);
+        nombre.title = entry.nombre;
+        info.append(nombre, crearElemento("small", "", `Precio al cliente: ${formatPrice(precioCliente)}`));
+
         const field = crearElemento("label", "distributor-price-field");
         const valor = Number.isFinite(Number(entry.precioDistribuidor)) && Number(entry.precioDistribuidor) > 0
             ? Number(entry.precioDistribuidor)
-            : Number(entry.precio) || 0;
+            : precioCliente;
         const input = document.createElement("input");
         input.type = "number";
         input.min = "0.01";
@@ -1218,20 +1252,28 @@ function renderPreciosDistribuidores(products, combos = []) {
         input.dataset.distributorPrice = String(entry.id);
         if (esCombo) input.dataset.distributorPriceType = "combo";
         input.setAttribute("aria-label", `Precio para distribuidores de ${esCombo ? "combo " : ""}${entry.nombre}`);
-        field.append(crearElemento("span", "", "Precio distribuidor"), input);
-        row.append(info, field);
-        return row;
+        const margen = crearElemento("span", "price-card-margin");
+        field.append(crearElemento("span", "price-field-label", "Precio distribuidor"), input, margen);
+        card.append(head, info, field);
+        actualizarMargenPrecio(card);
+        return card;
     };
-    const filas = [];
-    if (ordenados.length) {
-        filas.push(crearElemento("p", "distributor-price-group", "Productos"));
-        filas.push(...ordenados.map(product => crearFila(product, false)));
-    }
-    if (combosOrdenados.length) {
-        filas.push(crearElemento("p", "distributor-price-group", "Combos"));
-        filas.push(...combosOrdenados.map(combo => crearFila(combo, true)));
-    }
-    lista.replaceChildren(...filas);
+    const crearGrupo = (titulo, entries, esCombo) => {
+        const grupo = crearElemento("section", "price-group");
+        const head = crearElemento("header", "price-group-head");
+        head.append(
+            crearElemento("h3", "price-group-title", titulo),
+            crearElemento("span", "price-group-count", String(entries.length))
+        );
+        const grid = crearElemento("div", "price-cards");
+        grid.append(...entries.map(entry => crearTarjeta(entry, esCombo)));
+        grupo.append(head, grid);
+        return grupo;
+    };
+    const grupos = [];
+    if (ordenados.length) grupos.push(crearGrupo("Productos", ordenados, false));
+    if (combosOrdenados.length) grupos.push(crearGrupo("Combos", combosOrdenados, true));
+    lista.replaceChildren(...grupos);
 }
 
 async function cargarPreciosDistribuidores() {
@@ -1291,6 +1333,12 @@ async function guardarPreciosDistribuidores() {
 
 elemento("distributor-prices-refresh")?.addEventListener("click", cargarPreciosDistribuidores);
 elemento("btn-save-distributor-prices")?.addEventListener("click", guardarPreciosDistribuidores);
+elemento("distributor-prices-list")?.addEventListener("input", event => {
+    const input = event.target.closest("[data-distributor-price]");
+    if (!input) return;
+    const card = input.closest(".price-card");
+    if (card) actualizarMargenPrecio(card);
+});
 
 function clearPreview() {
     if (previewObjectUrl) {
