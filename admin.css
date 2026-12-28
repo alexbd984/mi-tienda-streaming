@@ -2643,3 +2643,14 @@ header h1 {
     min-height: 42px;
 }
 
+
+/* Titulos de grupo en Precios distribuidor (Productos / Combos) */
+.distributor-price-group {
+    margin: 4px 0 0;
+    color: #5b6785;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+}
+

@@ -419,14 +419,35 @@ async function syncComboToDistributors(combo, action) {
         }
         if (action === "create") {
             if (distributor.combos.some(item => Number(item?.id) === Number(combo.id))) continue;
-            distributor.combos.push({ ...combo });
+            const precioAdmin = productDistributorPrice(combo);
+            distributor.combos.push({
+                id: combo.id,
+                nombre: combo.nombre,
+                descripcion: combo.descripcion,
+                imagen: combo.imagen,
+                precio: precioAdmin,
+                precioAdmin
+            });
             changed = true;
             continue;
         }
         distributor.combos = distributor.combos.map(item => {
             if (Number(item?.id) !== Number(combo.id)) return item;
             changed = true;
-            return { ...item, ...combo };
+            const previousAdmin = Number.isFinite(Number(item.precioAdmin)) && Number(item.precioAdmin) > 0
+                ? Number(item.precioAdmin)
+                : Number(item.precio) || 0;
+            const newAdmin = productDistributorPrice(combo);
+            const currentPrice = Number(item.precio) || 0;
+            const precio = currentPrice === previousAdmin ? newAdmin : currentPrice;
+            return {
+                ...item,
+                nombre: combo.nombre,
+                descripcion: combo.descripcion,
+                imagen: combo.imagen,
+                precioAdmin: newAdmin,
+                precio
+            };
         });
     }
     if (changed) await writeDistributors(list);
@@ -582,7 +603,11 @@ function readDistributors() {
             updated = true;
         }
         if (!Array.isArray(distributor.combos)) {
-            distributor.combos = initialCombos.map(combo => ({ ...combo }));
+            distributor.combos = initialCombos.map(combo => {
+                const { precioDistribuidor, ...resto } = combo;
+                const precioAdmin = productDistributorPrice(combo);
+                return { ...resto, precio: precioAdmin, precioAdmin };
+            });
             updated = true;
         }
         if (!distributor.paymentAccounts || typeof distributor.paymentAccounts !== "object") {
@@ -999,51 +1024,72 @@ async function handleRequest(req, res) {
             const data = JSON.parse((await readBody(req, 128 * 1024)).toString("utf8"));
             const items = Array.isArray(data.items) ? data.items : [];
             const products = readProducts();
+            const combos = readCombos();
             const pricesById = new Map();
+            const comboPricesById = new Map();
             for (const item of items) {
-                const product = products.find(entry => Number(entry.id) === Number(item?.id));
-                if (!product) continue;
+                const esCombo = item?.tipo === "combo";
+                const catalogo = esCombo ? combos : products;
+                const entry = catalogo.find(product => Number(product.id) === Number(item?.id));
+                if (!entry) continue;
                 const price = Number(item?.precioDistribuidor);
                 if (!Number.isFinite(price) || price < 0.01 || price > 100000000) {
                     sendJson(res, 400, { error: "Revisa los precios para distribuidores." });
                     return;
                 }
-                product.precioDistribuidor = price;
-                pricesById.set(Number(product.id), price);
+                entry.precioDistribuidor = price;
+                (esCombo ? comboPricesById : pricesById).set(Number(entry.id), price);
             }
-            if (!pricesById.size) {
+            if (!pricesById.size && !comboPricesById.size) {
                 sendJson(res, 400, { error: "No hay productos para actualizar." });
                 return;
             }
-            await writeProducts(products);
+            if (pricesById.size) await writeProducts(products);
+            if (comboPricesById.size) await writeCombos(combos);
             const distributors = readDistributors();
             let distributorsChanged = false;
             for (const distributor of distributors) {
-                if (!Array.isArray(distributor.products)) continue;
-                distributor.products = distributor.products.map(product => {
-                    const newAdminPrice = pricesById.get(Number(product.id));
-                    if (newAdminPrice === undefined) return product;
-                    distributorsChanged = true;
-                    const previousAdmin = Number.isFinite(Number(product.precioAdmin)) && Number(product.precioAdmin) > 0
-                        ? Number(product.precioAdmin)
-                        : Number(product.precio) || 0;
-                    const currentPrice = Number(product.precio) || 0;
-                    const precio = currentPrice === previousAdmin ? newAdminPrice : currentPrice;
-                    return {
-                        ...product,
-                        precioAdmin: newAdminPrice,
-                        precio
-                    };
-                });
+                if (Array.isArray(distributor.products)) {
+                    distributor.products = distributor.products.map(product => {
+                        const newAdminPrice = pricesById.get(Number(product.id));
+                        if (newAdminPrice === undefined) return product;
+                        distributorsChanged = true;
+                        const previousAdmin = Number.isFinite(Number(product.precioAdmin)) && Number(product.precioAdmin) > 0
+                            ? Number(product.precioAdmin)
+                            : Number(product.precio) || 0;
+                        const currentPrice = Number(product.precio) || 0;
+                        const precio = currentPrice === previousAdmin ? newAdminPrice : currentPrice;
+                        return { ...product, precioAdmin: newAdminPrice, precio };
+                    });
+                }
+                if (Array.isArray(distributor.combos)) {
+                    distributor.combos = distributor.combos.map(combo => {
+                        const newAdminPrice = comboPricesById.get(Number(combo.id));
+                        if (newAdminPrice === undefined) return combo;
+                        distributorsChanged = true;
+                        const previousAdmin = Number.isFinite(Number(combo.precioAdmin)) && Number(combo.precioAdmin) > 0
+                            ? Number(combo.precioAdmin)
+                            : Number(combo.precio) || 0;
+                        const currentPrice = Number(combo.precio) || 0;
+                        const precio = currentPrice === previousAdmin ? newAdminPrice : currentPrice;
+                        return { ...combo, precioAdmin: newAdminPrice, precio };
+                    });
+                }
             }
             if (distributorsChanged) await writeDistributors(distributors);
             sendJson(res, 200, {
-                updated: pricesById.size,
+                updated: pricesById.size + comboPricesById.size,
                 products: products.map(product => ({
                     id: product.id,
                     nombre: product.nombre,
                     precio: product.precio,
                     precioDistribuidor: product.precioDistribuidor ?? null
+                })),
+                combos: combos.map(combo => ({
+                    id: combo.id,
+                    nombre: combo.nombre,
+                    precio: combo.precio,
+                    precioDistribuidor: combo.precioDistribuidor ?? null
                 }))
             });
         } catch (error) {
@@ -1850,7 +1896,11 @@ async function handleRequest(req, res) {
                     const precioAdmin = productDistributorPrice(product);
                     return { ...resto, precio: precioAdmin, precioAdmin };
                 }),
-                combos: readCombos().map(combo => ({ ...combo })),
+                combos: readCombos().map(combo => {
+                    const { precioDistribuidor, ...resto } = combo;
+                    const precioAdmin = productDistributorPrice(combo);
+                    return { ...resto, precio: precioAdmin, precioAdmin };
+                }),
                 paymentAccounts: cloneInitialPaymentAccounts(),
                 storefront: { name: storeName || name, logo: "", favicon: "" }
             };

@@ -1187,47 +1187,63 @@ async function loadProducts() {
     }
 }
 
-function renderPreciosDistribuidores(products) {
+function renderPreciosDistribuidores(products, combos = []) {
     const lista = elemento("distributor-prices-list");
     if (!lista) return;
-    const ordenados = [...(Array.isArray(products) ? products : [])].sort((left, right) =>
+    const ordenar = entries => [...(Array.isArray(entries) ? entries : [])].sort((left, right) =>
         String(left?.nombre || "").localeCompare(String(right?.nombre || ""), "es", { sensitivity: "base" })
     );
-    if (!ordenados.length) {
+    const ordenados = ordenar(products);
+    const combosOrdenados = ordenar(combos);
+    if (!ordenados.length && !combosOrdenados.length) {
         lista.replaceChildren(crearElemento("p", "admin-empty", "Aún no hay productos en el catálogo."));
         return;
     }
-    lista.replaceChildren(...ordenados.map(product => {
+    const crearFila = (entry, esCombo) => {
         const row = crearElemento("div", "distributor-price-row");
         const info = crearElemento("div", "distributor-price-info");
         info.append(
-            crearElemento("strong", "", product.nombre),
-            crearElemento("small", "", `Precio al cliente en tu tienda: ${formatPrice(Number(product.precio) || 0)}`)
+            crearElemento("strong", "", esCombo ? `Combo: ${entry.nombre}` : entry.nombre),
+            crearElemento("small", "", `Precio al cliente: ${formatPrice(Number(entry.precio) || 0)}`)
         );
         const field = crearElemento("label", "distributor-price-field");
-        const valor = Number.isFinite(Number(product.precioDistribuidor)) && Number(product.precioDistribuidor) > 0
-            ? Number(product.precioDistribuidor)
-            : Number(product.precio) || 0;
+        const valor = Number.isFinite(Number(entry.precioDistribuidor)) && Number(entry.precioDistribuidor) > 0
+            ? Number(entry.precioDistribuidor)
+            : Number(entry.precio) || 0;
         const input = document.createElement("input");
         input.type = "number";
         input.min = "0.01";
         input.step = "0.01";
         input.value = String(valor);
-        input.dataset.distributorPrice = String(product.id);
-        input.setAttribute("aria-label", `Precio para distribuidores de ${product.nombre}`);
+        input.dataset.distributorPrice = String(entry.id);
+        if (esCombo) input.dataset.distributorPriceType = "combo";
+        input.setAttribute("aria-label", `Precio para distribuidores de ${esCombo ? "combo " : ""}${entry.nombre}`);
         field.append(crearElemento("span", "", "Precio distribuidor"), input);
         row.append(info, field);
         return row;
-    }));
+    };
+    const filas = [];
+    if (ordenados.length) {
+        filas.push(crearElemento("p", "distributor-price-group", "Productos"));
+        filas.push(...ordenados.map(product => crearFila(product, false)));
+    }
+    if (combosOrdenados.length) {
+        filas.push(crearElemento("p", "distributor-price-group", "Combos"));
+        filas.push(...combosOrdenados.map(combo => crearFila(combo, true)));
+    }
+    lista.replaceChildren(...filas);
 }
 
 async function cargarPreciosDistribuidores() {
     const estado = elemento("distributor-prices-status");
     if (!estado) return;
-    estado.textContent = "Cargando productos...";
+    estado.textContent = "Cargando productos y combos...";
     try {
-        const products = await request("/api/admin/products");
-        renderPreciosDistribuidores(products);
+        const [products, combos] = await Promise.all([
+            request("/api/admin/products"),
+            request("/api/admin/combos")
+        ]);
+        renderPreciosDistribuidores(products, combos);
         estado.textContent = "";
     } catch (error) {
         estado.textContent = error.message;
@@ -1251,7 +1267,11 @@ async function guardarPreciosDistribuidores() {
             input.focus();
             return;
         }
-        items.push({ id: Number(input.dataset.distributorPrice), precioDistribuidor: price });
+        items.push({
+            id: Number(input.dataset.distributorPrice),
+            precioDistribuidor: price,
+            ...(input.dataset.distributorPriceType === "combo" ? { tipo: "combo" } : {})
+        });
     }
     boton.disabled = true;
     estado.textContent = "Guardando precios...";
@@ -1261,7 +1281,7 @@ async function guardarPreciosDistribuidores() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ items })
         });
-        estado.textContent = `Precios actualizados para ${result.updated} producto${result.updated === 1 ? "" : "s"}.`;
+        estado.textContent = `Precios actualizados para ${result.updated} producto${result.updated === 1 ? "" : "s"} y combo${result.updated === 1 ? "" : "s"} del catálogo.`;
     } catch (error) {
         estado.textContent = error.message;
     } finally {
