@@ -2964,7 +2964,7 @@ body.admin-page,
 body.distributor-page {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto 1fr auto;
     justify-items: center;
     align-content: start;
     gap: clamp(16px, 2vw, 24px);
@@ -3142,5 +3142,26 @@ body.distributor-page {
 .stats-reset:hover:not(:disabled) {
     background: #ffecea;
     transform: none;
+}
+
+
+/* Pie de página con copyright */
+.site-footer {
+    width: min(1320px, 100%);
+    margin: 0 auto;
+    padding: 14px 18px;
+    border: 1px solid #e8ebf3;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.92);
+    color: #6b768d;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    text-align: center;
+    box-shadow: 0 6px 18px rgba(31, 42, 77, 0.05);
+}
+
+.site-footer p {
+    margin: 0;
 }
 
