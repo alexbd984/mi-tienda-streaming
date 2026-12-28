@@ -3094,3 +3094,19 @@ body.distributor-page {
     }
 }
 
+
+/* Secciones internas del catálogo (Productos / Combos) en grid */
+#admin-productos-section,
+#admin-combos-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 16px;
+}
+
+#admin-productos-section > *,
+#admin-combos-section > * {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+

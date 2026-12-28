@@ -1876,7 +1876,7 @@ function clearComboPreview() {
 
 function setCatalogoTabProducto(tab) {
     const esCombos = tab === "combos";
-    elemento("catalogo-productos").hidden = esCombos;
+    elemento("admin-productos-section").hidden = esCombos;
     elemento("admin-combos-section").hidden = !esCombos;
     elemento("admin-catalog-tab-productos").classList.toggle("is-active", !esCombos);
     elemento("admin-catalog-tab-productos").setAttribute("aria-pressed", String(!esCombos));

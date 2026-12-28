@@ -152,37 +152,39 @@
                             <button id="btn-nuevo" class="admin-primary" type="button">Agregar producto</button>
                         </div>
                     </div>
-                    <div class="catalog-toolbar">
-                        <label class="catalog-search">
-                            <span class="sr-only">Buscar productos en el catálogo</span>
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <circle cx="10.8" cy="10.8" r="6.8"></circle>
-                                <path d="m16 16 4.5 4.5"></path>
-                            </svg>
-                            <input id="catalog-search" type="search" placeholder="Buscar en el catálogo..." autocomplete="off" aria-controls="admin-products">
-                        </label>
+                    <div id="admin-productos-section">
+                        <div class="catalog-toolbar">
+                            <label class="catalog-search">
+                                <span class="sr-only">Buscar productos en el catálogo</span>
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <circle cx="10.8" cy="10.8" r="6.8"></circle>
+                                    <path d="m16 16 4.5 4.5"></path>
+                                </svg>
+                                <input id="catalog-search" type="search" placeholder="Buscar en el catálogo..." autocomplete="off" aria-controls="admin-products">
+                            </label>
+                        </div>
+                        <p id="products-status" class="admin-status" aria-live="polite"></p>
+                        <div id="admin-products" class="admin-products"></div>
                     </div>
-                    <p id="products-status" class="admin-status" aria-live="polite"></p>
-                    <div id="admin-products" class="admin-products"></div>
-                </section>
 
-                <section id="admin-combos-section" class="admin-panel admin-catalog" aria-labelledby="admin-combos-title" hidden>
-                    <div class="catalog-header">
-                        <h2 id="admin-combos-title" class="catalog-heading">Catálogo de combos</h2>
-                        <button id="btn-nuevo-combo" class="admin-primary" type="button">Agregar combo</button>
-                    </div>
-                    <div class="catalog-toolbar">
-                        <label class="catalog-search">
-                            <span class="sr-only">Buscar combos en el catálogo</span>
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <circle cx="10.8" cy="10.8" r="6.8"></circle>
-                                <path d="m16 16 4.5 4.5"></path>
-                            </svg>
-                            <input id="combo-search" type="search" placeholder="Buscar combos..." autocomplete="off" aria-controls="admin-combos">
-                        </label>
-                    </div>
-                    <p id="combos-status" class="admin-status" aria-live="polite"></p>
-                    <div id="admin-combos" class="admin-products"></div>
+                    <section id="admin-combos-section" aria-labelledby="admin-combos-title" hidden>
+                        <div class="catalog-header">
+                            <h2 id="admin-combos-title" class="catalog-heading">Catálogo de combos</h2>
+                            <button id="btn-nuevo-combo" class="admin-primary" type="button">Agregar combo</button>
+                        </div>
+                        <div class="catalog-toolbar">
+                            <label class="catalog-search">
+                                <span class="sr-only">Buscar combos en el catálogo</span>
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <circle cx="10.8" cy="10.8" r="6.8"></circle>
+                                    <path d="m16 16 4.5 4.5"></path>
+                                </svg>
+                                <input id="combo-search" type="search" placeholder="Buscar combos..." autocomplete="off" aria-controls="admin-combos">
+                            </label>
+                        </div>
+                        <p id="combos-status" class="admin-status" aria-live="polite"></p>
+                        <div id="admin-combos" class="admin-products"></div>
+                    </section>
                 </section>
 
                 <form id="combo-form" class="admin-panel product-form" hidden>
