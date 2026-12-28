@@ -1510,11 +1510,18 @@ function setCatalogoTabProducto(tab) {
     const esCombos = tab === "combos";
     elemento("distributor-productos-section").hidden = esCombos;
     elemento("distributor-combos-section").hidden = !esCombos;
+    elemento("distributor-catalog-title").textContent = esCombos ? "Catálogo de combos" : "Catálogo de productos";
+    elemento("product-form-toggle").hidden = esCombos;
+    elemento("combo-form-toggle").hidden = !esCombos;
     elemento("distributor-catalog-tab-productos").classList.toggle("is-active", !esCombos);
     elemento("distributor-catalog-tab-productos").setAttribute("aria-pressed", String(!esCombos));
     elemento("distributor-catalog-tab-combos").classList.toggle("is-active", esCombos);
     elemento("distributor-catalog-tab-combos").setAttribute("aria-pressed", String(esCombos));
-    if (!esCombos) closeComboForm();
+    if (esCombos) {
+        closeProductForm();
+    } else {
+        closeComboForm();
+    }
 }
 
 function renderCombos(combos) {
