@@ -3110,3 +3110,24 @@ body.distributor-page {
     margin-bottom: 0;
 }
 
+
+/* Ganancia en pedidos y estadísticas */
+.admin-order-profit {
+    color: #1c7a46 !important;
+    font-weight: 700;
+}
+
+.admin-order-summary .admin-order-profit {
+    margin-top: 3px;
+    font-size: 13px;
+}
+
+.stats-kpi-highlight {
+    border-color: #bfe3cd;
+    background: linear-gradient(180deg, #f3fbf6 0%, #ffffff 70%);
+}
+
+.stats-kpi-highlight .stats-kpi-value {
+    color: #176b3a;
+}
+

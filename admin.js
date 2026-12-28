@@ -444,6 +444,16 @@ function formatPrice(value) {
     }).format(value);
 }
 
+function calcularGananciaPedido(order) {
+    if (!order || !Array.isArray(order.productos)) return 0;
+    return order.productos.reduce((total, item) => {
+        const costo = Number(item?.precioAdmin);
+        if (!Number.isFinite(costo) || costo < 0) return total;
+        const cantidad = Number(item?.cantidad) || 0;
+        return total + ((Number(item?.precio) || 0) - costo) * cantidad;
+    }, 0);
+}
+
 function setPaymentAccountControlsDisabled(disabled) {
     elemento("payment-accounts-form").querySelectorAll("input, button, select").forEach(control => {
         control.disabled = disabled;
@@ -623,6 +633,9 @@ function renderOrders(orders) {
         if (order.distributorName) {
             summary.append(crearElemento("p", "admin-order-distributor", `Distribuidor: ${order.distributorName}`));
         }
+        if (order.distributorId) {
+            summary.append(crearElemento("p", "admin-order-profit", `Ganancia del distribuidor: ${formatPrice(calcularGananciaPedido(order))}`));
+        }
 
         const actions = crearElemento("div", "admin-order-summary-actions");
         actions.append(crearElemento("span", "", order.status === "delivered" ? "Archivado" : "Pendiente"));
@@ -677,6 +690,9 @@ function renderOrderDetails(order, openDialog = true) {
         items.append(crearElemento("li", "", `${product.nombre} x${product.cantidad} — ${formatPrice(product.subtotal)}`));
     });
     card.append(items, crearElemento("p", "admin-order-total", `Total: ${formatPrice(order.total)}`));
+    if (order.distributorId) {
+        card.append(crearElemento("p", "admin-order-profit", `Ganancia del distribuidor: ${formatPrice(calcularGananciaPedido(order))}`));
+    }
 
     if (order.comprobante) {
         const receiptUrl = `/api/admin/orders/${encodeURIComponent(order.id)}/receipt`;
@@ -908,6 +924,7 @@ function renderKpisEstadisticas(totales, visitas) {
     if (!contenedor) return;
     const items = [
         { label: "Ingresos totales", value: formatPrice(totales.revenue || 0), hint: `Entregados: ${formatPrice(totales.deliveredRevenue || 0)}` },
+        { label: "Ganancia distribuidores", value: formatPrice(totales.ganancia || 0), hint: `Entregada: ${formatPrice(totales.deliveredGanancia || 0)} · Pendiente: ${formatPrice(totales.pendingGanancia || 0)}`, highlight: true },
         { label: "Pedidos", value: String(totales.orders || 0), hint: `${totales.delivered || 0} entregados · ${totales.pending || 0} pendientes` },
         { label: "Ticket promedio", value: formatPrice(totales.averageTicket || 0), hint: `${totales.unitsSold || 0} unidades vendidas` },
         { label: "Por entregar", value: formatPrice(totales.pendingRevenue || 0), hint: `${totales.pending || 0} pedidos pendientes` }
@@ -926,6 +943,7 @@ function renderKpisEstadisticas(totales, visitas) {
     }
     contenedor.replaceChildren(...items.map(item => {
         const card = crearElemento("article", "stats-kpi");
+        if (item.highlight) card.classList.add("stats-kpi-highlight");
         card.append(
             crearElemento("span", "stats-kpi-label", item.label),
             crearElemento("strong", "stats-kpi-value", item.value),
@@ -1056,7 +1074,7 @@ async function cargarEstadisticas() {
         renderBarrasEstadisticas("stats-top-products", (datos.topProducts || []).map(producto => ({
             nombre: producto.nombre,
             valor: producto.ingresos,
-            texto: `${formatPrice(producto.ingresos)} · ${producto.unidades} u.`
+            texto: `${formatPrice(producto.ingresos)} · ${producto.unidades} u.${Number(producto.ganancia) ? ` · gan. ${formatPrice(producto.ganancia)}` : ""}`
         })), "Aún no hay productos vendidos.");
         renderBarrasEstadisticas("stats-payment-methods", (datos.paymentMethods || []).map(metodo => ({
             nombre: metodo.nombre,
@@ -1067,7 +1085,7 @@ async function cargarEstadisticas() {
             renderBarrasEstadisticas("stats-distributors", (datos.distributors || []).map(origen => ({
                 nombre: origen.nombre,
                 valor: origen.ingresos,
-                texto: `${formatPrice(origen.ingresos)} · ${origen.pedidos} ped.${origen.visitas !== undefined ? ` · ${origen.visitas} vis.` : ""}`
+                texto: `${formatPrice(origen.ingresos)} · ${origen.pedidos} ped.${origen.visitas !== undefined ? ` · ${origen.visitas} vis.` : ""}${Number(origen.ganancia) ? ` · gan. ${formatPrice(origen.ganancia)}` : ""}`
             })), "Sin ventas por origen todavía.");
         }
         estado.textContent = "";
