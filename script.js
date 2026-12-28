@@ -400,7 +400,7 @@ function pintarProductos(contenedor) {
             addButton.disabled = true;
             addButton.textContent = "Combo agotado";
         } else {
-            addButton.textContent = "Agregar al carrito";
+            addButton.textContent = "Comprar";
             addButton.addEventListener("click", () => agregarCarrito(combo.id, true));
         }
         info.append(brand, name, rating, price, addButton);
@@ -444,7 +444,7 @@ function pintarProductos(contenedor) {
             addButton.disabled = true;
             addButton.textContent = "Producto agotado";
         } else {
-            addButton.textContent = "Agregar al carrito";
+            addButton.textContent = "Comprar";
             addButton.addEventListener("click", () => agregarCarrito(producto.id, false));
         }
         info.append(brand, name, rating, price, addButton);
@@ -890,6 +890,14 @@ function setVistaCatalogo(vista) {
 
 document.getElementById("store-tab-productos").addEventListener("click", () => setVistaCatalogo("productos"));
 document.getElementById("store-tab-combos").addEventListener("click", () => setVistaCatalogo("combos"));
+
+document.getElementById("btn-ver-todos")?.addEventListener("click", () => {
+    busquedaCatalogo = "";
+    const buscador = document.querySelector(".catalog-search input");
+    if (buscador) buscador.value = "";
+    setVistaCatalogo("productos");
+    document.getElementById("catalogo")?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
 
 cargarCarrito();
 actualizarCarrito();
