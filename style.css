@@ -1332,3 +1332,84 @@ header h1 {
     box-shadow: 0 6px 16px rgba(76, 95, 215, 0.32);
 }
 
+
+/* ===== Layout general con CSS Grid responsive (tienda para clientes) ===== */
+body.store-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    justify-items: center;
+    align-content: start;
+    gap: clamp(14px, 2vw, 24px);
+    min-height: 100vh;
+}
+
+.store-page .store-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px 18px;
+    width: min(1320px, 100%);
+    margin: 0;
+}
+
+.store-page .store-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+    width: min(1320px, 100%);
+    gap: clamp(12px, 1.6vw, 18px);
+}
+
+.store-page .store-main > * {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.store-page .store-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 0;
+}
+
+.store-page .productos-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 1fr));
+    gap: clamp(12px, 1.4vw, 18px);
+}
+
+@media (min-width: 701px) and (max-width: 1024px) {
+    .store-page .productos-grid {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .store-page .store-header {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .store-page .store-main {
+        gap: 12px;
+    }
+
+    .store-page .productos-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+}
+
+@media (max-width: 380px) {
+    .store-page .productos-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (min-width: 1500px) {
+    .store-page .productos-grid {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+    }
+}
+

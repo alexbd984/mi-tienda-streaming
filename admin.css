@@ -2958,3 +2958,139 @@ header h1 {
     }
 }
 
+
+/* ===== Layout general con CSS Grid responsive (admin y panel distribuidor) ===== */
+body.admin-page,
+body.distributor-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    justify-items: center;
+    align-content: start;
+    gap: clamp(16px, 2vw, 24px);
+    min-height: 100vh;
+}
+
+.admin-page > header.admin-header,
+.distributor-page > header.distributor-header {
+    width: min(1320px, 100%);
+    margin: 0;
+}
+
+.admin-main,
+.distributor-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+    gap: clamp(16px, 2vw, 22px);
+    width: min(1320px, 100%);
+    padding-bottom: 50px;
+}
+
+#dashboard,
+#distributor-dashboard {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: clamp(16px, 2vw, 20px);
+}
+
+.admin-page .admin-panel,
+.distributor-page .distributor-content-panel,
+#admin-catalog-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 16px;
+}
+
+.admin-page .admin-panel > *,
+.distributor-page .distributor-content-panel > *,
+#admin-catalog-panel > * {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+/* Precios distribuidor mantiene sus bloques pegados (hero, resumen, lista y acciones) */
+.admin-page .distributor-pricing-panel {
+    gap: 0;
+}
+
+/* Navegación del panel en cuadrícula que se adapta al ancho */
+.distributor-dashboard-nav,
+.admin-dashboard-nav {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr));
+    align-items: stretch;
+    gap: 8px;
+}
+
+.distributor-page .distributor-dashboard-nav button,
+.admin-page .admin-dashboard-nav button {
+    width: 100%;
+    padding: 10px 12px;
+    white-space: normal;
+    line-height: 1.25;
+}
+
+/* Pedidos en columnas que se adaptan al ancho */
+.admin-orders-list {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    align-items: start;
+}
+
+.admin-orders-list > .admin-order-empty {
+    grid-column: 1 / -1;
+}
+
+.admin-order-summary {
+    flex-wrap: wrap;
+    align-items: flex-start;
+}
+
+.admin-order-summary-actions {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+/* Cuentas de pago en cuadrícula que se adapta al ancho */
+#payment-accounts-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+    align-items: start;
+    gap: 15px;
+}
+
+#payment-accounts-form > #payment-accounts-status,
+#payment-accounts-form > .payment-account-actions,
+#payment-accounts-form > .payment-delete-actions {
+    grid-column: 1 / -1;
+}
+
+.payment-account-group {
+    max-width: none;
+}
+
+@media (max-width: 700px) {
+    .admin-page > header,
+    .distributor-page > header {
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 16px;
+    }
+
+    .distributor-dashboard-nav,
+    .admin-dashboard-nav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .admin-page .admin-panel,
+    .distributor-page .distributor-content-panel {
+        padding: clamp(16px, 4vw, 22px);
+        gap: 14px;
+    }
+}
+
