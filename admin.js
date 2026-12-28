@@ -1096,6 +1096,30 @@ async function cargarEstadisticas() {
 
 elemento("stats-refresh")?.addEventListener("click", cargarEstadisticas);
 
+elemento("stats-reset")?.addEventListener("click", async () => {
+    const confirmar = window.confirm(
+        "¿Poner en cero los pedidos y los contadores?\n\n" +
+        "Se borrarán todos los pedidos y las visitas. El consecutivo de pedidos se conserva."
+    );
+    if (!confirmar) return;
+    const estado = elemento("stats-status");
+    const boton = elemento("stats-reset");
+    boton.disabled = true;
+    if (estado) estado.textContent = "Poniendo en cero...";
+    try {
+        const result = await request("/api/admin/reset-orders", { method: "POST" });
+        await cargarEstadisticas();
+        await loadOrders();
+        if (estado) {
+            estado.textContent = `Pedidos y contadores en cero. El próximo pedido será ${result.nextOrderId}.`;
+        }
+    } catch (error) {
+        if (estado) estado.textContent = error.message;
+    } finally {
+        boton.disabled = false;
+    }
+});
+
 async function loadOrders() {
     try {
         const orders = await request(`/api/admin/orders?scope=${encodeURIComponent(ordersScope)}`);

@@ -25,6 +25,7 @@ const {
     readFile: readStoredFile,
     readJson,
     reserveSequenceValue,
+    setSequenceAtLeast,
     saveFile: saveStoredFile,
     writeJson
 } = require("./storage");
@@ -1706,6 +1707,49 @@ async function handleRequest(req, res) {
             }));
         } catch {
             sendJson(res, 500, { error: "No se pudieron calcular las estadísticas." });
+        }
+        return;
+    }
+
+    if (pathname === "/api/admin/reset-orders" && req.method === "POST") {
+        if (!requireAdmin(req, res)) return;
+        try {
+            const orders = readOrders();
+            let lastIssued = 0;
+            const sequence = readJson("orderSequence", orderSequenceFile, { lastIssued: 0 });
+            if (Number.isSafeInteger(sequence?.lastIssued) && sequence.lastIssued > 0) {
+                lastIssued = sequence.lastIssued;
+            }
+            for (const order of orders) {
+                const match = String(order?.id || "").match(/^PED-(\d+)$/);
+                if (match) lastIssued = Math.max(lastIssued, Number(match[1]));
+            }
+            for (const order of orders) {
+                const filename = typeof order?.comprobante?.filename === "string"
+                    ? path.basename(order.comprobante.filename)
+                    : "";
+                if (!filename) continue;
+                try {
+                    await deleteStoredFile(`/receipts/${filename}`, path.join(receiptsDir, filename));
+                } catch (error) {
+                    if (error.code !== "ENOENT") {
+                        console.error("No se pudo borrar un comprobante al poner en cero:", error.message);
+                    }
+                }
+            }
+            await writeOrders([]);
+            await writeVisits({ totalByStore: {}, daily: {} });
+            await writeJson("orderSequence", orderSequenceFile, { lastIssued });
+            if (isPersistentStorageEnabled()) await setSequenceAtLeast("order-number", lastIssued);
+            sendJson(res, 200, {
+                reset: true,
+                deletedOrders: orders.length,
+                lastOrderNumber: lastIssued,
+                nextOrderId: `PED-${lastIssued + 1}`
+            });
+        } catch (error) {
+            console.error("No se pudieron poner en cero los pedidos:", error.message);
+            sendJson(res, 500, { error: "No se pudieron poner en cero los pedidos." });
         }
         return;
     }

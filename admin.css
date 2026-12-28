@@ -3131,3 +3131,16 @@ body.distributor-page {
     color: #176b3a;
 }
 
+
+/* Botón para poner pedidos y contadores en cero (conserva el consecutivo) */
+.stats-reset {
+    border: 1px solid #f3c9c4 !important;
+    background: #fff5f4;
+    color: #b42318;
+}
+
+.stats-reset:hover:not(:disabled) {
+    background: #ffecea;
+    transform: none;
+}
+

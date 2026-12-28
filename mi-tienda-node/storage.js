@@ -149,6 +149,17 @@ async function reserveSequenceValue(key, firstValue) {
     return Number(result.rows[0].value);
 }
 
+async function setSequenceAtLeast(key, value) {
+    if (!pool) return;
+    await pool.query(
+        `INSERT INTO mi_tienda_sequences (key, value)
+         VALUES ($1, $2)
+         ON CONFLICT (key) DO UPDATE
+         SET value = GREATEST(mi_tienda_sequences.value, EXCLUDED.value)`,
+        [key, value]
+    );
+}
+
 function getPool() {
     return pool;
 }
@@ -166,6 +177,7 @@ module.exports = {
     readFile,
     readJson,
     reserveSequenceValue,
+    setSequenceAtLeast,
     saveFile,
     writeJson
 };
