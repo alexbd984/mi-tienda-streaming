@@ -27,16 +27,11 @@
             <div class="store-hero-copy">
                 <h2 id="store-hero-title">Tu entretenimiento comienza aquí</h2>
                 <p>Encuentra tus plataformas favoritas al mejor precio.</p>
-                <a class="hero-cta" href="#catalogo">VER CATÁLOGO</a>
             </div>
         </section>
         <div class="catalog-heading-row" id="catalogo">
             <h2 class="catalog-title">Nuestros servicios</h2>
             <button id="btn-ver-todos" class="catalog-link" type="button">Ver todos →</button>
-        </div>
-        <div class="catalog-tabs" role="tablist" aria-label="Ver productos o combos">
-            <button id="store-tab-productos" class="catalog-tab is-active" type="button" role="tab" aria-pressed="true">Productos</button>
-            <button id="store-tab-combos" class="catalog-tab" type="button" role="tab" aria-pressed="false">Combos</button>
         </div>
         <div class="catalog-toolbar">
             <label class="catalog-search">
@@ -47,6 +42,10 @@
                 </svg>
                 <input id="catalog-search" type="search" placeholder="Buscar en el catálogo..." autocomplete="off" aria-controls="productos">
             </label>
+            <div class="catalog-tabs" role="tablist" aria-label="Ver productos o combos">
+                <button id="store-tab-productos" class="catalog-tab is-active" type="button" role="tab" aria-pressed="true">Productos</button>
+                <button id="store-tab-combos" class="catalog-tab" type="button" role="tab" aria-pressed="false">Combos</button>
+            </div>
             <button id="btn-cuentas-pago" class="btn-cuentas-pago" type="button" aria-haspopup="dialog" aria-controls="modal-cuentas-pago">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="2.5" y="5.5" width="19" height="13" rx="2.5"></rect>
@@ -56,10 +55,6 @@
                 Cuentas de pago
             </button>
         </div>
-        <p id="products-status" class="products-status" aria-live="polite"></p>
-        <section id="productos" class="productos-grid">
-            <!-- Los productos se cargan dinámicamente -->
-        </section>
         <section class="why-us" aria-labelledby="why-us-title">
             <h3 id="why-us-title">¿Por qué comprar con nosotros?</h3>
             <ul class="why-us-list">
@@ -76,6 +71,10 @@
                     Atención al cliente
                 </li>
             </ul>
+        </section>
+        <p id="products-status" class="products-status" aria-live="polite"></p>
+        <section id="productos" class="productos-grid">
+            <!-- Los productos se cargan dinámicamente -->
         </section>
     </main>
 
