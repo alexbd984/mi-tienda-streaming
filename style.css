@@ -1529,9 +1529,24 @@ body.store-page {
     transition: filter 140ms ease, transform 140ms ease;
 }
 
+button.hero-cta {
+    border: 0;
+    cursor: pointer;
+    font-family: inherit;
+}
+
 .hero-cta:hover {
     filter: brightness(1.08);
     transform: translateY(-1px);
+}
+
+/* Contenedor del catálogo (oculto hasta pulsar VER CATÁLOGO) */
+.catalogo-contenido {
+    display: contents;
+}
+
+.catalogo-contenido[hidden] {
+    display: none !important;
 }
 
 .catalog-heading-row {

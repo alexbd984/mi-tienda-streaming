@@ -900,6 +900,20 @@ document.getElementById("btn-ver-todos")?.addEventListener("click", () => {
     document.getElementById("catalogo")?.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
+/* Botón VER CATÁLOGO: muestra/oculta el catálogo */
+const btnVerCatalogo = document.getElementById("btn-ver-catalogo");
+const catalogoContenido = document.getElementById("catalogo-contenido");
+if (btnVerCatalogo && catalogoContenido) {
+    btnVerCatalogo.addEventListener("click", () => {
+        const mostrar = catalogoContenido.hidden;
+        catalogoContenido.hidden = !mostrar;
+        btnVerCatalogo.textContent = mostrar ? "OCULTAR CATÁLOGO" : "VER CATÁLOGO";
+        if (mostrar) {
+            catalogoContenido.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+    });
+}
+
 cargarCarrito();
 actualizarCarrito();
 
