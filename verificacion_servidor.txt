@@ -1,0 +1,90 @@
+# Verificación de Conexión al Servidor
+
+## Estado del Servidor
+
+### Ubicación del Proyecto
+- Directorio: `g:\Mi unidad\proyecto web\proyecto 1\mi-tienda-node`
+
+### Configuración del Servidor
+- **Archivo principal:** `server.js` (2680 líneas)
+- **Puerto:** 3000 (por defecto, configurable vía variable de entorno `PORT`)
+- **Comando de inicio:** `node server.js`
+
+### Requisitos de Entorno
+El servidor requiere un archivo `.env` con las siguientes variables (basado en `.env.example`):
+
+```
+ADMIN_EMAIL=admin@tienda.com
+ADMIN_PASSWORD=una-contrasena-larga  (mínimo 12 caracteres en producción)
+DATABASE_URL=                          (vacío por defecto - almacenamiento en archivos)
+DATABASE_SSL=false
+PAYMENT_NEQUI=                         (vacío por defecto)
+```
+
+### Funcionalidades Principales
+- Servidor HTTP basado en Express
+- Almacenamiento en archivos por defecto (cuando `DATABASE_URL` no está configurado)
+- Gestión de sesiones con TTL de 8 horas
+- Catálogo de productos con 6 servicios de streaming preconfigurados:
+  - Netflix Premium (150)
+  - Disney+ Premium (120)
+  - Spotify Premium (80)
+  - HBO Max (130)
+  - Crunchyroll Premium (70)
+  - YouTube Premium (100)
+- Sistema de distribuidores con sincronización de productos/combos
+- Métodos de pago (Nequi, Daviplata, Bre-B)
+- Seguimiento de visitas y estadísticas
+- Autenticación admin/distribuidor
+
+### Cómo Verificar la Conexión
+
+1. **Iniciar el servidor:**
+   ```powershell
+   cd "g:\Mi unidad\proyecto web\proyecto 1\mi-tienda-node"
+   set ADMIN_EMAIL=admin@tienda.com
+   set ADMIN_PASSWORD=admin123456
+   set PORT=3000
+   node server.js
+   ```
+   *Expected output: "Servidor disponible en http://localhost:3000"*
+
+2. **Probar la conexión:**
+   - Navegador: `http://localhost:3000`
+   - Consola: `curl http://localhost:3000/`
+
+3. **Verificar rutas principales:**
+   - `GET /` - Página principal
+   - `GET /api/products` - Obtener productos
+   - `POST /api/login` - Login administrador
+
+### Estructura de Archivos Relevante
+```
+mi-tienda-node/
+├── server.js          # Servidor principal
+├── package.json       # Dependencias y scripts
+├── .env.example     # Ejemplo de variables de entorno
+├── data/            # Datos de almacenamiento
+├── uploads/         # Subidas de imágenes
+├── node_modules/    # Dependencias npm
+└── scripts/         # Scripts de build y utilidades
+```
+
+### Validación de Código
+El archivo `server.js` pasa la validación de sintaxis de Node.js y contiene:
+- Configuración segura de administradores (requiere password de ≥12 chars en producción)
+- Manejo de sesiones con expiración
+- Rutas protegidas (`requireAdmin`, `requireDistributor`)
+- Sincronización de catálogo con distribuidores
+- Procesamiento de pagos y métodos de pago
+
+### Problemas Encontrados
+- No se encontró archivo `.env` activo (solo `.env.example`)
+- El servidor usa almacenamiento en archivos por defecto cuando no hay `DATABASE_URL`
+- Variables de entorno deben configurarse antes de iniciar
+
+### Recomendaciones
+1. Crear archivo `.env` basado en `.env.example`
+2. Configurar `ADMIN_PASSWORD` segura (mínimo 12 caracteres)
+3. Establecer `DATABASE_URL` si se quiere usar PostgreSQL en lugar de archivos
+4. Iniciar el servidor y probar las rutas API

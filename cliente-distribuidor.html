@@ -1,142 +1,392 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-CO">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080914">
     <title>Tienda del distribuidor</title>
+    <meta name="description" content="STREAMING: compra cuentas y combos de Netflix, Prime Video, Max, Disney+ y Crunchyroll con entrega inmediata, compra 100% segura y soporte siempre disponible.">
+    <meta name="keywords" content="streaming, netflix, prime video, max, disney plus, crunchyroll, combos streaming, cuentas streaming Colombia">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="STREAMING">
+    <meta property="og:title" content="STREAMING · Tu entretenimiento, en un solo lugar">
+    <meta property="og:description" content="Disfruta de tus plataformas favoritas con la mejor calidad y al mejor precio. Entrega inmediata y compra 100% segura.">
+    <meta property="og:locale" content="es_CO">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="STREAMING · Tu entretenimiento, en un solo lugar">
+    <meta name="twitter:description" content="Disfruta de tus plataformas favoritas con la mejor calidad y al mejor precio.">
     <link id="page-favicon" rel="icon" href="data:,">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Manrope:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="/style.css">
-    <noscript><style>.store-brand { visibility: visible; opacity: 1; }</style></noscript>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "OnlineStore",
+      "name": "STREAMING",
+      "slogan": "Tu entretenimiento, en un solo lugar",
+      "description": "Tienda digital de servicios de streaming: Netflix, Prime Video, Max, Disney+, Crunchyroll y combos.",
+      "areaServed": "CO",
+      "currenciesAccepted": "COP",
+      "paymentAccepted": "Nequi, Daviplata, transferencias bancarias"
+    }
+    </script>
+    <noscript><style>.store-brand{visibility:visible;opacity:1}</style></noscript>
 </head>
-<body class="store-page">
-    <header class="store-header">
-        <div class="store-brand">
-            <span class="store-brand-mark" aria-hidden="true">M</span>
-            <img id="store-brand-logo" class="store-brand-logo" alt="" hidden>
-            <h1 id="store-brand-name">Tienda del distribuidor</h1>
+<body class="store-page store-shell">
+    <a class="skip-link" href="#catalogo">Saltar al catálogo</a>
+
+    <header class="site-header" id="site-header">
+        <div class="header-inner">
+            <a class="store-brand" href="#inicio" aria-label="STREAMING, ir al inicio">
+                <span class="store-brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="24" height="24"><path d="M6 4.5 18.5 12 6 19.5Z" fill="currentColor"/></svg>
+                </span>
+                <img id="store-brand-logo" class="store-brand-logo" alt="Logo de la tienda" hidden>
+                <span class="store-brand-text">
+                    <h1 id="store-brand-name">Tienda del distribuidor</h1>
+                    <span class="store-brand-slogan">Tu entretenimiento, en un solo lugar</span>
+                </span>
+            </a>
+
+            <div class="header-actions">
+                <div class="search-box topbar-search">
+                    <label class="catalog-search" for="catalog-search">
+                        <span class="sr-only">Buscar productos y servicios</span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+                        <input id="catalog-search" type="search" placeholder="Busca tu servicio o combo..." autocomplete="off" aria-controls="productos">
+                    </label>
+                    <button id="btn-buscar" class="btn btn-primary btn-search" type="button">Buscar</button>
+                </div>
+
+                <button id="btn-promociones" class="promo-chip" type="button">
+                    <span class="promo-chip-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.5 13.5 13 21a2 2 0 0 1-2.8 0L3 13.8V4h9.8l7.7 7.7a1.3 1.3 0 0 1 0 1.8Z"/><circle cx="7.8" cy="8.8" r="1.4"/></svg></span>
+                    <span class="promo-chip-copy">
+                        <strong>Promociones exclusivas</strong>
+                        <small>¡No te las pierdas!</small>
+                    </span>
+                    <span class="promo-chip-arrow" aria-hidden="true">›</span>
+                </button>
+
+                <button id="btn-carrito" class="btn-cart" type="button" aria-haspopup="dialog" aria-controls="cart-drawer">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L21 8H6.2"/><circle cx="10" cy="20" r="1.4"/><circle cx="17.5" cy="20" r="1.4"/></svg>
+                    <span class="btn-cart-label">Carrito</span>
+                    <span class="cart-count" id="contador-carrito" aria-live="polite">0</span>
+                </button>
+
+                <a class="topbar-avatar" href="#ayuda" aria-label="Ayuda y soporte">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.6" r="3.6"/><path d="M4.9 19.6c1-3.3 3.7-5.2 7.1-5.2s6.1 1.9 7.1 5.2"/></svg>
+                </a>
+
+                <button id="btn-menu" class="btn-menu" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="mobile-menu">
+                    <span></span><span></span><span></span>
+                </button>
+            </div>
         </div>
-        <nav class="header-actions" aria-label="Navegación principal">
-            <button id="btn-carrito" class="btn-carrito" type="button">
-                🛒 Carrito (<span id="contador-carrito">0</span>)
-            </button>
-            <a id="distributor-login-link" class="btn-distribuidor" href="/distributor">Distribuidores</a>
-            <span id="distributor-welcome" class="distributor-welcome" hidden></span>
-            <a class="btn-admin" href="/admin.html">Administración</a>
+
+        <nav id="mobile-menu" class="mobile-menu" aria-label="Navegación móvil" hidden>
+            <a class="mobile-link" href="#inicio">Inicio</a>
+            <a class="mobile-link" href="#catalogo">Catálogo</a>
+            <a class="mobile-link" href="#combos">Combos</a>
+            <a class="mobile-link" href="#ayuda">Ayuda</a>
+            <a class="mobile-link" href="#medios-pago">Medios de pago</a>
         </nav>
     </header>
 
+    <div class="app-body">
+        <aside class="app-sidebar" aria-label="Secciones de la tienda">
+            <nav class="main-nav sidebar-nav" aria-label="Navegación principal">
+                <a class="nav-link is-active" href="#inicio">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>
+                    Inicio
+                </a>
+                <a class="nav-link" href="#catalogo">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+                    Catálogo
+                </a>
+                <a class="nav-link" href="#combos">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.6 5.4 6 .9-4.3 4.2 1 6-5.3-2.9L6.7 19.5l1-6L3.4 9.3l6-.9L12 3Z"/></svg>
+                    Combos
+                </a>
+                <a class="nav-link" href="#medios-pago">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19"/><path d="M6.5 14.5h4"/></svg>
+                    Medios de pago
+                </a>
+                <a class="nav-link" href="#ayuda">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="13" width="4" height="6" rx="2"/><rect x="17" y="13" width="4" height="6" rx="2"/><path d="M20 19v1a2 2 0 0 1-2 2h-4"/></svg>
+                    Ayuda
+                </a>
+            </nav>
+
+            <a class="sidebar-premium" href="#promociones">
+                <span class="sidebar-premium-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8.5 8 12l4-6 4 6 4-3.5L18.5 18h-13L4 8.5Z"/></svg></span>
+                <strong>Hazte Premium</strong>
+                <span class="sidebar-premium-text">Ten acceso a contenido exclusivo</span>
+                <span class="sidebar-premium-arrow" aria-hidden="true">›</span>
+            </a>
+        </aside>
+
+        <div class="app-content">
     <main class="store-main">
-        <section class="store-hero" aria-labelledby="store-hero-title">
-            <div class="store-hero-copy">
-                <h2 id="store-hero-title">Tu entretenimiento comienza aquí</h2>
-                <p>Encuentra tus plataformas favoritas al mejor precio.</p>
-                <a class="hero-cta" href="#catalogo">VER CATÁLOGO</a>
+        <!-- BANNER PRINCIPAL -->
+        <section class="hero" id="inicio" aria-labelledby="hero-title">
+            <div class="hero-glow hero-glow-a" aria-hidden="true"></div>
+            <div class="hero-glow hero-glow-b" aria-hidden="true"></div>
+            <div class="hero-copy">
+                <span class="hero-eyebrow">Tienda oficial del distribuidor</span>
+                <h2 id="hero-title">Tu entretenimiento <span class="text-gradient">comienza aquí</span></h2>
+                <p class="hero-subtitle">Disfruta de tus plataformas favoritas con la mejor calidad y al mejor precio.</p>
+                <div class="hero-actions">
+                    <a class="btn btn-primary btn-hero" href="#catalogo">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L21 8H6.2"/><circle cx="10" cy="20" r="1.4"/><circle cx="17.5" cy="20" r="1.4"/></svg>
+                        VER CATÁLOGO
+                        <span aria-hidden="true">→</span>
+                    </a>
+                </div>
+            </div>
+            <div class="hero-visual" aria-hidden="true">
+                <div class="hero-art" id="hero-art"></div>
             </div>
         </section>
-        <div class="catalog-heading-row" id="catalogo">
-            <h2 class="catalog-title">Nuestros servicios</h2>
-            <button id="btn-ver-todos" class="catalog-link" type="button">Ver todos →</button>
-        </div>
-        <div class="catalog-tabs" role="tablist" aria-label="Ver productos o combos">
-            <button id="store-tab-productos" class="catalog-tab is-active" type="button" role="tab" aria-pressed="true">Productos</button>
-            <button id="store-tab-combos" class="catalog-tab" type="button" role="tab" aria-pressed="false">Combos</button>
-        </div>
-        <div class="catalog-toolbar">
-            <label class="catalog-search">
-                <span class="sr-only">Buscar productos en el catálogo</span>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="10.8" cy="10.8" r="6.8"></circle>
-                    <path d="m16 16 4.5 4.5"></path>
-                </svg>
-                <input id="catalog-search" type="search" placeholder="Buscar en el catálogo..." autocomplete="off" aria-controls="productos">
-            </label>
-            <button id="btn-cuentas-pago" class="btn-cuentas-pago" type="button" aria-haspopup="dialog" aria-controls="modal-cuentas-pago">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <rect x="2.5" y="5.5" width="19" height="13" rx="2.5"></rect>
-                    <path d="M2.5 10h19"></path>
-                    <path d="M6.5 14.5h4"></path>
-                </svg>
-                Cuentas de pago
-            </button>
-        </div>
-        <p id="products-status" class="products-status" aria-live="polite"></p>
-        <section id="productos" class="productos-grid">
-            <!-- Los productos se cargan dinámicamente -->
+
+        <!-- CATÁLOGO -->
+        <section class="catalog row-section" id="catalogo" aria-labelledby="catalogo-title">
+            <div class="section-heading">
+                <h2 class="section-title" id="catalogo-title"><span class="title-bar" aria-hidden="true"></span> Nuestro Catálogo</h2>
+                <div class="section-tools">
+                    <button id="btn-ver-todos" class="section-link" type="button">Ver todos →</button>
+                    <div class="row-controls" role="group" aria-label="Desplazar el catálogo">
+                        <button class="row-arrow" type="button" data-row-scroll="prev" data-row-target="productos" aria-label="Ver servicios anteriores">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg>
+                        </button>
+                        <button class="row-arrow" type="button" data-row-scroll="next" data-row-target="productos" aria-label="Ver más servicios">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="category-filters" id="category-filters" role="group" aria-label="Filtrar por categoría"></div>
+            <p id="products-status" class="products-status" aria-live="polite">Cargando catálogo...</p>
+            <div id="productos" class="productos-grid row-track"></div>
         </section>
-        <section class="why-us" aria-labelledby="why-us-title">
-            <h3 id="why-us-title">¿Por qué comprar con nosotros?</h3>
-            <ul class="why-us-list">
-                <li>
-                    <span class="why-us-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.4-3 8.2-7 9-4-.8-7-4.6-7-9V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
-                    Compra segura
-                </li>
-                <li>
-                    <span class="why-us-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg></span>
-                    Entrega rápida
-                </li>
-                <li>
-                    <span class="why-us-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="13" width="4" height="6" rx="2"/><rect x="17" y="13" width="4" height="6" rx="2"/><path d="M20 19v1a2 2 0 0 1-2 2h-4"/></svg></span>
-                    Atención al cliente
-                </li>
+
+        <!-- COMBOS -->
+        <section class="combos row-section" id="combos" aria-labelledby="combos-title">
+            <div class="section-heading">
+                <h2 class="section-title" id="combos-title"><span class="title-bar" aria-hidden="true"></span> Combos Streaming</h2>
+                <div class="section-tools">
+                    <span class="section-note">Más servicios, un solo pago</span>
+                    <div class="row-controls" role="group" aria-label="Desplazar los combos">
+                        <button class="row-arrow" type="button" data-row-scroll="prev" data-row-target="combos-grid" aria-label="Ver combos anteriores">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg>
+                        </button>
+                        <button class="row-arrow" type="button" data-row-scroll="next" data-row-target="combos-grid" aria-label="Ver más combos">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <p id="combos-status" class="products-status" aria-live="polite"></p>
+            <div id="combos-grid" class="productos-grid combos-grid row-track"></div>
+        </section>
+        <!-- CONFIANZA -->
+        <section class="trust" aria-labelledby="trust-title">
+            <h2 class="section-title" id="trust-title"><span class="title-bar" aria-hidden="true"></span> ¿Por qué comprar con nosotros?</h2>
+            <div class="trust-grid">
+                <article class="trust-card">
+                    <span class="trust-icon trust-green" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.4-3 8.2-7 9-4-.8-7-4.6-7-9V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+                    <h3>Compra 100% segura</h3>
+                    <p>Protegemos cada pedido y confirmamos tu pago antes de la entrega.</p>
+                </article>
+                <article class="trust-card">
+                    <span class="trust-icon trust-yellow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg></span>
+                    <h3>Entrega rápida y confiable</h3>
+                    <p>Recibes los datos de tu cuenta apenas se confirma tu comprobante.</p>
+                </article>
+                <article class="trust-card">
+                    <span class="trust-icon trust-blue" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="13" width="4" height="6" rx="2"/><rect x="17" y="13" width="4" height="6" rx="2"/><path d="M20 19v1a2 2 0 0 1-2 2h-4"/></svg></span>
+                    <h3>Atención personalizada</h3>
+                    <p>Te acompañamos por WhatsApp antes, durante y después de tu compra.</p>
+                </article>
+                <article class="trust-card">
+                    <span class="trust-icon trust-purple" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 2.6 5.4 6 .9-4.3 4.2 1 6-5.3-2.9L6.7 19.5l1-6L3.4 9.3l6-.9L12 3Z"/></svg></span>
+                    <h3>Precios competitivos</h3>
+                    <p>Tarifas claras en pesos colombianos, sin cargos ocultos.</p>
+                </article>
+            </div>
+        </section>
+
+        <!-- PROMOCIÓN -->
+        <section class="promo-banner" id="promociones" aria-labelledby="promo-title">
+            <div class="promo-banner-copy">
+                <span class="promo-crown" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8.5 8 12l4-6 4 6 4-3.5L18.5 18h-13L4 8.5Z"/></svg></span>
+                <h2 id="promo-title">DISFRUTA MÁS, <br><span>PAGA MENOS</span></h2>
+                <button id="btn-promo-ahora" class="btn btn-promo" type="button">¡Compra ahora!</button>
+            </div>
+            <div class="promo-banner-art" aria-hidden="true">
+                <div class="promo-ring"></div>
+                <div class="promo-tile promo-tile-a">NETFLIX</div>
+                <div class="promo-tile promo-tile-b">prime video</div>
+                <div class="promo-tile promo-tile-c">max</div>
+                <div class="promo-tile promo-tile-d">Disney+</div>
+            </div>
+        </section>
+
+        <!-- MEDIOS DE PAGO -->
+        <section class="payments" id="medios-pago" aria-labelledby="payments-title">
+            <div class="section-heading">
+                <h2 class="section-title" id="payments-title"><span class="title-bar" aria-hidden="true"></span> Medios de pago</h2>
+                <button id="btn-cuentas-pago" class="btn btn-primary btn-pay" type="button" aria-haspopup="dialog" aria-controls="modal-cuentas-pago">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19"/><path d="M6.5 14.5h4"/></svg>
+                    Ver cuentas de pago
+                </button>
+            </div>
+            <p class="payments-intro">Paga con cualquiera de nuestras cuentas configuradas, registra la referencia o sube tu comprobante y recibe tu pedido.</p>
+            <div id="metodos-pago-lista" class="payments-grid" aria-live="polite"></div>
+        </section>
+
+        <!-- AYUDA -->
+        <section class="help" id="ayuda" aria-labelledby="help-title">
+            <div class="help-copy">
+                <h2 class="section-title" id="help-title"><span class="title-bar" aria-hidden="true"></span> ¿Necesitas ayuda?</h2>
+                <p>Te ayudamos a elegir tu plataforma, a realizar tu pago y a recibir tu pedido. Escríbenos por WhatsApp y te respondemos lo antes posible.</p>
+            </div>
+            <ul class="help-steps">
+                <li><strong>1. Elige tu servicio</strong><span>Agrégalo al carrito y revisa tu pedido.</span></li>
+                <li><strong>2. Paga y sube tu comprobante</strong><span>Usa Nequi, Daviplata o transferencia.</span></li>
+                <li><strong>3. Recibe tus datos</strong><span>Te enviamos el acceso en la página de seguimiento.</span></li>
             </ul>
         </section>
     </main>
 
     <footer class="site-footer">
-        <p>© 2026 SerViTecDD · Todos los derechos reservados</p>
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <a class="store-brand footer-brand-link" href="#inicio">
+                    <span class="store-brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="24" height="24"><path d="M6 4.5 18.5 12 6 19.5Z" fill="currentColor"/></svg>
+                    </span>
+                    <span class="store-brand-text">
+                        <strong class="footer-logo-text" id="footer-brand-name">Tienda del distribuidor</strong>
+                        <span class="store-brand-slogan">Tu entretenimiento, en un solo lugar</span>
+                    </span>
+                </a>
+                <p>Plataformas de entretenimiento con entrega inmediata, seguridad y soporte personalizado.</p>
+            </div>
+            <div class="footer-col">
+                <h3>Enlaces</h3>
+                <a href="#inicio">Inicio</a>
+                <a href="#catalogo">Catálogo</a>
+                <a href="#combos">Combos</a>
+                <a href="#ayuda">Ayuda</a>
+            </div>
+            <div class="footer-col">
+                <h3>Medios de pago</h3>
+                <div class="footer-payments" id="footer-payments"></div>
+            </div>
+            <div class="footer-col">
+                <h3>Síguenos</h3>
+                <div class="footer-socials">
+                    <a class="social-btn" id="social-whatsapp" href="#ayuda" aria-label="Escríbenos por WhatsApp">
+                        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3.5a12.1 12.1 0 0 0-10.4 18.3L4.2 28l6.4-1.7A12.1 12.1 0 1 0 16 3.5Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11.1 9.8c.3-.6.7-.7 1-.7h.8c.3 0 .5.2.7.5l1.1 2.6c.1.3.1.6-.1.8l-.8 1c-.2.2-.2.5-.1.8.8 1.4 2 2.5 3.4 3.2.3.2.5.1.8-.1l1-1.1c.2-.3.5-.3.8-.2l2.5 1.2c.3.1.4.4.4.7-.1.8-.5 1.6-1.1 2.1-.7.5-1.5.7-2.3.5-2.5-.5-5.1-2.4-7-4.6-1.8-2.2-2.8-4.7-2.3-6.4.2-.6.6-1.2 1.2-1.6Z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+                    </a>
+                    <a class="social-btn" id="social-facebook" href="#ayuda" aria-label="Facebook">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8h2.5V4.5H14A3.5 3.5 0 0 0 10.5 8v2H8v3.5h2.5V20H14v-6.5h2.5L17 10h-3V8.5Z"/></svg>
+                    </a>
+                    <a class="social-btn" id="social-youtube" href="#ayuda" aria-label="YouTube">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3.2"/><path d="m10.5 9.6 4.2 2.4-4.2 2.4Z" fill="currentColor"/></svg>
+                    </a>
+                    <a class="social-btn" id="social-tiktok" href="#ayuda" aria-label="TikTok">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4v10.2a3.2 3.2 0 1 1-2.6-3.1V8.5a6 6 0 1 0 5.4 6V9.4a5.5 5.5 0 0 0 3 1.2V8a3.3 3.3 0 0 1-3-3V4Z"/></svg>
+                    </a>
+                </div>
+                <div class="footer-contact" id="footer-contact">
+                    <a id="footer-whatsapp-link" href="#" hidden>Escríbenos por WhatsApp</a>
+                </div>
+            </div>
+            <div class="footer-col footer-legal">
+                <h3>Información</h3>
+                <button class="footer-link-btn" type="button" data-legal="privacidad">Política de privacidad</button>
+                <button class="footer-link-btn" type="button" data-legal="terminos">Términos y condiciones</button>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>© 2026 STREAMING. Todos los derechos reservados.</span>
+            <span>Compra segura · Soporte 24/7</span>
+        </div>
     </footer>
-
-    <div id="modal-cuentas-pago" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="cuentas-pago-title">
-        <section class="modal-contenido cuentas-pago-panel">
-            <h2 id="cuentas-pago-title">Cuentas de pago</h2>
-            <p class="cuentas-pago-hint">Usa cualquiera de estas cuentas para realizar tu pago y luego adjunta el comprobante en el carrito.</p>
-            <div id="cuentas-pago-list" class="cuentas-pago-list"></div>
-            <button id="btn-cerrar-cuentas-pago" class="btn-cerrar" type="button">Cerrar</button>
-        </section>
+        </div>
     </div>
 
-    <a class="btn-whatsapp" href="https://wa.me/573134875438" target="_blank" rel="noopener noreferrer" aria-label="Contactar por WhatsApp, abre una nueva pestaña">
-        <span class="whatsapp-soporte" aria-hidden="true">SOPORTE</span>
+    <a class="btn-whatsapp" id="btn-whatsapp" href="#" target="_blank" rel="noopener noreferrer" aria-label="Contactar por WhatsApp, abre una nueva pestaña" hidden>
+        <span class="btn-whatsapp-label">¿Necesitas ayuda?<br><strong>Chatea con nosotros</strong></span>
         <svg viewBox="0 0 32 32" aria-hidden="true">
             <path d="M16 3.5a12.1 12.1 0 0 0-10.4 18.3L4.2 28l6.4-1.7A12.1 12.1 0 1 0 16 3.5Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
             <path d="M11.1 9.8c.3-.6.7-.7 1-.7h.8c.3 0 .5.2.7.5l1.1 2.6c.1.3.1.6-.1.8l-.8 1c-.2.2-.2.5-.1.8.8 1.4 2 2.5 3.4 3.2.3.2.5.1.8-.1l1-1.1c.2-.3.5-.3.8-.2l2.5 1.2c.3.1.4.4.4.7-.1.8-.5 1.6-1.1 2.1-.7.5-1.5.7-2.3.5-2.5-.5-5.1-2.4-7-4.6-1.8-2.2-2.8-4.7-2.3-6.4.2-.6.6-1.2 1.2-1.6Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/>
         </svg>
     </a>
 
-    <div id="modal-carrito" class="modal oculto">
-        <div class="modal-contenido">
-            <h2>Tu Carrito</h2>
-            <p id="cart-empty-message" class="cart-empty-message" hidden>Tu carrito está vacío. Selecciona tu compra para continuar.</p>
-            <form id="order-form">
-                <div id="lista-carrito"></div>
-                <div class="total">
-                    <strong>Total: $<span id="total-compra">0</span></strong>
-                </div>
+    <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+    <!-- CARRITO -->
+    <div id="cart-overlay" class="cart-overlay" hidden></div>
+    <aside id="cart-drawer" class="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-title" hidden>
+        <header class="cart-head">
+            <h2 id="cart-title">Tu carrito</h2>
+            <button id="btn-cerrar-carrito" class="icon-btn" type="button" aria-label="Cerrar carrito">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+        </header>
+        <div class="cart-body">
+            <p id="cart-empty-message" class="cart-empty-message">Tu carrito está vacío. Explora el catálogo y agrega tu servicio favorito.</p>
+            <div id="lista-carrito" class="cart-list"></div>
+            <div class="cart-summary" id="cart-summary">
+                <div class="summary-row"><span>Subtotal</span><strong id="subtotal-compra">$0</strong></div>
+                <div class="summary-row summary-total"><span>Total</span><strong id="total-compra">$0</strong></div>
+            </div>
+            <div class="cart-actions">
+                <button id="btn-seguir-comprando" class="btn btn-ghost" type="button">Continuar comprando</button>
+                <button id="btn-finalizar" class="btn btn-primary" type="button">Finalizar pedido</button>
+            </div>
+        </div>
+    </aside>
 
+    <!-- CHECKOUT -->
+    <div id="modal-checkout" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="checkout-title">
+        <section class="modal-contenido checkout-panel">
+            <button id="btn-cerrar-checkout" class="icon-btn modal-close" type="button" aria-label="Cerrar">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+            <h2 id="checkout-title">Finalizar pedido</h2>
+            <div id="checkout-summary" class="checkout-summary"></div>
+            <form id="order-form" novalidate>
                 <h3>Datos de contacto</h3>
-                <label class="sr-only" for="nombre-cliente">Tu nombre</label>
-                <input type="text" id="nombre-cliente" name="nombre" placeholder="Tu nombre" maxlength="100" required>
-                <label class="sr-only" for="email-cliente">Tu correo</label>
-                <input type="email" id="email-cliente" name="email" placeholder="Tu correo" maxlength="254" required>
-
-                <h3>Elige cómo pagar</h3>
-                <div id="metodos-pago" class="metodos-pago" aria-live="polite">
-                    <p>Cargando cuentas de pago...</p>
+                <div class="form-row">
+                    <label for="nombre-cliente">Tu nombre
+                        <input type="text" id="nombre-cliente" name="nombre" placeholder="Nombre y apellido" maxlength="100" required autocomplete="name">
+                    </label>
+                    <label for="email-cliente">Tu correo
+                        <input type="email" id="email-cliente" name="email" placeholder="tucorreo@ejemplo.com" maxlength="254" required autocomplete="email">
+                    </label>
                 </div>
+                <h3>Elige cómo pagar</h3>
+                <div id="metodos-pago" class="metodos-pago" aria-live="polite"><p>Cargando cuentas de pago...</p></div>
                 <div class="comprobante-field">
+                    <label for="referencia-pago">Referencia o número de comprobante <span class="optional">(opcional)</span></label>
+                    <input id="referencia-pago" name="referencia" type="text" maxlength="60" placeholder="Ej.: 1234567890" autocomplete="off">
                     <label for="comprobante-pago">Comprobante de pago</label>
                     <input id="comprobante-pago" name="comprobante" type="file" accept="image/png,image/jpeg,image/webp" required>
                     <small>Sube una imagen JPG, PNG o WebP de máximo 5 MB.</small>
                     <img id="comprobante-preview" class="comprobante-preview" alt="Vista previa del comprobante" hidden>
                 </div>
                 <p id="order-status" class="order-status" role="status" aria-live="polite"></p>
-                <button id="btn-confirmar-pedido" class="btn-confirmar" type="submit">Confirmar pedido</button>
+                <button id="btn-confirmar-pedido" class="btn btn-primary btn-confirmar" type="submit">Confirmar pedido</button>
             </form>
-
-            <button id="btn-cerrar" class="btn-cerrar" type="button">Cerrar</button>
-        </div>
+        </section>
     </div>
-
+    <!-- SEGUIMIENTO -->
     <div id="modal-estado-pedido" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="tracking-title">
         <section class="modal-contenido estado-pedido-panel">
             <h2 id="tracking-title">Estado de tu pedido</h2>
@@ -148,10 +398,37 @@
                 <p id="delivery-text" class="delivery-text"></p>
                 <p id="screenshot-reminder" class="screenshot-reminder">Toma una captura de pantalla para guardar los datos de tu cuenta.</p>
             </div>
-            <button id="btn-cerrar-seguimiento" class="btn-cerrar" type="button" hidden>Cerrar</button>
+            <button id="btn-cerrar-seguimiento" class="btn btn-ghost" type="button" hidden>Cerrar</button>
         </section>
     </div>
 
-    <script src="/script.js"></script>
+    <!-- CUENTAS DE PAGO -->
+    <div id="modal-cuentas-pago" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="cuentas-pago-title">
+        <section class="modal-contenido cuentas-pago-panel">
+            <button id="btn-cerrar-cuentas-pago" class="icon-btn modal-close" type="button" aria-label="Cerrar">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+            <h2 id="cuentas-pago-title">Cuentas de pago</h2>
+            <ol class="cuentas-pago-steps">
+                <li>Elige una cuenta y realiza la transferencia por el total de tu pedido.</li>
+                <li>En el carrito selecciona ese medio, registra la referencia y adjunta tu comprobante.</li>
+                <li>Confirma el pedido y sigue la entrega en la página de seguimiento.</li>
+            </ol>
+            <div id="cuentas-pago-list" class="cuentas-pago-list"></div>
+        </section>
+    </div>
+
+    <!-- LEGAL -->
+    <div id="modal-legal" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="legal-title">
+        <section class="modal-contenido legal-panel">
+            <button id="btn-cerrar-legal" class="icon-btn modal-close" type="button" aria-label="Cerrar">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+            <h2 id="legal-title">Política de privacidad</h2>
+            <div id="legal-body" class="legal-body"></div>
+        </section>
+    </div>
+
+    <script src="/script.js" defer></script>
 </body>
 </html>

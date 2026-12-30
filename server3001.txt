@@ -1,0 +1,7 @@
+=admin@tienda.com: El término "=admin@tienda.com" no se reconoce como nombre de un cmdlet, función, archivo de script o programa ejecutable.
+Compruebe la ortografía del nombre o, si se incluyó una ruta de acceso, compruebe que la ruta de acceso es correcta e inténtelo de nuevo.
+=admin123456: El término "=admin123456" no se reconoce como nombre de un cmdlet, función, archivo de script o programa ejecutable.
+Compruebe la ortografía del nombre o, si se incluyó una ruta de acceso, compruebe que la ruta de acceso es correcta e inténtelo de nuevo.
+=3001: El término "=3001" no se reconoce como nombre de un cmdlet, función, archivo de script o programa ejecutable.
+Compruebe la ortografía del nombre o, si se incluyó una ruta de acceso, compruebe que la ruta de acceso es correcta e inténtelo de nuevo.
+

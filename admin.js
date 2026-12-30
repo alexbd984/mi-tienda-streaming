@@ -22,6 +22,9 @@ let savedAdminLogo = "";
 let savedAdminFavicon = "";
 let adminBrandingPreviewUrl = null;
 let adminFaviconPreviewUrl = null;
+let savedAdminHeroImages = ["", "", "", ""];
+let adminHeroPreviewUrls = ["", "", "", ""];
+const adminHeroSlots = [1, 2, 3, 4];
 let activeAdminView = "orders";
 let busquedaCatalogo = "";
 let cachedProducts = [];
@@ -206,6 +209,39 @@ function updateAdminBrandingPreview() {
         faviconEmpty.hidden = Boolean(savedAdminFavicon);
         removeFavicon.disabled = !savedAdminFavicon;
     }
+
+    adminHeroSlots.forEach((slot, index) => {
+        const preview = elemento(`admin-store-hero-${slot}-preview`);
+        const emptyMessage = elemento(`admin-store-hero-${slot}-empty`);
+        const removeHero = elemento(`admin-store-hero-${slot}-remove`);
+        const heroFile = elemento(`admin-store-hero-${slot}`).files[0];
+        const savedHero = savedAdminHeroImages[index] || "";
+        if (adminHeroPreviewUrls[index]) {
+            URL.revokeObjectURL(adminHeroPreviewUrls[index]);
+            adminHeroPreviewUrls[index] = "";
+        }
+        if (heroFile) {
+            adminHeroPreviewUrls[index] = URL.createObjectURL(heroFile);
+            preview.src = adminHeroPreviewUrls[index];
+            preview.hidden = false;
+            emptyMessage.hidden = true;
+            removeHero.checked = false;
+            removeHero.disabled = true;
+        } else if (removeHero.checked && savedHero) {
+            preview.removeAttribute("src");
+            preview.hidden = true;
+            emptyMessage.textContent = "La imagen se quitará al guardar.";
+            emptyMessage.hidden = false;
+            removeHero.disabled = false;
+        } else {
+            if (savedHero) preview.src = savedHero;
+            else preview.removeAttribute("src");
+            preview.hidden = !savedHero;
+            emptyMessage.textContent = "Aún no hay una imagen configurada.";
+            emptyMessage.hidden = Boolean(savedHero);
+            removeHero.disabled = !savedHero;
+        }
+    });
 }
 
 async function loadAdminBranding() {
@@ -220,6 +256,13 @@ async function loadAdminBranding() {
         elemento("admin-store-logo-remove").checked = false;
         elemento("admin-store-favicon").value = "";
         elemento("admin-store-favicon-remove").checked = false;
+        savedAdminHeroImages = Array.isArray(branding.heroImages)
+            ? [0, 1, 2, 3].map(index => String(branding.heroImages[index] || ""))
+            : ["", "", "", ""];
+        adminHeroSlots.forEach(slot => {
+            elemento(`admin-store-hero-${slot}`).value = "";
+            elemento(`admin-store-hero-${slot}-remove`).checked = false;
+        });
         applyAdminBranding(branding);
         elemento("admin-store-branding-status").textContent = "";
     } catch (error) {
@@ -305,6 +348,24 @@ elemento("admin-store-favicon").addEventListener("change", () => {
 
 elemento("admin-store-favicon-remove").addEventListener("change", updateAdminBrandingPreview);
 
+adminHeroSlots.forEach(slot => {
+    elemento(`admin-store-hero-${slot}`).addEventListener("change", () => {
+        const input = elemento(`admin-store-hero-${slot}`);
+        const file = input.files[0];
+        if (file && !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+            input.value = "";
+            elemento("admin-store-branding-status").textContent = "Selecciona una imagen JPG, PNG o WebP.";
+        } else if (file && file.size > 5 * 1024 * 1024) {
+            input.value = "";
+            elemento("admin-store-branding-status").textContent = "La imagen no puede superar 5 MB.";
+        } else {
+            elemento("admin-store-branding-status").textContent = "";
+        }
+        updateAdminBrandingPreview();
+    });
+    elemento(`admin-store-hero-${slot}-remove`).addEventListener("change", updateAdminBrandingPreview);
+});
+
 elemento("admin-store-branding-form").addEventListener("submit", async event => {
     event.preventDefault();
     setAdminBrandingControlsDisabled(true);
@@ -318,6 +379,11 @@ elemento("admin-store-branding-form").addEventListener("submit", async event => 
         const faviconFile = elemento("admin-store-favicon").files[0];
         if (faviconFile) formData.append("favicon", faviconFile);
         if (elemento("admin-store-favicon-remove").checked) formData.append("removeFavicon", "true");
+        adminHeroSlots.forEach(slot => {
+            const heroFile = elemento(`admin-store-hero-${slot}`).files[0];
+            if (heroFile) formData.append(`hero${slot}`, heroFile);
+            if (elemento(`admin-store-hero-${slot}-remove`).checked) formData.append(`removeHero${slot}`, "true");
+        });
         const branding = await request("/api/admin/store-branding", {
             method: "PUT",
             body: formData
@@ -329,8 +395,15 @@ elemento("admin-store-branding-form").addEventListener("submit", async event => 
         elemento("admin-store-favicon-remove").checked = false;
         savedAdminLogo = branding.logo || "";
         savedAdminFavicon = branding.favicon || "";
+        savedAdminHeroImages = Array.isArray(branding.heroImages)
+            ? [0, 1, 2, 3].map(index => String(branding.heroImages[index] || ""))
+            : ["", "", "", ""];
+        adminHeroSlots.forEach(slot => {
+            elemento(`admin-store-hero-${slot}`).value = "";
+            elemento(`admin-store-hero-${slot}-remove`).checked = false;
+        });
         applyAdminBranding(branding);
-        elemento("admin-store-branding-status").textContent = "Nombre, logo y favicon guardados correctamente.";
+        elemento("admin-store-branding-status").textContent = "Nombre, logo, favicon e imágenes del banner guardados correctamente.";
     } catch (error) {
         elemento("admin-store-branding-status").textContent = error.message;
     } finally {
@@ -400,7 +473,7 @@ function renderProducts(products) {
         image.loading = "lazy";
 
         const details = crearElemento("div", "admin-product-info");
-        const productBrand = crearElemento("span", "producto-marca", "CUENTA STREAMING");
+        const productBrand = crearElemento("span", "producto-marca", product.categoria || "CUENTA STREAMING");
         const productName = crearElemento("h2", "producto-nombre", product.nombre);
         productName.title = product.nombre;
         const productRating = crearEstrellasProducto(product.compras);
@@ -684,6 +757,9 @@ function renderOrderDetails(order, openDialog = true) {
         crearElemento("p", "", `Pago: ${paymentMethodName} · ${order.cuentaPago}`),
         crearElemento("p", "", `Fecha: ${new Date(order.createdAt).toLocaleString("es-CO")}`)
     );
+    if (order.referencia) {
+        card.append(crearElemento("p", "", `Referencia de pago: ${order.referencia}`));
+    }
 
     const items = document.createElement("ul");
     order.productos.forEach(product => {
@@ -961,8 +1037,8 @@ function renderGraficoEstadisticas(contenedorId, puntos, opciones = {}) {
         contenedor.replaceChildren(crearElemento("p", "stats-empty", opciones.vacio || "Sin datos todavía."));
         return;
     }
-    const color = opciones.color || "#6678e5";
-    const colorArea = opciones.colorArea || "rgba(102, 120, 229, 0.16)";
+    const color = opciones.color || "#A020F0";
+    const colorArea = opciones.colorArea || "rgba(121, 0, 255, 0.18)";
     const formatear = typeof opciones.formatear === "function" ? opciones.formatear : valor => String(valor);
     const ancho = 720;
     const alto = 240;
@@ -981,16 +1057,16 @@ function renderGraficoEstadisticas(contenedorId, puntos, opciones = {}) {
     const rejilla = [0, 0.5, 1].map(fraccion => {
         const valor = maximo * fraccion;
         const lineaY = y(valor).toFixed(1);
-        return `<line x1="${margen.left}" y1="${lineaY}" x2="${ancho - margen.right}" y2="${lineaY}" stroke="#e8ecf6" stroke-width="1"/>`
-            + `<text x="${margen.left - 8}" y="${(Number(lineaY) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#8a93a6">${formatear(valor, true)}</text>`;
+        return `<line x1="${margen.left}" y1="${lineaY}" x2="${ancho - margen.right}" y2="${lineaY}" stroke="rgba(160, 160, 200, 0.18)" stroke-width="1"/>`
+            + `<text x="${margen.left - 8}" y="${(Number(lineaY) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#B8B8CC">${formatear(valor, true)}</text>`;
     }).join("");
     const circulos = datos.map((punto, indice) => (Number(punto.valor) > 0
-        ? `<circle cx="${x(indice).toFixed(1)}" cy="${y(punto.valor).toFixed(1)}" r="4" fill="${color}" stroke="#fff" stroke-width="2"/>`
+        ? `<circle cx="${x(indice).toFixed(1)}" cy="${y(punto.valor).toFixed(1)}" r="4" fill="${color}" stroke="#0b0c18" stroke-width="2"/>`
         : "")).join("");
     const etiquetas = datos.map((punto, indice) => {
         if (indice !== 0 && indice !== datos.length - 1 && indice !== Math.floor(datos.length / 2)) return "";
         const [, mes, numeroDia] = String(punto.date || "").split("-");
-        return `<text x="${x(indice).toFixed(1)}" y="${alto - 8}" text-anchor="middle" font-size="11" fill="#8a93a6">${numeroDia || ""}/${mes || ""}</text>`;
+        return `<text x="${x(indice).toFixed(1)}" y="${alto - 8}" text-anchor="middle" font-size="11" fill="#B8B8CC">${numeroDia || ""}/${mes || ""}</text>`;
     }).join("");
     contenedor.innerHTML = `<svg viewBox="0 0 ${ancho} ${alto}" role="img" aria-label="${opciones.ariaLabel || "Gráfico por día"}">`
         + `${rejilla}`
@@ -1004,8 +1080,8 @@ function renderGraficoIngresos(diarios) {
         date: dia.date,
         valor: dia.revenue
     })), {
-        color: "#6678e5",
-        colorArea: "rgba(102, 120, 229, 0.16)",
+        color: "#A020F0",
+        colorArea: "rgba(121, 0, 255, 0.18)",
         formatear: valor => formatearValorCompacto(valor),
         ariaLabel: "Ingresos por día en los últimos 14 días"
     });
@@ -1016,8 +1092,8 @@ function renderGraficoVisitas(visitas) {
         date: dia.date,
         valor: dia.count
     })), {
-        color: "#0ea5e9",
-        colorArea: "rgba(14, 165, 233, 0.16)",
+        color: "#087CFF",
+        colorArea: "rgba(8, 124, 255, 0.2)",
         formatear: valor => String(Math.round(Number(valor) || 0)),
         ariaLabel: "Visitas por día en los últimos 14 días",
         vacio: "Aún no hay visitas registradas."
@@ -1222,11 +1298,27 @@ async function loadProducts() {
     try {
         const products = await request("/api/admin/products");
         cachedProducts = Array.isArray(products) ? products : [];
+        actualizarCategoriasSugeridas(cachedProducts);
         renderProducts(cachedProducts);
         elemento("products-status").textContent = "";
     } catch (error) {
         elemento("products-status").textContent = error.message;
     }
+}
+
+function actualizarCategoriasSugeridas(products) {
+    const datalist = elemento("categorias-sugeridas");
+    if (!datalist) return;
+    const categorias = [...new Set(
+        (Array.isArray(products) ? products : [])
+            .map(product => String(product?.categoria || "").trim())
+            .filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
+    datalist.replaceChildren(...categorias.map(categoria => {
+        const option = document.createElement("option");
+        option.value = categoria;
+        return option;
+    }));
 }
 
 function actualizarMargenPrecio(card) {
@@ -1402,6 +1494,7 @@ function openProductForm(product = null) {
     if (product) {
         elemento("product-name").value = product.nombre;
         elemento("product-description").value = product.descripcion || "";
+        elemento("product-category").value = product.categoria || "";
         elemento("product-price").value = product.precio;
         imagePreview.src = product.imagen;
         imagePreview.hidden = false;
@@ -1808,6 +1901,7 @@ productForm.addEventListener("submit", async event => {
     const formData = new FormData();
     formData.append("nombre", elemento("product-name").value.trim());
     formData.append("descripcion", elemento("product-description").value.trim());
+    formData.append("categoria", elemento("product-category").value.trim());
     formData.append("precio", elemento("product-price").value);
     if (imageInput.files[0]) formData.append("image", imageInput.files[0]);
 
@@ -1963,12 +2057,21 @@ function renderCombos(combos) {
         }, { once: true });
 
         const details = crearElemento("div", "admin-product-info");
-        const productBrand = crearElemento("span", "producto-marca", "COMBO");
+        const productBrand = crearElemento("span", "producto-marca", combo.destacado ? "COMBO · MÁS POPULAR" : "COMBO");
         const productName = crearElemento("h2", "producto-nombre", combo.nombre);
         productName.title = combo.nombre;
         const productRating = crearEstrellasProducto(combo.compras);
         const productPrice = crearElemento("strong", "precio", `$ ${Number(combo.precio).toLocaleString("es-MX")}`);
         details.append(productBrand, productName, productRating, productPrice);
+        if (Array.isArray(combo.servicios) && combo.servicios.length > 0) {
+            const serviciosLinea = crearElemento("span", "producto-marca", combo.servicios.join(" · "));
+            serviciosLinea.style.textTransform = "none";
+            serviciosLinea.style.letterSpacing = "0";
+            details.append(serviciosLinea);
+        }
+        if (Number(combo.descuento) > 0) {
+            details.append(crearElemento("span", "producto-marca", `Descuento ${Number(combo.descuento)}%`));
+        }
 
         const actions = crearElemento("div", "admin-product-actions");
         const editButton = crearElemento("button", "btn-edit");
@@ -2024,6 +2127,9 @@ function openComboForm(combo = null) {
     if (combo) {
         elemento("combo-name").value = combo.nombre;
         elemento("combo-description").value = combo.descripcion || "";
+        elemento("combo-servicios").value = Array.isArray(combo.servicios) ? combo.servicios.join(", ") : "";
+        elemento("combo-descuento").value = Number(combo.descuento) > 0 ? combo.descuento : "";
+        elemento("combo-destacado").checked = Boolean(combo.destacado);
         elemento("combo-price").value = combo.precio;
         comboImagePreview.src = combo.imagen;
         comboImagePreview.hidden = false;
@@ -2088,6 +2194,9 @@ comboFormElement.addEventListener("submit", async event => {
     const formData = new FormData();
     formData.append("nombre", elemento("combo-name").value.trim());
     formData.append("descripcion", elemento("combo-description").value.trim());
+    formData.append("servicios", elemento("combo-servicios").value.trim());
+    formData.append("descuento", elemento("combo-descuento").value.trim());
+    formData.append("destacado", elemento("combo-destacado").checked ? "true" : "false");
     formData.append("precio", elemento("combo-price").value);
     if (comboImageInput.files[0]) formData.append("image", comboImageInput.files[0]);
 

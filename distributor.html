@@ -3,32 +3,45 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080914">
+    <meta name="robots" content="noindex, nofollow">
     <title>Panel de distribuidores</title>
     <link id="page-favicon" rel="icon" href="data:,">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Manrope:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="/style.css">
     <link rel="stylesheet" href="/admin.css">
     <noscript><style>.admin-brand, .distributor-brand { visibility: visible; opacity: 1; }</style></noscript>
     <script src="/distributor.js" defer></script>
 </head>
-<body class="distributor-page">
-    <header class="distributor-header">
-        <div class="distributor-brand">
-            <span id="distributor-brand-mark" class="distributor-brand-mark" aria-hidden="true">M</span>
-            <img id="distributor-brand-logo" class="distributor-brand-logo" alt="" hidden>
-            <div class="distributor-brand-copy">
-                <h1 id="distributor-brand-name">Mi Tienda de Streaming</h1>
-                <span class="distributor-brand-context">Panel de distribuidores</span>
-            </div>
-        </div>
-        <div id="distributor-nav" class="admin-nav" hidden>
-            <a id="distributor-store-link" href="/" target="_blank" rel="noopener">Abrir tienda de clientes</a>
-            <button id="distributor-logout" class="btn-logout" type="button">Cerrar sesión</button>
+<body class="store-page store-shell distributor-page">
+    <header class="site-header" id="site-header">
+        <div class="header-inner">
+            <a class="store-brand" href="/" aria-label="Ir al inicio de la tienda">
+                <span id="distributor-brand-mark" class="distributor-brand-mark store-brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="24" height="24" focusable="false"><path d="M6 4.5 18.5 12 6 19.5Z" fill="currentColor"/></svg>
+                </span>
+                <img id="distributor-brand-logo" class="distributor-brand-logo store-brand-logo" alt="" hidden>
+                <span class="store-brand-text distributor-brand-copy">
+                    <h1 id="distributor-brand-name">Mi Tienda de Streaming</h1>
+                    <span class="store-brand-slogan distributor-brand-context">Panel de distribuidores · Tu entretenimiento, en un solo lugar</span>
+                </span>
+            </a>
+            <nav id="distributor-nav" class="admin-nav" aria-label="Acciones del panel" hidden>
+                <a id="distributor-store-link" class="nav-link" href="/" target="_blank" rel="noopener">
+                    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>
+                    Ver tienda de clientes
+                </a>
+                <button id="distributor-logout" class="btn-logout" type="button">Cerrar sesión</button>
+            </nav>
         </div>
     </header>
 
     <main class="admin-main distributor-main">
         <section id="distributor-login-panel" class="admin-panel login-panel distributor-login-card">
             <span class="sobrelinea">CUENTA DE DISTRIBUIDOR</span>
-            <h1>Iniciar sesión</h1>
+            <h1>Inicia sesión <span class="text-gradient">y vende más</span></h1>
             <p class="panel-intro">Ingresa para gestionar el catálogo, los pedidos y la información de la tienda.</p>
             <a class="login-store-link" href="/">Volver a la tienda</a>
             <form id="login-form">
@@ -45,21 +58,25 @@
             <div class="dashboard-heading distributor-hero">
                 <div>
                     <span class="sobrelinea">ESPACIO DE TRABAJO</span>
-                    <h1>Hola, <span id="distributor-display-name"></span></h1>
+                    <h1>Hola, <span id="distributor-display-name"></span> <span class="text-gradient">bienvenido</span></h1>
                     <p class="panel-intro">Gestiona tu catálogo, pedidos y datos de pago de forma independiente desde un solo lugar.</p>
                 </div>
                 <span class="distributor-account-status"><span aria-hidden="true"></span> Cuenta activa</span>
             </div>
 
-            <nav class="distributor-dashboard-nav" aria-label="Secciones del panel">
-                <button class="admin-secondary" type="button" data-distributor-view="orders" aria-controls="distributor-orders-panel" aria-pressed="true">Pedidos recibidos</button>
+            <div class="app-body">
+                <aside class="app-sidebar" aria-label="Secciones del panel">
+                    <nav class="distributor-dashboard-nav" aria-label="Secciones del panel">
+                        <button class="admin-secondary" type="button" data-distributor-view="orders" aria-controls="distributor-orders-panel" aria-pressed="true">Pedidos recibidos</button>
                 <button class="admin-secondary" type="button" data-distributor-view="stats" aria-controls="distributor-stats-panel" aria-pressed="false">Estadísticas</button>
                 <button class="admin-secondary" type="button" data-distributor-view="catalog" aria-controls="distributor-catalog-panel" aria-pressed="false">Catálogo</button>
                 <button class="admin-secondary" type="button" data-distributor-view="storefront" aria-controls="distributor-storefront-panel" aria-pressed="false">Tienda de clientes</button>
                 <button class="admin-secondary" type="button" data-distributor-view="branding" aria-controls="distributor-branding-panel" aria-pressed="false">Nombre y logo</button>
                 <button class="admin-secondary" type="button" data-distributor-view="whatsapp" aria-controls="distributor-whatsapp-panel" aria-pressed="false">WhatsApp</button>
                 <button class="admin-secondary" type="button" data-distributor-view="payments" aria-controls="distributor-payments-panel" aria-pressed="false">Cuentas para pagos</button>
-            </nav>
+                    </nav>
+                </aside>
+                <div class="app-content">
 
             <section id="distributor-orders-panel" class="admin-panel admin-orders distributor-content-panel" data-distributor-panel="orders" aria-labelledby="distributor-orders-title">
                 <div class="orders-heading">
@@ -184,6 +201,22 @@
                             <textarea id="combo-description" name="descripcion" rows="2" maxlength="250"></textarea>
                         </div>
                         <div class="form-field form-field-wide">
+                            <label for="combo-servicios">Servicios incluidos</label>
+                            <textarea id="combo-servicios" name="servicios" rows="2" maxlength="500" placeholder="Netflix, Disney+, Max, Prime Video"></textarea>
+                            <small class="field-help">Sepáralos con coma o salto de línea. Se muestran como etiquetas en la tarjeta del combo.</small>
+                        </div>
+                        <div class="form-field">
+                            <label for="combo-descuento">Descuento (%)</label>
+                            <input id="combo-descuento" name="descuento" type="number" min="1" max="99" step="1" placeholder="Opcional">
+                        </div>
+                        <div class="form-field">
+                            <label for="combo-destacado">Visibilidad</label>
+                            <label class="checkbox-field" for="combo-destacado">
+                                <input id="combo-destacado" name="destacado" type="checkbox">
+                                Marcar como más popular
+                            </label>
+                        </div>
+                        <div class="form-field form-field-wide">
                             <label for="combo-image">Imagen del combo</label>
                             <input id="combo-image" name="image" type="file" accept="image/png,image/jpeg,image/webp" required>
                             <small class="field-help">JPG, PNG o WebP · máximo 5 MB. Al editar, déjalo vacío para conservar la imagen actual.</small>
@@ -267,8 +300,60 @@
                             Quitar favicon actual
                         </label>
                     </div>
+                    <div class="form-field email-config-field">
+                        <label for="distributor-store-hero-1">Imagen del banner 1 (tarjeta principal)</label>
+                        <input id="distributor-store-hero-1" name="hero1" type="file" accept="image/png,image/jpeg,image/webp">
+                        <small class="field-help">JPG, PNG o WebP · máximo 5 MB.</small>
+                        <div class="branding-logo-preview">
+                            <img id="distributor-store-hero-1-preview" class="image-preview" alt="Vista previa de la imagen 1 del banner" hidden>
+                            <span id="distributor-store-hero-1-empty">Aún no hay una imagen configurada.</span>
+                        </div>
+                        <label class="branding-remove-logo">
+                            <input id="distributor-store-hero-1-remove" type="checkbox">
+                            Quitar imagen actual
+                        </label>
+                    </div>
+                    <div class="form-field email-config-field">
+                        <label for="distributor-store-hero-2">Imagen del banner 2 (tarjeta superior derecha)</label>
+                        <input id="distributor-store-hero-2" name="hero2" type="file" accept="image/png,image/jpeg,image/webp">
+                        <small class="field-help">JPG, PNG o WebP · máximo 5 MB.</small>
+                        <div class="branding-logo-preview">
+                            <img id="distributor-store-hero-2-preview" class="image-preview" alt="Vista previa de la imagen 2 del banner" hidden>
+                            <span id="distributor-store-hero-2-empty">Aún no hay una imagen configurada.</span>
+                        </div>
+                        <label class="branding-remove-logo">
+                            <input id="distributor-store-hero-2-remove" type="checkbox">
+                            Quitar imagen actual
+                        </label>
+                    </div>
+                    <div class="form-field email-config-field">
+                        <label for="distributor-store-hero-3">Imagen del banner 3 (tarjeta inferior)</label>
+                        <input id="distributor-store-hero-3" name="hero3" type="file" accept="image/png,image/jpeg,image/webp">
+                        <small class="field-help">JPG, PNG o WebP · máximo 5 MB.</small>
+                        <div class="branding-logo-preview">
+                            <img id="distributor-store-hero-3-preview" class="image-preview" alt="Vista previa de la imagen 3 del banner" hidden>
+                            <span id="distributor-store-hero-3-empty">Aún no hay una imagen configurada.</span>
+                        </div>
+                        <label class="branding-remove-logo">
+                            <input id="distributor-store-hero-3-remove" type="checkbox">
+                            Quitar imagen actual
+                        </label>
+                    </div>
+                    <div class="form-field email-config-field">
+                        <label for="distributor-store-hero-4">Imagen del banner 4 (círculo)</label>
+                        <input id="distributor-store-hero-4" name="hero4" type="file" accept="image/png,image/jpeg,image/webp">
+                        <small class="field-help">JPG, PNG o WebP · máximo 5 MB.</small>
+                        <div class="branding-logo-preview">
+                            <img id="distributor-store-hero-4-preview" class="image-preview" alt="Vista previa de la imagen 4 del banner" hidden>
+                            <span id="distributor-store-hero-4-empty">Aún no hay una imagen configurada.</span>
+                        </div>
+                        <label class="branding-remove-logo">
+                            <input id="distributor-store-hero-4-remove" type="checkbox">
+                            Quitar imagen actual
+                        </label>
+                    </div>
                     <p id="distributor-store-branding-status" class="admin-status" aria-live="polite"></p>
-                    <button id="distributor-store-branding-save" class="admin-primary" type="submit">Guardar nombre, logo y favicon</button>
+                    <button id="distributor-store-branding-save" class="admin-primary" type="submit">Guardar nombre, logo, favicon e imágenes</button>
                 </form>
             </section>
 
@@ -345,11 +430,45 @@
                 <p id="order-details-status" class="admin-status" aria-live="polite"></p>
                 <div id="order-details-content"></div>
             </dialog>
+                </div>
+            </div>
         </section>
     </main>
 
     <footer class="site-footer">
-        <p>© 2026 SerViTecDD · Todos los derechos reservados</p>
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <a class="store-brand footer-brand-link" href="/">
+                    <span class="store-brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="24" height="24"><path d="M6 4.5 18.5 12 6 19.5Z" fill="currentColor"/></svg>
+                    </span>
+                    <span class="store-brand-text">
+                        <strong class="footer-logo-text">Mi Tienda de Streaming</strong>
+                        <span class="store-brand-slogan">Tu entretenimiento, en un solo lugar</span>
+                    </span>
+                </a>
+                <p>Plataformas de entretenimiento con entrega inmediata, seguridad y soporte personalizado.</p>
+            </div>
+            <div class="footer-col">
+                <h3>Tienda</h3>
+                <a href="/">Ir a la tienda</a>
+                <a href="/#catalogo">Catálogo</a>
+                <a href="/#combos">Combos</a>
+                <a href="/#medios-pago">Medios de pago</a>
+            </div>
+            <div class="footer-col">
+                <h3>Síguenos</h3>
+                <div class="footer-socials">
+                    <a class="social-btn" href="/#ayuda" aria-label="WhatsApp">
+                        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3.5a12.1 12.1 0 0 0-10.4 18.3L4.2 28l6.4-1.7A12.1 12.1 0 1 0 16 3.5Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11.1 9.8c.3-.6.7-.7 1-.7h.8c.3 0 .5.2.7.5l1.1 2.6c.1.3.1.6-.1.8l-.8 1c-.2.2-.2.5-.1.8.8 1.4 2 2.5 3.4 3.2.3.2.5.1.8-.1l1-1.1c.2-.3.5-.3.8-.2l2.5 1.2c.3.1.4.4.4.7-.1.8-.5 1.6-1.1 2.1-.7.5-1.5.7-2.3.5-2.5-.5-5.1-2.4-7-4.6-1.8-2.2-2.8-4.7-2.3-6.4.2-.6.6-1.2 1.2-1.6Z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>© 2026 STREAMING. Todos los derechos reservados.</span>
+            <span>Compra segura · Soporte 24/7</span>
+        </div>
     </footer>
 </body>
 </html>

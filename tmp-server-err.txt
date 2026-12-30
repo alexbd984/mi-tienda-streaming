@@ -1,0 +1,1 @@
+DATABASE_URL no está configurado; los datos se guardarán en archivos locales.

@@ -28,6 +28,9 @@ let storeBrandingPreviewUrl = null;
 let savedStoreLogo = "";
 let storeFaviconPreviewUrl = null;
 let savedStoreFavicon = "";
+let savedStoreHeroImages = ["", "", "", ""];
+let distributorHeroPreviewUrls = ["", "", "", ""];
+const distributorHeroSlots = [1, 2, 3, 4];
 let distributorDashboardActive = false;
 const maxAdditionalPaymentMethods = 10;
 const fixedPaymentMethods = [
@@ -126,7 +129,10 @@ function cacheDistributorBranding(branding, cacheKey = distributorBrandingCacheK
         localStorage.setItem(cacheKey, JSON.stringify({
             name: String(branding?.name || ""),
             logo: String(branding?.logo || ""),
-            favicon: String(branding?.favicon || "")
+            favicon: String(branding?.favicon || ""),
+            heroImages: Array.isArray(branding?.heroImages)
+                ? branding.heroImages.slice(0, 4).map(value => String(value || ""))
+                : []
         }));
     } catch {
         // El almacenamiento local no está disponible.
@@ -248,7 +254,7 @@ function renderProducts(products) {
         image.loading = "lazy";
 
         const details = crearElemento("div", "admin-product-info");
-        const productBrand = crearElemento("span", "producto-marca", "CUENTA STREAMING");
+        const productBrand = crearElemento("span", "producto-marca", product.categoria || "CUENTA STREAMING");
         const productName = crearElemento("h2", "producto-nombre", product.nombre);
         productName.title = product.nombre;
         const productRating = crearEstrellasProducto(product.compras);
@@ -371,6 +377,39 @@ function updateStoreBrandingPreview() {
         faviconEmpty.hidden = Boolean(savedStoreFavicon);
         removeFavicon.disabled = !savedStoreFavicon;
     }
+
+    distributorHeroSlots.forEach((slot, index) => {
+        const preview = elemento(`distributor-store-hero-${slot}-preview`);
+        const emptyMessage = elemento(`distributor-store-hero-${slot}-empty`);
+        const removeHero = elemento(`distributor-store-hero-${slot}-remove`);
+        const heroFile = elemento(`distributor-store-hero-${slot}`).files[0];
+        const savedHero = savedStoreHeroImages[index] || "";
+        if (distributorHeroPreviewUrls[index]) {
+            URL.revokeObjectURL(distributorHeroPreviewUrls[index]);
+            distributorHeroPreviewUrls[index] = "";
+        }
+        if (heroFile) {
+            distributorHeroPreviewUrls[index] = URL.createObjectURL(heroFile);
+            preview.src = distributorHeroPreviewUrls[index];
+            preview.hidden = false;
+            emptyMessage.hidden = true;
+            removeHero.checked = false;
+            removeHero.disabled = true;
+        } else if (removeHero.checked && savedHero) {
+            preview.removeAttribute("src");
+            preview.hidden = true;
+            emptyMessage.textContent = "La imagen se quitará al guardar.";
+            emptyMessage.hidden = false;
+            removeHero.disabled = false;
+        } else {
+            if (savedHero) preview.src = savedHero;
+            else preview.removeAttribute("src");
+            preview.hidden = !savedHero;
+            emptyMessage.textContent = "Aún no hay una imagen configurada.";
+            emptyMessage.hidden = Boolean(savedHero);
+            removeHero.disabled = !savedHero;
+        }
+    });
 }
 
 async function loadStoreBranding() {
@@ -386,6 +425,13 @@ async function loadStoreBranding() {
         elemento("distributor-store-logo-remove").checked = false;
         elemento("distributor-store-favicon").value = "";
         elemento("distributor-store-favicon-remove").checked = false;
+        savedStoreHeroImages = Array.isArray(branding.heroImages)
+            ? [0, 1, 2, 3].map(index => String(branding.heroImages[index] || ""))
+            : ["", "", "", ""];
+        distributorHeroSlots.forEach(slot => {
+            elemento(`distributor-store-hero-${slot}`).value = "";
+            elemento(`distributor-store-hero-${slot}-remove`).checked = false;
+        });
         elemento("distributor-store-branding-status").textContent = "";
     } catch (error) {
         elemento("distributor-store-branding-status").textContent = error.message;
@@ -729,8 +775,8 @@ function renderGraficoEstadisticas(contenedorId, puntos, opciones = {}) {
         contenedor.replaceChildren(crearElemento("p", "stats-empty", opciones.vacio || "Sin datos todavía."));
         return;
     }
-    const color = opciones.color || "#6678e5";
-    const colorArea = opciones.colorArea || "rgba(102, 120, 229, 0.16)";
+    const color = opciones.color || "#A020F0";
+    const colorArea = opciones.colorArea || "rgba(121, 0, 255, 0.18)";
     const formatear = typeof opciones.formatear === "function" ? opciones.formatear : valor => String(valor);
     const ancho = 720;
     const alto = 240;
@@ -749,16 +795,16 @@ function renderGraficoEstadisticas(contenedorId, puntos, opciones = {}) {
     const rejilla = [0, 0.5, 1].map(fraccion => {
         const valor = maximo * fraccion;
         const lineaY = y(valor).toFixed(1);
-        return `<line x1="${margen.left}" y1="${lineaY}" x2="${ancho - margen.right}" y2="${lineaY}" stroke="#e8ecf6" stroke-width="1"/>`
-            + `<text x="${margen.left - 8}" y="${(Number(lineaY) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#8a93a6">${formatear(valor, true)}</text>`;
+        return `<line x1="${margen.left}" y1="${lineaY}" x2="${ancho - margen.right}" y2="${lineaY}" stroke="rgba(160, 160, 200, 0.18)" stroke-width="1"/>`
+            + `<text x="${margen.left - 8}" y="${(Number(lineaY) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#B8B8CC">${formatear(valor, true)}</text>`;
     }).join("");
     const circulos = datos.map((punto, indice) => (Number(punto.valor) > 0
-        ? `<circle cx="${x(indice).toFixed(1)}" cy="${y(punto.valor).toFixed(1)}" r="4" fill="${color}" stroke="#fff" stroke-width="2"/>`
+        ? `<circle cx="${x(indice).toFixed(1)}" cy="${y(punto.valor).toFixed(1)}" r="4" fill="${color}" stroke="#0b0c18" stroke-width="2"/>`
         : "")).join("");
     const etiquetas = datos.map((punto, indice) => {
         if (indice !== 0 && indice !== datos.length - 1 && indice !== Math.floor(datos.length / 2)) return "";
         const [, mes, numeroDia] = String(punto.date || "").split("-");
-        return `<text x="${x(indice).toFixed(1)}" y="${alto - 8}" text-anchor="middle" font-size="11" fill="#8a93a6">${numeroDia || ""}/${mes || ""}</text>`;
+        return `<text x="${x(indice).toFixed(1)}" y="${alto - 8}" text-anchor="middle" font-size="11" fill="#B8B8CC">${numeroDia || ""}/${mes || ""}</text>`;
     }).join("");
     contenedor.innerHTML = `<svg viewBox="0 0 ${ancho} ${alto}" role="img" aria-label="${opciones.ariaLabel || "Gráfico por día"}">`
         + `${rejilla}`
@@ -784,8 +830,8 @@ function renderGraficoVisitas(visitas) {
         date: dia.date,
         valor: dia.count
     })), {
-        color: "#0ea5e9",
-        colorArea: "rgba(14, 165, 233, 0.16)",
+        color: "#087CFF",
+        colorArea: "rgba(8, 124, 255, 0.2)",
         formatear: valor => String(Math.round(Number(valor) || 0)),
         ariaLabel: "Visitas por día en los últimos 14 días",
         vacio: "Aún no hay visitas registradas."
@@ -1406,6 +1452,24 @@ elemento("distributor-store-favicon").addEventListener("change", () => {
 
 elemento("distributor-store-favicon-remove").addEventListener("change", updateStoreBrandingPreview);
 
+distributorHeroSlots.forEach(slot => {
+    elemento(`distributor-store-hero-${slot}`).addEventListener("change", () => {
+        const input = elemento(`distributor-store-hero-${slot}`);
+        const file = input.files[0];
+        if (file && !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+            input.value = "";
+            elemento("distributor-store-branding-status").textContent = "Selecciona una imagen JPG, PNG o WebP.";
+        } else if (file && file.size > 5 * 1024 * 1024) {
+            input.value = "";
+            elemento("distributor-store-branding-status").textContent = "La imagen no puede superar 5 MB.";
+        } else {
+            elemento("distributor-store-branding-status").textContent = "";
+        }
+        updateStoreBrandingPreview();
+    });
+    elemento(`distributor-store-hero-${slot}-remove`).addEventListener("change", updateStoreBrandingPreview);
+});
+
 elemento("distributor-store-branding-form").addEventListener("submit", async event => {
     event.preventDefault();
     setStoreBrandingControlsDisabled(true);
@@ -1419,6 +1483,11 @@ elemento("distributor-store-branding-form").addEventListener("submit", async eve
         const faviconFile = elemento("distributor-store-favicon").files[0];
         if (faviconFile) formData.append("favicon", faviconFile);
         if (elemento("distributor-store-favicon-remove").checked) formData.append("removeFavicon", "true");
+        distributorHeroSlots.forEach(slot => {
+            const heroFile = elemento(`distributor-store-hero-${slot}`).files[0];
+            if (heroFile) formData.append(`hero${slot}`, heroFile);
+            if (elemento(`distributor-store-hero-${slot}-remove`).checked) formData.append(`removeHero${slot}`, "true");
+        });
         const branding = await request("/api/distributor/store-branding", {
             method: "PUT",
             body: formData
@@ -1430,8 +1499,15 @@ elemento("distributor-store-branding-form").addEventListener("submit", async eve
         elemento("distributor-store-favicon-remove").checked = false;
         savedStoreLogo = branding.logo || "";
         savedStoreFavicon = branding.favicon || "";
+        savedStoreHeroImages = Array.isArray(branding.heroImages)
+            ? [0, 1, 2, 3].map(index => String(branding.heroImages[index] || ""))
+            : ["", "", "", ""];
+        distributorHeroSlots.forEach(slot => {
+            elemento(`distributor-store-hero-${slot}`).value = "";
+            elemento(`distributor-store-hero-${slot}-remove`).checked = false;
+        });
         applyDistributorBranding(branding, distributorStorefrontBrandingCacheKey);
-        elemento("distributor-store-branding-status").textContent = "Nombre, logo y favicon guardados correctamente.";
+        elemento("distributor-store-branding-status").textContent = "Nombre, logo, favicon e imágenes del banner guardados correctamente.";
     } catch (error) {
         elemento("distributor-store-branding-status").textContent = error.message;
     } finally {
@@ -1567,12 +1643,21 @@ function renderCombos(combos) {
         }, { once: true });
 
         const details = crearElemento("div", "admin-product-info");
-        const productBrand = crearElemento("span", "producto-marca", "COMBO");
+        const productBrand = crearElemento("span", "producto-marca", combo.destacado ? "COMBO · MÁS POPULAR" : "COMBO");
         const productName = crearElemento("h2", "producto-nombre", combo.nombre);
         productName.title = combo.nombre;
         const productRating = crearEstrellasProducto(combo.compras);
         const productPrice = crearElemento("strong", "precio", `$ ${Number(combo.precio).toLocaleString("es-MX")}`);
         details.append(productBrand, productName, productRating, productPrice);
+        if (Array.isArray(combo.servicios) && combo.servicios.length > 0) {
+            const serviciosLinea = crearElemento("span", "producto-marca", combo.servicios.join(" · "));
+            serviciosLinea.style.textTransform = "none";
+            serviciosLinea.style.letterSpacing = "0";
+            details.append(serviciosLinea);
+        }
+        if (Number(combo.descuento) > 0) {
+            details.append(crearElemento("span", "producto-marca", `Descuento ${Number(combo.descuento)}%`));
+        }
         const precioAdmin = Number(combo.precioAdmin);
         if (Number.isFinite(precioAdmin) && precioAdmin > 0) {
             details.append(crearElemento(
@@ -1637,6 +1722,9 @@ function openComboForm(combo = null) {
     if (combo) {
         elemento("combo-name").value = combo.nombre;
         elemento("combo-description").value = combo.descripcion || "";
+        elemento("combo-servicios").value = Array.isArray(combo.servicios) ? combo.servicios.join(", ") : "";
+        elemento("combo-descuento").value = Number(combo.descuento) > 0 ? combo.descuento : "";
+        elemento("combo-destacado").checked = Boolean(combo.destacado);
         elemento("combo-price").value = combo.precio;
         comboImagePreview.src = combo.imagen;
         comboImagePreview.hidden = false;
@@ -1704,6 +1792,9 @@ comboForm.addEventListener("submit", async event => {
     const formData = new FormData();
     formData.append("nombre", elemento("combo-name").value.trim());
     formData.append("descripcion", elemento("combo-description").value.trim());
+    formData.append("servicios", elemento("combo-servicios").value.trim());
+    formData.append("descuento", elemento("combo-descuento").value.trim());
+    formData.append("destacado", elemento("combo-destacado").checked ? "true" : "false");
     formData.append("precio", elemento("combo-price").value);
     if (comboImageInput.files[0]) formData.append("image", comboImageInput.files[0]);
 

@@ -1458,6 +1458,29 @@ header h1 {
     font-size: 12px;
 }
 
+.checkbox-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px solid #d5d9e4;
+    border-radius: 8px;
+    background: #fafafa;
+    color: #333;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.checkbox-field input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    accent-color: #667eea;
+    cursor: pointer;
+}
+
 .image-preview {
     width: min(230px, 100%);
     max-height: 150px;
@@ -3164,4 +3187,2391 @@ body.distributor-page {
 .site-footer p {
     margin: 0;
 }
+
+/* ============================================================
+   TEMA PREMIUM STREAMING · Paneles de administración y distribuidor
+   Capa de sobrescritura sobre el tema claro existente.
+   Paleta: #080914 fondo · #17182A tarjetas · #7900FF / #A020F0 morados
+           #087CFF azul neón · #FFFFFF texto · #B8B8CC secundario
+   ============================================================ */
+
+:root {
+    --panel-bg: #080914;
+    --panel-card: #17182A;
+    --panel-card-2: #12121f;
+    --panel-purple: #7900FF;
+    --panel-purple-2: #A020F0;
+    --panel-blue: #087CFF;
+    --panel-text: #FFFFFF;
+    --panel-muted: #B8B8CC;
+    --panel-ok: #22c55e;
+    --panel-ok-soft: rgba(34, 197, 94, 0.14);
+    --panel-warn: #fbbf24;
+    --panel-danger: #f87171;
+    --panel-line: rgba(160, 160, 200, 0.14);
+    --panel-line-strong: rgba(160, 160, 200, 0.28);
+    --panel-glow-purple: rgba(121, 0, 255, 0.45);
+    --panel-glow-blue: rgba(8, 124, 255, 0.3);
+    --panel-grad: linear-gradient(120deg, var(--panel-purple), var(--panel-purple-2) 58%, var(--panel-blue));
+    --panel-shadow: 0 18px 45px rgba(3, 3, 12, 0.55);
+    --panel-font-display: "Outfit", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --panel-font-body: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+/* ---------- Base ---------- */
+body.admin-page,
+body.distributor-page {
+    min-height: 100vh;
+    padding: 22px;
+    color: var(--panel-text);
+    font-family: var(--panel-font-body);
+    -webkit-font-smoothing: antialiased;
+    background:
+        radial-gradient(1100px 600px at 92% -6%, rgba(121, 0, 255, 0.2), transparent 60%),
+        radial-gradient(900px 520px at -10% 24%, rgba(8, 124, 255, 0.15), transparent 62%),
+        var(--panel-bg);
+    background-attachment: fixed;
+}
+
+body.admin-page .admin-main,
+body.distributor-page .distributor-main {
+    width: min(1320px, 100%);
+    padding-bottom: 40px;
+}
+
+body.admin-page h1, body.admin-page h2, body.admin-page h3,
+body.distributor-page h1, body.distributor-page h2, body.distributor-page h3 {
+    font-family: var(--panel-font-display);
+    letter-spacing: -0.015em;
+}
+
+body.admin-page ::selection,
+body.distributor-page ::selection {
+    background: rgba(121, 0, 255, 0.5);
+    color: #fff;
+}
+
+body.admin-page ::-webkit-scrollbar,
+body.distributor-page ::-webkit-scrollbar { width: 10px; height: 10px; }
+body.admin-page ::-webkit-scrollbar-track,
+body.distributor-page ::-webkit-scrollbar-track { background: #0b0c18; }
+body.admin-page ::-webkit-scrollbar-thumb,
+body.distributor-page ::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: linear-gradient(180deg, var(--panel-purple), var(--panel-blue));
+}
+
+body.admin-page :focus-visible,
+body.distributor-page :focus-visible {
+    outline: 2px solid var(--panel-blue);
+    outline-offset: 3px;
+}
+
+/* ---------- Cabeceras ---------- */
+body.admin-page .admin-header,
+body.distributor-page .distributor-header {
+    width: min(1320px, 100%);
+    margin: 0 auto 24px;
+    padding: 16px 22px;
+    border: 1px solid var(--panel-line);
+    border-radius: 20px;
+    background: rgba(23, 24, 42, 0.86);
+    box-shadow: var(--panel-shadow);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+
+body.admin-page .admin-header h1,
+body.distributor-page .distributor-header h1 {
+    color: var(--panel-text);
+    font-family: var(--panel-font-display);
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+body.admin-page .admin-brand-context,
+body.distributor-page .distributor-brand-context {
+    color: var(--panel-muted);
+    font-size: 12px;
+}
+
+body.admin-page .admin-brand-mark,
+body.distributor-page .distributor-brand-mark {
+    border-radius: 14px;
+    background: var(--panel-grad);
+    box-shadow: 0 8px 22px var(--panel-glow-purple);
+    color: #fff;
+}
+
+body.admin-page .admin-brand-mark svg,
+body.distributor-page .distributor-brand-mark svg {
+    display: block;
+    width: 24px;
+    height: 24px;
+    fill: currentColor;
+}
+
+body.admin-page .admin-brand-logo,
+body.distributor-page .distributor-brand-logo {
+    border-radius: 12px;
+    box-shadow: 0 8px 22px rgba(3, 3, 12, 0.5);
+}
+
+body.admin-page .admin-nav a,
+body.distributor-page .admin-nav a {
+    color: #c9a8ff;
+    font-weight: 700;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+body.admin-page .admin-nav a:hover,
+body.distributor-page .admin-nav a:hover {
+    color: #fff;
+    text-decoration: none;
+}
+
+/* ---------- Hero del panel ---------- */
+body.admin-page .admin-dashboard-hero,
+body.distributor-page .distributor-hero {
+    position: relative;
+    overflow: hidden;
+    align-items: center;
+    margin-bottom: 22px;
+    padding: 34px 36px;
+    border: 1px solid rgba(160, 32, 240, 0.32);
+    border-radius: 26px;
+    background:
+        radial-gradient(520px 300px at 90% 0%, rgba(121, 0, 255, 0.42), transparent 62%),
+        radial-gradient(420px 260px at 0% 100%, rgba(8, 124, 255, 0.28), transparent 62%),
+        linear-gradient(120deg, rgba(23, 24, 42, 0.97), rgba(16, 12, 38, 0.97));
+    box-shadow: var(--panel-shadow);
+}
+
+body.admin-page .admin-dashboard-hero > div,
+body.distributor-page .distributor-hero > div {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+body.admin-page .admin-dashboard-hero .sobrelinea,
+body.distributor-page .distributor-hero .sobrelinea {
+    display: inline-block;
+    margin-bottom: 12px;
+    padding: 7px 14px;
+    border: 1px solid rgba(160, 32, 240, 0.45);
+    border-radius: 999px;
+    background: rgba(121, 0, 255, 0.18);
+    color: #e9dcff;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+}
+
+body.admin-page .admin-dashboard-hero h1,
+body.distributor-page .distributor-hero h1 {
+    margin: 0 0 10px;
+    color: #fff;
+    font-size: clamp(1.8rem, 3vw, 2.5rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+body.admin-page .admin-dashboard-hero .panel-intro,
+body.distributor-page .distributor-hero .panel-intro {
+    max-width: 66ch;
+    margin: 0;
+    color: var(--panel-muted);
+    font-size: 15px;
+}
+
+body.distributor-page .distributor-account-status {
+    border: 1px solid rgba(34, 197, 94, 0.45);
+    background: var(--panel-ok-soft);
+    color: #86efac;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 0 20px rgba(34, 197, 94, 0.18);
+}
+
+body.distributor-page .distributor-account-status span {
+    background: #4ade80;
+    box-shadow: 0 0 10px rgba(74, 222, 128, 0.9), 0 0 0 4px rgba(74, 222, 128, 0.14);
+}
+
+/* ---------- Navegación de secciones (tabs) ---------- */
+body.admin-page .admin-dashboard-nav,
+body.distributor-page .distributor-dashboard-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-bottom: 22px;
+    padding: 10px;
+    border: 1px solid var(--panel-line);
+    border-radius: 20px;
+    background: rgba(23, 24, 42, 0.72);
+    box-shadow: var(--panel-shadow);
+}
+
+body.admin-page .admin-dashboard-nav button.admin-secondary,
+body.distributor-page .distributor-dashboard-nav button.admin-secondary {
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--panel-muted);
+    font-family: var(--panel-font-display);
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 11px 18px;
+    transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease, transform 0.18s ease, box-shadow 0.2s ease;
+}
+
+body.admin-page .admin-dashboard-nav button.admin-secondary:hover:not([aria-pressed="true"]),
+body.distributor-page .distributor-dashboard-nav button.admin-secondary:hover:not([aria-pressed="true"]) {
+    border-color: rgba(160, 32, 240, 0.5);
+    background: rgba(121, 0, 255, 0.16);
+    color: #fff;
+    transform: translateY(-1px);
+}
+
+body.admin-page .admin-dashboard-nav button.admin-secondary[aria-pressed="true"],
+body.distributor-page .distributor-dashboard-nav button.admin-secondary[aria-pressed="true"] {
+    border-color: transparent;
+    background: var(--panel-grad);
+    color: #fff;
+    box-shadow: 0 8px 22px rgba(121, 0, 255, 0.42);
+}
+
+body.admin-page .admin-dashboard-nav button.admin-secondary[aria-pressed="true"]:hover,
+body.distributor-page .distributor-dashboard-nav button.admin-secondary[aria-pressed="true"]:hover {
+    background: var(--panel-grad);
+    color: #fff;
+    filter: brightness(1.08);
+}
+
+/* ---------- Botones ---------- */
+body.admin-page .admin-primary,
+body.distributor-page .admin-primary {
+    padding: 11px 20px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--panel-grad);
+    color: #fff;
+    font-family: var(--panel-font-display);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    box-shadow: 0 10px 24px rgba(121, 0, 255, 0.36);
+    transition: transform 0.18s ease, box-shadow 0.25s ease, filter 0.2s ease;
+}
+
+body.admin-page .admin-primary:hover:not(:disabled),
+body.distributor-page .admin-primary:hover:not(:disabled) {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+    box-shadow: 0 16px 32px rgba(121, 0, 255, 0.5);
+}
+
+body.admin-page .admin-primary:disabled,
+body.distributor-page .admin-primary:disabled {
+    opacity: 0.55;
+    box-shadow: none;
+    transform: none;
+    filter: grayscale(0.4);
+}
+
+body.admin-page .admin-secondary,
+body.distributor-page .admin-secondary,
+body.admin-page .btn-logout,
+body.distributor-page .btn-logout {
+    padding: 10px 18px;
+    border: 1px solid var(--panel-line-strong);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--panel-text);
+    font-family: var(--panel-font-display);
+    font-size: 13.5px;
+    font-weight: 700;
+    transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+body.admin-page .admin-secondary:hover:not(:disabled),
+body.distributor-page .admin-secondary:hover:not(:disabled),
+body.admin-page .btn-logout:hover:not(:disabled),
+body.distributor-page .btn-logout:hover:not(:disabled) {
+    border-color: var(--panel-purple-2);
+    background: rgba(121, 0, 255, 0.18);
+    color: #fff;
+    transform: translateY(-2px);
+}
+
+body.admin-page .admin-dashboard-nav .admin-secondary,
+body.distributor-page .distributor-dashboard-nav .admin-secondary {
+    border-radius: 999px;
+}
+
+body.admin-page .orders-controls .btn-sonido,
+body.distributor-page .orders-controls .btn-sonido {
+    border: 1px solid rgba(160, 32, 240, 0.45);
+    border-radius: 999px;
+    background: rgba(121, 0, 255, 0.16);
+    color: #e9dcff;
+    font-family: var(--panel-font-display);
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+body.admin-page .orders-controls .btn-sonido:hover:not(:disabled),
+body.distributor-page .orders-controls .btn-sonido:hover:not(:disabled) {
+    background: rgba(121, 0, 255, 0.3);
+    border-color: var(--panel-purple-2);
+}
+
+body.admin-page .orders-controls .btn-sonido[aria-pressed="false"],
+body.distributor-page .orders-controls .btn-sonido[aria-pressed="false"] {
+    border-color: rgba(248, 113, 113, 0.5);
+    background: rgba(248, 113, 113, 0.14);
+    color: #fecaca;
+}
+
+body.admin-page .orders-controls .btn-sonido[aria-pressed="false"]:hover,
+body.distributor-page .orders-controls .btn-sonido[aria-pressed="false"]:hover {
+    background: rgba(248, 113, 113, 0.24);
+}
+
+body.admin-page .stats-reset,
+body.distributor-page .stats-reset {
+    border: 1px solid rgba(248, 113, 113, 0.45) !important;
+    background: rgba(248, 113, 113, 0.12);
+    color: #fecaca;
+}
+
+body.admin-page .stats-reset:hover:not(:disabled),
+body.distributor-page .stats-reset:hover:not(:disabled) {
+    background: rgba(248, 113, 113, 0.22);
+    color: #fff;
+    transform: translateY(-2px);
+}
+
+/* ---------- Paneles y tarjetas ---------- */
+body.admin-page .admin-panel,
+body.distributor-page .admin-panel {
+    padding: 26px;
+    border: 1px solid var(--panel-line);
+    border-radius: 22px;
+    background: linear-gradient(180deg, rgba(26, 27, 48, 0.96), rgba(23, 24, 42, 0.96) 60%);
+    box-shadow: var(--panel-shadow);
+    color: var(--panel-text);
+}
+
+body.admin-page .admin-panel h2,
+body.admin-page .orders-heading h2,
+body.admin-page .admin-panel .catalog-heading,
+body.distributor-page .admin-panel h2,
+body.distributor-page .orders-heading h2 {
+    color: var(--panel-text);
+    font-family: var(--panel-font-display);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+
+body.admin-page .admin-panel .panel-intro,
+body.admin-page .distributor-card-intro,
+body.admin-page .panel-intro,
+body.distributor-page .admin-panel .panel-intro,
+body.distributor-page .distributor-card-intro,
+body.distributor-page .panel-intro {
+    color: var(--panel-muted);
+}
+
+body.admin-page .sobrelinea,
+body.distributor-page .sobrelinea {
+    color: #c9a8ff;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+}
+
+body.admin-page .admin-panel h3,
+body.distributor-page .admin-panel h3 {
+    color: var(--panel-text);
+}
+
+/* ---------- Formularios ---------- */
+body.admin-page label,
+body.distributor-page label,
+body.admin-page .form-field label,
+body.distributor-page .form-field label,
+body.admin-page #login-form label,
+body.distributor-page #login-form label {
+    color: #e4e4f2;
+    font-weight: 600;
+    font-size: 13.5px;
+}
+
+body.admin-page #login-form input,
+body.admin-page .form-field input:not([type="file"]),
+body.admin-page .form-field textarea,
+body.admin-page .form-field select,
+body.admin-page .orders-scope,
+body.admin-page .payment-delete-actions select,
+body.distributor-page #login-form input,
+body.distributor-page .form-field input:not([type="file"]),
+body.distributor-page .form-field textarea,
+body.distributor-page .form-field select,
+body.distributor-page .orders-scope,
+body.distributor-page .payment-delete-actions select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--panel-line-strong);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.045);
+    color: #fff;
+    font-family: var(--panel-font-body);
+    font-size: 14.5px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+body.admin-page #login-form input::placeholder,
+body.admin-page .form-field input::placeholder,
+body.admin-page .form-field textarea::placeholder,
+body.distributor-page #login-form input::placeholder,
+body.distributor-page .form-field input::placeholder,
+body.distributor-page .form-field textarea::placeholder {
+    color: #7f7f9c;
+}
+
+body.admin-page #login-form input:focus,
+body.admin-page .form-field input:focus,
+body.admin-page .form-field textarea:focus,
+body.admin-page .form-field select:focus,
+body.admin-page .orders-scope:focus,
+body.admin-page .payment-delete-actions select:focus,
+body.distributor-page #login-form input:focus,
+body.distributor-page .form-field input:focus,
+body.distributor-page .form-field textarea:focus,
+body.distributor-page .form-field select:focus,
+body.distributor-page .orders-scope:focus,
+body.distributor-page .payment-delete-actions select:focus {
+    border-color: var(--panel-purple-2);
+    background: rgba(121, 0, 255, 0.08);
+    outline: 0;
+    box-shadow: 0 0 0 4px rgba(121, 0, 255, 0.18);
+}
+
+body.admin-page .form-field input[type="file"],
+body.distributor-page .form-field input[type="file"] {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px dashed var(--panel-line-strong);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--panel-muted);
+    font-size: 13px;
+}
+
+body.admin-page .field-help,
+body.admin-page .form-field small,
+body.admin-page .email-config-field small,
+body.admin-page .distributor-field small,
+body.distributor-page .field-help,
+body.distributor-page .form-field small,
+body.distributor-page .email-config-field small,
+body.distributor-page .distributor-field small {
+    color: #8f8fae;
+    font-size: 12px;
+}
+
+body.admin-page .admin-status,
+body.distributor-page .admin-status {
+    color: var(--panel-warn);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+body.admin-page .checkbox-field,
+body.distributor-page .checkbox-field {
+    border: 1px solid var(--panel-line-strong);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+    color: #e4e4f2;
+}
+
+body.admin-page .checkbox-field input[type="checkbox"],
+body.distributor-page .checkbox-field input[type="checkbox"] {
+    accent-color: var(--panel-purple-2);
+}
+
+/* ---------- Login ---------- */
+body.admin-page .login-panel,
+body.distributor-page .distributor-login-card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    width: min(480px, 100%);
+    margin: 46px auto;
+    padding: 42px 40px 36px;
+    border: 1px solid rgba(160, 32, 240, 0.25);
+    border-radius: 28px;
+    background:
+        linear-gradient(120deg, rgba(23, 24, 42, 0.96) 0%, rgba(13, 12, 30, 0.96) 45%, rgba(32, 10, 62, 0.92) 100%);
+    box-shadow: 0 18px 45px rgba(3, 3, 12, 0.55);
+}
+
+body.admin-page .login-panel::before,
+body.distributor-page .distributor-login-card::before,
+body.admin-page .login-panel::after,
+body.distributor-page .distributor-login-card::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    border-radius: 50%;
+    filter: blur(70px);
+    pointer-events: none;
+}
+
+body.admin-page .login-panel::before,
+body.distributor-page .distributor-login-card::before {
+    width: 360px;
+    height: 360px;
+    right: -140px;
+    top: -160px;
+    background: rgba(121, 0, 255, 0.45);
+}
+
+body.admin-page .login-panel::after,
+body.distributor-page .distributor-login-card::after {
+    width: 300px;
+    height: 300px;
+    left: -140px;
+    bottom: -170px;
+    background: rgba(8, 124, 255, 0.34);
+}
+
+body.admin-page .login-panel h1,
+body.distributor-page .distributor-login-card h1 {
+    margin: 14px 0 12px;
+    color: #fff;
+    font-size: clamp(2rem, 4vw, 2.6rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.08;
+}
+
+body.admin-page .login-panel .panel-intro,
+body.distributor-page .distributor-login-card .panel-intro {
+    max-width: 44ch;
+    margin-bottom: 18px;
+    font-size: 14.5px;
+    line-height: 1.55;
+}
+
+body.admin-page .login-panel .sobrelinea,
+body.distributor-page .distributor-login-card .sobrelinea {
+    display: inline-block;
+    padding: 6px 13px;
+    border: 1px solid rgba(160, 32, 240, 0.45);
+    border-radius: 999px;
+    background: rgba(121, 0, 255, 0.18);
+    color: #e9dcff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+}
+
+body.admin-page .login-store-link,
+body.distributor-page .login-store-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 14px;
+    color: #c9a8ff;
+    font-weight: 700;
+    font-size: 13px;
+    text-decoration: none;
+}
+
+body.admin-page .login-store-link:hover,
+body.distributor-page .login-store-link:hover {
+    color: #fff;
+    text-decoration: none;
+}
+
+body.admin-page #login-form .admin-primary,
+body.distributor-page #login-form .admin-primary {
+    width: 100%;
+    margin-top: 10px;
+    padding: 13px 18px;
+    font-size: 15px;
+}
+
+/* ---------- Buscador del catálogo en paneles ---------- */
+body.admin-page .catalog-search,
+body.distributor-page .catalog-search {
+    border: 1px solid var(--panel-line);
+    border-radius: 999px;
+    background: rgba(23, 24, 42, 0.85);
+    color: var(--panel-muted);
+    box-shadow: none;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+body.admin-page .catalog-search:focus-within,
+body.distributor-page .catalog-search:focus-within {
+    border-color: var(--panel-purple-2);
+    box-shadow: 0 0 0 4px rgba(121, 0, 255, 0.18);
+}
+
+body.admin-page .catalog-search svg,
+body.distributor-page .catalog-search svg {
+    stroke: var(--panel-muted);
+}
+
+body.admin-page .catalog-search input,
+body.distributor-page .catalog-search input {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    color: #fff;
+}
+
+body.admin-page .catalog-search input::placeholder,
+body.distributor-page .catalog-search input::placeholder {
+    color: #7f7f9c;
+}
+
+/* ---------- Pestañas del catálogo ---------- */
+body.admin-page .catalog-tab,
+body.distributor-page .catalog-tab {
+    border: 1px solid var(--panel-line);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--panel-muted);
+    font-family: var(--panel-font-display);
+    font-weight: 700;
+    transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease, transform 0.18s ease;
+}
+
+body.admin-page .catalog-tab:hover,
+body.distributor-page .catalog-tab:hover {
+    border-color: var(--panel-purple-2);
+    color: #fff;
+    transform: translateY(-1px);
+}
+
+body.admin-page .catalog-tab.is-active,
+body.distributor-page .catalog-tab.is-active {
+    border-color: transparent;
+    background: var(--panel-grad);
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(121, 0, 255, 0.4);
+}
+
+/* ---------- Tarjetas de producto del panel ---------- */
+body.admin-page .admin-product,
+body.distributor-page .admin-product {
+    border: 1px solid var(--panel-line);
+    border-radius: 20px;
+    background: linear-gradient(180deg, #1a1b30, var(--panel-card) 60%);
+    box-shadow: var(--panel-shadow);
+    color: var(--panel-text);
+    transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+body.admin-page .admin-product:hover,
+body.distributor-page .admin-product:hover {
+    border-color: rgba(160, 32, 240, 0.65);
+    box-shadow: 0 26px 55px rgba(121, 0, 255, 0.28);
+}
+
+body.admin-page .admin-product > img,
+body.distributor-page .admin-product > img {
+    background: #0d0e1e;
+}
+
+body.admin-page .admin-product-info .producto-marca,
+body.distributor-page .admin-product-info .producto-marca {
+    color: #a78bfa;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+body.admin-page .admin-product-info h2,
+body.distributor-page .admin-product-info h2 {
+    color: var(--panel-text);
+    font-family: var(--panel-font-display);
+    font-weight: 700;
+}
+
+body.admin-page .admin-product-info strong,
+body.distributor-page .admin-product-info strong {
+    color: var(--panel-text);
+}
+
+body.admin-page .admin-product-info .producto-rating .estrellas-llenas,
+body.distributor-page .admin-product-info .producto-rating .estrellas-llenas {
+    color: #fbbf24;
+}
+
+body.admin-page .admin-product-info .producto-rating .estrellas-vacias,
+body.distributor-page .admin-product-info .producto-rating .estrellas-vacias {
+    color: #3a3a5c;
+}
+
+body.admin-page .admin-product-actions .btn-edit,
+body.distributor-page .admin-product-actions .btn-edit {
+    background: rgba(121, 0, 255, 0.2);
+    color: #d6b8ff;
+}
+
+body.admin-page .admin-product-actions .btn-edit:hover:not(:disabled),
+body.distributor-page .admin-product-actions .btn-edit:hover:not(:disabled) {
+    background: rgba(121, 0, 255, 0.35);
+    color: #fff;
+}
+
+body.admin-page .admin-product-actions .btn-delete,
+body.distributor-page .admin-product-actions .btn-delete,
+body.admin-page .admin-order-delete,
+body.distributor-page .admin-order-delete,
+body.admin-page .payment-method-remove,
+body.distributor-page .payment-method-remove {
+    background: rgba(248, 113, 113, 0.16);
+    color: #fca5a5;
+}
+
+body.admin-page .admin-product-actions .btn-delete:hover:not(:disabled),
+body.distributor-page .admin-product-actions .btn-delete:hover:not(:disabled),
+body.admin-page .admin-order-delete:hover:not(:disabled),
+body.distributor-page .admin-order-delete:hover:not(:disabled),
+body.admin-page .payment-method-remove:hover:not(:disabled),
+body.distributor-page .payment-method-remove:hover:not(:disabled) {
+    background: rgba(248, 113, 113, 0.28);
+    color: #fff;
+}
+
+body.admin-page .admin-product .btn-agotado,
+body.distributor-page .admin-product .btn-agotado {
+    border: 1px solid var(--panel-line-strong);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--panel-muted);
+    font-family: var(--panel-font-display);
+    font-weight: 700;
+}
+
+body.admin-page .admin-product .btn-agotado:hover,
+body.distributor-page .admin-product .btn-agotado:hover {
+    border-color: var(--panel-purple-2);
+    background: rgba(121, 0, 255, 0.18);
+    color: #fff;
+}
+
+body.admin-page .producto-agotado-badge,
+body.distributor-page .producto-agotado-badge {
+    background: rgba(248, 113, 113, 0.9);
+    color: #fff;
+}
+
+body.admin-page .admin-empty,
+body.distributor-page .admin-empty {
+    border: 1px dashed var(--panel-line-strong);
+    border-radius: 16px;
+    background: rgba(23, 24, 42, 0.6);
+    color: var(--panel-muted);
+}
+
+/* ---------- Pedidos ---------- */
+body.admin-page .orders-count,
+body.distributor-page .orders-count {
+    background: rgba(121, 0, 255, 0.18);
+    color: #d6b8ff;
+    border-radius: 999px;
+    font-weight: 700;
+}
+
+body.admin-page .admin-order-summary,
+body.distributor-page .admin-order-summary {
+    border: 1px solid var(--panel-line);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.035);
+    box-shadow: none;
+    transition: border-color 0.22s ease, background 0.22s ease, transform 0.22s ease;
+}
+
+body.admin-page .admin-order-summary:hover,
+body.distributor-page .admin-order-summary:hover {
+    border-color: rgba(160, 32, 240, 0.55);
+    background: rgba(121, 0, 255, 0.1);
+    box-shadow: 0 12px 28px rgba(121, 0, 255, 0.18);
+    transform: translateY(-2px);
+}
+
+body.admin-page .admin-order-summary h3,
+body.distributor-page .admin-order-summary h3 {
+    color: var(--panel-text);
+}
+
+body.admin-page .admin-order-summary p,
+body.distributor-page .admin-order-summary p {
+    color: var(--panel-muted);
+}
+
+body.admin-page .admin-order-distributor,
+body.distributor-page .admin-order-distributor {
+    color: #c9a8ff !important;
+}
+
+body.admin-page .admin-order-view,
+body.distributor-page .admin-order-view {
+    color: #c9a8ff;
+}
+
+body.admin-page .admin-order-view:hover,
+body.distributor-page .admin-order-view:hover {
+    color: #fff;
+}
+
+/* ---------- Diálogos y detalle de pedido ---------- */
+body.admin-page .order-dialog,
+body.distributor-page .order-dialog {
+    border: 1px solid rgba(160, 32, 240, 0.35);
+    border-radius: 24px;
+    background: linear-gradient(180deg, #181a2e, #101124);
+    color: var(--panel-text);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+}
+
+body.admin-page .order-dialog::backdrop,
+body.distributor-page .order-dialog::backdrop {
+    background: rgba(3, 3, 12, 0.78);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+}
+
+body.admin-page .order-dialog-heading h2,
+body.distributor-page .order-dialog-heading h2 {
+    color: var(--panel-text);
+    font-family: var(--panel-font-display);
+    font-weight: 800;
+}
+
+body.admin-page .admin-order,
+body.distributor-page .admin-order {
+    border: 1px solid var(--panel-line);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.03);
+}
+
+body.admin-page .admin-order-heading,
+body.distributor-page .admin-order-heading {
+    color: var(--panel-text);
+    font-family: var(--panel-font-display);
+}
+
+body.admin-page .admin-order p,
+body.distributor-page .admin-order p,
+body.admin-page .admin-order ul,
+body.distributor-page .admin-order ul,
+body.admin-page .admin-order li,
+body.distributor-page .admin-order li {
+    color: var(--panel-muted);
+}
+
+body.admin-page .admin-order-total,
+body.distributor-page .admin-order-total {
+    color: var(--panel-text);
+    font-family: var(--panel-font-display);
+    font-weight: 800;
+}
+
+body.admin-page .admin-order-receipt,
+body.distributor-page .admin-order-receipt {
+    border: 1px solid var(--panel-line);
+    border-radius: 14px;
+    background: #0d0e1e;
+}
+
+body.admin-page .admin-order-delivery-text,
+body.distributor-page .admin-order-delivery-text,
+body.admin-page .admin-order-delivered-text,
+body.distributor-page .admin-order-delivered-text {
+    border: 1px solid rgba(34, 197, 94, 0.4);
+    border-radius: 14px;
+    background: rgba(34, 197, 94, 0.1);
+    color: #eafff1;
+}
+
+body.admin-page .admin-order-profit,
+body.distributor-page .admin-order-profit {
+    color: #86efac;
+    font-weight: 700;
+}
+
+body.admin-page .admin-order-legacy-notice,
+body.distributor-page .admin-order-legacy-notice,
+body.admin-page .admin-order-email-warning,
+body.distributor-page .admin-order-email-warning {
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    border-radius: 12px;
+    background: rgba(251, 191, 36, 0.12);
+    color: #fde68a;
+}
+
+body.admin-page .admin-order-deliver,
+body.distributor-page .admin-order-deliver {
+    border: 0;
+    border-radius: 999px;
+    background: var(--panel-grad);
+    color: #fff;
+    font-family: var(--panel-font-display);
+    font-weight: 700;
+    box-shadow: 0 10px 24px rgba(121, 0, 255, 0.36);
+}
+
+body.admin-page .admin-order-deliver:hover:not(:disabled),
+body.distributor-page .admin-order-deliver:hover:not(:disabled) {
+    filter: brightness(1.08);
+    transform: translateY(-2px);
+}
+
+body.admin-page .admin-order-empty,
+body.distributor-page .admin-order-empty {
+    border: 1px dashed var(--panel-line-strong);
+    border-radius: 16px;
+    background: rgba(23, 24, 42, 0.6);
+    color: var(--panel-muted);
+}
+
+/* ---------- Formularios de producto / combo ---------- */
+body.admin-page .product-form,
+body.distributor-page .product-form,
+body.distributor-page .distributor-product-form {
+    border: 1px solid rgba(160, 32, 240, 0.28);
+    border-radius: 22px;
+    background: linear-gradient(180deg, #1a1b30, var(--panel-card) 70%);
+    box-shadow: var(--panel-shadow);
+}
+
+body.admin-page .form-heading h2,
+body.distributor-page .form-heading h2 {
+    color: var(--panel-text);
+    font-family: var(--panel-font-display);
+    font-weight: 800;
+}
+
+body.admin-page .form-actions,
+body.distributor-page .form-actions {
+    margin-top: 16px;
+}
+
+body.admin-page .image-preview,
+body.distributor-page .image-preview {
+    border: 1px solid var(--panel-line);
+    border-radius: 14px;
+    background: #0d0e1e;
+}
+
+/* ---------- Distribuidores (admin) ---------- */
+body.admin-page .distributor-card,
+body.distributor-page .distributor-card {
+    border: 1px solid var(--panel-line);
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.03);
+}
+
+body.admin-page .distributor-card h3,
+body.distributor-page .distributor-card h3 {
+    color: var(--panel-text);
+    font-family: var(--panel-font-display);
+}
+
+body.admin-page .distributor-count,
+body.distributor-page .distributor-count {
+    background: rgba(121, 0, 255, 0.18);
+    color: #d6b8ff;
+    border-radius: 999px;
+    font-weight: 700;
+}
+
+body.admin-page .admin-distributor,
+body.distributor-page .admin-distributor {
+    border: 1px solid var(--panel-line);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.03);
+}
+
+body.admin-page .admin-distributor:hover,
+body.distributor-page .admin-distributor:hover {
+    border-color: rgba(160, 32, 240, 0.55);
+    box-shadow: 0 10px 26px rgba(121, 0, 255, 0.16);
+}
+
+body.admin-page .admin-distributor-info > .admin-distributor-field > strong,
+body.distributor-page .admin-distributor-info > .admin-distributor-field > strong {
+    color: var(--panel-text);
+}
+
+body.admin-page .admin-distributor-field small,
+body.distributor-page .admin-distributor-field small {
+    color: var(--panel-muted);
+}
+
+body.admin-page .branding-logo-preview,
+body.distributor-page .branding-logo-preview {
+    border: 1px dashed var(--panel-line-strong);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--panel-muted);
+}
+
+body.admin-page .branding-remove-logo,
+body.distributor-page .branding-remove-logo {
+    color: var(--panel-muted);
+}
+
+/* ---------- Cuentas de pago / WhatsApp / branding ---------- */
+body.admin-page .payment-account-group,
+body.distributor-page .payment-account-group {
+    border: 1px solid var(--panel-line);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.03);
+}
+
+body.admin-page .payment-account-group h3,
+body.distributor-page .payment-account-group h3 {
+    color: var(--panel-text);
+}
+
+body.admin-page .payment-setup-notice,
+body.distributor-page .payment-setup-notice {
+    border: 1px solid rgba(251, 191, 36, 0.4);
+    border-radius: 12px;
+    background: rgba(251, 191, 36, 0.1);
+    color: #fde68a;
+}
+
+body.admin-page .payment-settings h2,
+body.admin-page .distributor-settings h2,
+body.admin-page .orders-heading h2,
+body.admin-page .payment-settings h3,
+body.distributor-page .payment-settings h2,
+body.distributor-page .distributor-settings h2,
+body.distributor-page .orders-heading h2 {
+    color: var(--panel-text);
+}
+
+/* ---------- Estadísticas ---------- */
+body.admin-page .stats-kpi,
+body.distributor-page .stats-kpi {
+    border: 1px solid var(--panel-line);
+    border-radius: 18px;
+    background: linear-gradient(180deg, #1a1b30, var(--panel-card) 70%);
+    box-shadow: 0 8px 22px rgba(3, 3, 12, 0.4);
+}
+
+body.admin-page .stats-kpi-label,
+body.distributor-page .stats-kpi-label {
+    color: var(--panel-muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+body.admin-page .stats-kpi-value,
+body.distributor-page .stats-kpi-value {
+    color: #fff;
+    font-family: var(--panel-font-display);
+}
+
+body.admin-page .stats-kpi-hint,
+body.distributor-page .stats-kpi-hint {
+    color: #8f8fae;
+}
+
+body.admin-page .stats-kpi-highlight,
+body.distributor-page .stats-kpi-highlight {
+    border-color: rgba(34, 197, 94, 0.42);
+    background: linear-gradient(180deg, rgba(34, 197, 94, 0.14), rgba(23, 24, 42, 0.9));
+}
+
+body.admin-page .stats-kpi-highlight .stats-kpi-value,
+body.distributor-page .stats-kpi-highlight .stats-kpi-value {
+    color: #86efac;
+}
+
+body.admin-page .stats-card,
+body.distributor-page .stats-card {
+    border: 1px solid var(--panel-line);
+    border-radius: 20px;
+    background: linear-gradient(180deg, #1a1b30, var(--panel-card) 70%);
+    box-shadow: var(--panel-shadow);
+}
+
+body.admin-page .stats-card h3,
+body.distributor-page .stats-card h3 {
+    color: var(--panel-text);
+    font-family: var(--panel-font-display);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+body.admin-page .stats-trend,
+body.distributor-page .stats-trend {
+    color: var(--panel-muted);
+}
+
+body.admin-page .stats-trend.sube,
+body.distributor-page .stats-trend.sube {
+    color: #86efac;
+}
+
+body.admin-page .stats-trend.baja,
+body.distributor-page .stats-trend.baja {
+    color: #fca5a5;
+}
+
+body.admin-page .stats-bar-head,
+body.distributor-page .stats-bar-head {
+    color: var(--panel-muted);
+}
+
+body.admin-page .stats-bar-track,
+body.distributor-page .stats-bar-track {
+    background: rgba(255, 255, 255, 0.07);
+}
+
+body.admin-page .stats-bar-fill,
+body.distributor-page .stats-bar-fill {
+    background: var(--panel-grad);
+    box-shadow: 0 0 12px rgba(121, 0, 255, 0.45);
+}
+
+body.admin-page .stats-empty,
+body.distributor-page .stats-empty {
+    border: 1px dashed var(--panel-line-strong);
+    border-radius: 14px;
+    background: rgba(23, 24, 42, 0.5);
+    color: var(--panel-muted);
+}
+
+/* ---------- Precios distribuidor ---------- */
+body.admin-page .distributor-pricing-panel {
+    background:
+        radial-gradient(520px 300px at 92% 0%, rgba(121, 0, 255, 0.24), transparent 62%),
+        linear-gradient(180deg, rgba(26, 27, 48, 0.96), rgba(23, 24, 42, 0.96) 70%);
+}
+
+body.admin-page .distributor-pricing-panel .pricing-hero {
+    border: 1px solid rgba(160, 32, 240, 0.35);
+    border-radius: 22px;
+    background:
+        radial-gradient(420px 240px at 90% 0%, rgba(121, 0, 255, 0.4), transparent 62%),
+        linear-gradient(120deg, #1b1c34, #150f33);
+    box-shadow: var(--panel-shadow);
+}
+
+body.admin-page .distributor-pricing-panel .pricing-hero h2,
+body.admin-page .distributor-pricing-panel .price-card-name {
+    color: #fff;
+}
+
+body.admin-page .pricing-hero .panel-intro {
+    color: var(--panel-muted);
+}
+
+body.admin-page .pricing-eyebrow {
+    color: #e9dcff;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+}
+
+body.admin-page .pricing-count {
+    background: rgba(121, 0, 255, 0.18);
+    color: #d6b8ff;
+    border-radius: 999px;
+}
+
+body.admin-page .pricing-actions {
+    border-top: 1px solid var(--panel-line);
+}
+
+body.admin-page .pricing-actions-hint,
+body.admin-page .distributor-pricing-panel .distributor-price-info small,
+body.admin-page .distributor-pricing-panel .distributor-price-field .price-field-label {
+    color: var(--panel-muted);
+}
+
+body.admin-page .price-group-title,
+body.admin-page .price-group-count {
+    color: var(--panel-muted);
+}
+
+body.admin-page .price-group-head::after {
+    background: var(--panel-line);
+}
+
+body.admin-page .price-card {
+    border: 1px solid var(--panel-line);
+    border-radius: 18px;
+    background: linear-gradient(180deg, #1a1b30, var(--panel-card) 70%);
+    box-shadow: 0 8px 22px rgba(3, 3, 12, 0.35);
+}
+
+body.admin-page .price-card:hover {
+    border-color: rgba(160, 32, 240, 0.6);
+    box-shadow: 0 18px 40px rgba(121, 0, 255, 0.22);
+}
+
+body.admin-page .price-card.is-combo {
+    border-color: rgba(251, 191, 36, 0.3);
+}
+
+body.admin-page .price-card-tag {
+    background: rgba(121, 0, 255, 0.2);
+    color: #d6b8ff;
+    border-radius: 999px;
+}
+
+body.admin-page .price-card.is-combo .price-card-tag {
+    background: rgba(251, 191, 36, 0.16);
+    color: #fde68a;
+}
+
+body.admin-page .price-card-tag.is-agotado {
+    background: rgba(248, 113, 113, 0.16);
+    color: #fca5a5;
+}
+
+body.admin-page .distributor-pricing-panel .distributor-price-field input {
+    border: 1px solid var(--panel-line-strong);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.045);
+    color: #fff;
+}
+
+body.admin-page .distributor-pricing-panel .distributor-price-field input:focus {
+    border-color: var(--panel-purple-2);
+    outline: 0;
+    box-shadow: 0 0 0 4px rgba(121, 0, 255, 0.18);
+}
+
+body.admin-page .distributor-pricing-panel .price-card-margin {
+    color: #86efac;
+    font-weight: 700;
+}
+
+body.admin-page .distributor-pricing-panel .price-card-margin.is-warning {
+    color: #fde68a;
+}
+
+/* ---------- Enlace de la tienda (distribuidor) ---------- */
+body.distributor-page .distributor-storefront-share input {
+    border: 1px solid var(--panel-line-strong);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.045);
+    color: #fff;
+}
+
+body.distributor-page .distributor-storefront-share input:focus {
+    border-color: var(--panel-purple-2);
+    outline: 0;
+    box-shadow: 0 0 0 4px rgba(121, 0, 255, 0.18);
+}
+
+/* ---------- Pie de página ---------- */
+body.admin-page .site-footer,
+body.distributor-page .site-footer {
+    border: 1px solid var(--panel-line);
+    border-radius: 16px;
+    background: rgba(23, 24, 42, 0.72);
+    color: var(--panel-muted);
+    box-shadow: none;
+}
+
+/* ---------- Ajustes de contraste para textos heredados ---------- */
+body.admin-page .stats-heading,
+body.admin-page .orders-heading,
+body.admin-page .catalog-header,
+body.admin-page .form-heading,
+body.distributor-page .stats-heading,
+body.distributor-page .orders-heading,
+body.distributor-page .catalog-header,
+body.distributor-page .form-heading,
+body.admin-page .stats-chart,
+body.distributor-page .stats-chart,
+body.admin-page .stats-bars,
+body.distributor-page .stats-bars {
+    color: var(--panel-text);
+}
+
+/* ---------- Restos del tema claro: cabeceras de tarjeta y chips ---------- */
+body.admin-page .stats-card-head,
+body.distributor-page .stats-card-head {
+    background: transparent;
+    color: var(--panel-text);
+}
+
+body.admin-page .stats-trend,
+body.distributor-page .stats-trend {
+    background: rgba(121, 0, 255, 0.16);
+    color: #d6b8ff;
+    border: 1px solid rgba(160, 32, 240, 0.35);
+}
+
+body.admin-page .stats-trend.sube,
+body.distributor-page .stats-trend.sube {
+    background: rgba(34, 197, 94, 0.14);
+    color: #86efac;
+    border-color: rgba(34, 197, 94, 0.4);
+}
+
+body.admin-page .stats-trend.baja,
+body.distributor-page .stats-trend.baja {
+    background: rgba(248, 113, 113, 0.14);
+    color: #fca5a5;
+    border-color: rgba(248, 113, 113, 0.4);
+}
+
+body.admin-page .stats-bar-track,
+body.distributor-page .stats-bar-track {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+body.admin-page .price-group-head,
+body.distributor-page .price-group-head {
+    background: transparent;
+    color: var(--panel-muted);
+}
+
+body.admin-page .price-group-count {
+    background: rgba(121, 0, 255, 0.18);
+    color: #d6b8ff;
+}
+
+body.admin-page .distributor-pricing-panel .pricing-summary,
+body.admin-page .distributor-pricing-panel .pricing-actions {
+    border-color: var(--panel-line);
+    background: rgba(255, 255, 255, 0.025);
+}
+
+body.admin-page .distributor-password-form .panel-intro,
+body.distributor-page .distributor-password-form .panel-intro {
+    border: 1px solid rgba(121, 0, 255, 0.3);
+    border-radius: 12px;
+    background: rgba(121, 0, 255, 0.14);
+    color: #d6b8ff;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 980px) {
+    body.admin-page,
+    body.distributor-page {
+        padding: 16px;
+    }
+
+    body.admin-page .admin-dashboard-hero,
+    body.distributor-page .distributor-hero {
+        padding: 26px 22px;
+        border-radius: 22px;
+    }
+
+    body.admin-page .admin-panel,
+    body.distributor-page .admin-panel {
+        padding: 20px;
+        border-radius: 18px;
+    }
+}
+
+@media (max-width: 720px) {
+    body.admin-page,
+    body.distributor-page {
+        padding: 12px;
+    }
+
+    body.admin-page .admin-header,
+    body.distributor-page .distributor-header {
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 14px 16px;
+        border-radius: 16px;
+    }
+
+    body.admin-page .admin-header h1,
+    body.distributor-page .distributor-header h1 {
+        font-size: 17px;
+    }
+
+    body.admin-page .admin-nav,
+    body.distributor-page .admin-nav {
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    body.admin-page .admin-dashboard-nav,
+    body.distributor-page .distributor-dashboard-nav {
+        gap: 7px;
+        padding: 8px;
+        border-radius: 16px;
+    }
+
+    body.admin-page .admin-dashboard-nav button.admin-secondary,
+    body.distributor-page .distributor-dashboard-nav button.admin-secondary {
+        padding: 10px 14px;
+        font-size: 12.5px;
+    }
+
+    body.admin-page .admin-dashboard-hero h1,
+    body.distributor-page .distributor-hero h1 {
+        font-size: 1.6rem;
+    }
+
+    body.admin-page .admin-panel.login-panel,
+    body.distributor-page .admin-panel.distributor-login-card {
+        margin: 16px auto;
+        padding: 24px 20px;
+        border-radius: 22px;
+    }
+
+    body.admin-page .login-panel h1,
+    body.distributor-page .distributor-login-card h1 {
+        font-size: 1.65rem;
+    }
+
+    body.admin-page .admin-product,
+    body.distributor-page .admin-product {
+        max-width: none;
+    }
+
+    body.admin-page .orders-controls,
+    body.distributor-page .orders-controls {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    body.admin-page .order-dialog,
+    body.distributor-page .order-dialog {
+        padding: 18px;
+        border-radius: 20px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.admin-page *,
+    body.distributor-page * {
+        transition-duration: 0.001ms !important;
+        animation-duration: 0.001ms !important;
+    }
+}
+
+/* ============================================================
+   PARIDAD CON LA TIENDA (cliente)
+   Misma cabecera fija translúcida, hero con brillos, títulos con
+   barra degradada, chips y pie de página de ancho completo.
+   ============================================================ */
+
+/* ---------- Cabecera fija como la tienda ---------- */
+body.admin-page,
+body.distributor-page {
+    padding: 0 0 46px;
+}
+
+body.admin-page .text-gradient,
+body.distributor-page .text-gradient {
+    background: linear-gradient(100deg, var(--panel-purple-2), #c084fc 35%, var(--panel-blue));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+body.admin-page .admin-header,
+body.distributor-page .distributor-header {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    width: 100%;
+    margin: 0 0 26px;
+    padding: 12px 22px;
+    border: 0;
+    border-bottom: 1px solid var(--panel-line);
+    border-radius: 0;
+    background: rgba(8, 9, 20, 0.82);
+    box-shadow: none;
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    box-sizing: border-box;
+    padding-left: max(22px, calc((100% - 1240px) / 2));
+    padding-right: max(22px, calc((100% - 1240px) / 2));
+}
+
+body.admin-page .admin-brand,
+body.distributor-page .distributor-brand {
+    gap: 12px;
+}
+
+body.admin-page .admin-brand-mark,
+body.distributor-page .distributor-brand-mark {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--panel-purple), var(--panel-purple-2) 55%, var(--panel-blue));
+    box-shadow: 0 8px 22px var(--panel-glow-purple);
+}
+
+body.admin-page .admin-brand-logo,
+body.distributor-page .distributor-brand-logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+}
+
+body.admin-page .admin-brand-copy,
+body.distributor-page .distributor-brand-copy {
+    gap: 2px;
+}
+
+body.admin-page .admin-header h1,
+body.distributor-page .distributor-header h1 {
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1.15;
+}
+
+body.admin-page .admin-brand-context,
+body.distributor-page .distributor-brand-context {
+    font-size: 11.5px;
+    color: var(--panel-muted);
+    line-height: 1.3;
+}
+
+body.admin-page .admin-nav,
+body.distributor-page .admin-nav {
+    gap: 10px;
+}
+
+body.admin-page .admin-nav a,
+body.distributor-page .admin-nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    color: var(--panel-muted);
+    font-family: var(--panel-font-display);
+    font-size: 14px;
+    font-weight: 600;
+    transition: color 0.2s ease, background 0.2s ease;
+}
+
+body.admin-page .admin-nav a:hover,
+body.distributor-page .admin-nav a:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+body.admin-page .admin-nav a svg,
+body.distributor-page .admin-nav a svg {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+body.admin-page .admin-nav .btn-logout,
+body.distributor-page .admin-nav .btn-logout {
+    padding: 11px 18px;
+    border: 1px solid rgba(160, 32, 240, 0.5);
+    border-radius: 999px;
+    background: linear-gradient(120deg, rgba(121, 0, 255, 0.22), rgba(8, 124, 255, 0.18));
+    font-size: 14px;
+}
+
+/* ---------- Contenedor principal alineado con la tienda ---------- */
+body.admin-page .admin-main,
+body.distributor-page .distributor-main {
+    width: min(1240px, 100%);
+    margin: 0 auto;
+    padding: 0 22px 10px;
+    gap: 26px;
+}
+
+/* ---------- Hero con brillos como el banner de la tienda ---------- */
+body.admin-page .admin-dashboard-hero,
+body.distributor-page .distributor-hero {
+    display: block;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin-bottom: 6px;
+    padding: 44px 48px;
+    border-radius: 28px;
+    border: 1px solid rgba(160, 32, 240, 0.25);
+    background:
+        linear-gradient(120deg, rgba(23, 24, 42, 0.96) 0%, rgba(13, 12, 30, 0.96) 45%, rgba(32, 10, 62, 0.92) 100%);
+    box-shadow: 0 18px 45px rgba(3, 3, 12, 0.55);
+}
+
+body.admin-page .admin-dashboard-hero::before,
+body.distributor-page .distributor-hero::before,
+body.admin-page .admin-dashboard-hero::after,
+body.distributor-page .distributor-hero::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    border-radius: 50%;
+    filter: blur(70px);
+    pointer-events: none;
+}
+
+body.admin-page .admin-dashboard-hero::before,
+body.distributor-page .distributor-hero::before {
+    width: 420px;
+    height: 420px;
+    right: -80px;
+    top: -120px;
+    background: rgba(121, 0, 255, 0.45);
+    animation: panelGlowA 12s ease-in-out infinite;
+}
+
+body.admin-page .admin-dashboard-hero::after,
+body.distributor-page .distributor-hero::after {
+    width: 380px;
+    height: 380px;
+    left: -140px;
+    bottom: -180px;
+    background: rgba(8, 124, 255, 0.34);
+    animation: panelGlowB 14s ease-in-out infinite;
+}
+
+@keyframes panelGlowA {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(-22px, 26px, 0); }
+}
+
+@keyframes panelGlowB {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(26px, -18px, 0); }
+}
+
+body.admin-page .admin-dashboard-hero h1,
+body.distributor-page .distributor-hero h1 {
+    margin: 0 0 14px;
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+}
+
+body.admin-page .admin-dashboard-hero .panel-intro,
+body.distributor-page .distributor-hero .panel-intro {
+    max-width: 56ch;
+    color: var(--panel-muted);
+    font-size: clamp(1rem, 1.2vw, 1.08rem);
+    line-height: 1.55;
+}
+
+body.distributor-page .distributor-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
+    flex-wrap: wrap;
+}
+
+/* ---------- Títulos de sección con barra degradada (como la tienda) ---------- */
+body.admin-page .orders-heading > div:first-child > h2,
+body.admin-page .stats-heading > div:first-child > h2,
+body.admin-page .catalog-header > .catalog-heading,
+body.admin-page .distributor-section-heading > div:first-child > h2,
+body.admin-page .payment-settings > h2,
+body.admin-page .whatsapp-settings > h2,
+body.admin-page .branding-settings > h2:first-of-type,
+body.admin-page .distributor-pricing-panel .pricing-hero h2,
+body.distributor-page .orders-heading > div:first-child > h2,
+body.distributor-page .stats-heading > div:first-child > h2,
+body.distributor-page .catalog-header > .catalog-heading,
+body.distributor-page .payment-settings > h2,
+body.distributor-page .whatsapp-settings > h2,
+body.distributor-page .branding-settings > h2:first-of-type,
+body.distributor-page .distributor-storefront-panel > h2 {
+    position: relative;
+    padding-left: 17px;
+    font-size: clamp(1.3rem, 2.2vw, 1.6rem);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+body.admin-page .orders-heading > div:first-child > h2::before,
+body.admin-page .stats-heading > div:first-child > h2::before,
+body.admin-page .catalog-header > .catalog-heading::before,
+body.admin-page .distributor-section-heading > div:first-child > h2::before,
+body.admin-page .payment-settings > h2::before,
+body.admin-page .whatsapp-settings > h2::before,
+body.admin-page .branding-settings > h2:first-of-type::before,
+body.admin-page .distributor-pricing-panel .pricing-hero h2::before,
+body.distributor-page .orders-heading > div:first-child > h2::before,
+body.distributor-page .stats-heading > div:first-child > h2::before,
+body.distributor-page .catalog-header > .catalog-heading::before,
+body.distributor-page .payment-settings > h2::before,
+body.distributor-page .whatsapp-settings > h2::before,
+body.distributor-page .branding-settings > h2:first-of-type::before,
+body.distributor-page .distributor-storefront-panel > h2::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 5px;
+    height: 1.2em;
+    transform: translateY(-50%);
+    border-radius: 999px;
+    background: linear-gradient(180deg, var(--panel-purple), var(--panel-blue));
+    box-shadow: 0 0 16px var(--panel-glow-purple);
+}
+
+body.admin-page .orders-heading > div:first-child > .panel-intro,
+body.admin-page .stats-heading > div:first-child > .panel-intro,
+body.admin-page .distributor-section-heading > div:first-child > .panel-intro,
+body.distributor-page .orders-heading > div:first-child > .panel-intro,
+body.distributor-page .stats-heading > div:first-child > .panel-intro {
+    margin-top: 8px;
+    font-size: 13.5px;
+}
+
+/* ---------- Navegación de secciones: chips como los filtros de la tienda ---------- */
+body.admin-page .admin-dashboard-nav,
+body.distributor-page .distributor-dashboard-nav {
+    gap: 9px;
+    margin-bottom: 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+body.admin-page .admin-dashboard-nav button.admin-secondary,
+body.distributor-page .distributor-dashboard-nav button.admin-secondary {
+    width: auto;
+    min-height: 0;
+    padding: 9px 17px;
+    border: 1px solid var(--panel-line);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--panel-muted);
+    font-family: var(--panel-font-body);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    line-height: 1.2;
+}
+
+body.admin-page .admin-dashboard-nav button.admin-secondary:hover:not([aria-pressed="true"]),
+body.distributor-page .distributor-dashboard-nav button.admin-secondary:hover:not([aria-pressed="true"]) {
+    color: #fff;
+    border-color: var(--panel-purple-2);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+body.admin-page .admin-dashboard-nav button.admin-secondary[aria-pressed="true"],
+body.distributor-page .distributor-dashboard-nav button.admin-secondary[aria-pressed="true"] {
+    color: #fff;
+    border-color: transparent;
+    background: linear-gradient(120deg, var(--panel-purple), var(--panel-purple-2));
+    box-shadow: 0 8px 20px rgba(121, 0, 255, 0.38);
+}
+
+body.admin-page .admin-dashboard-nav button.admin-secondary[aria-pressed="true"]:hover,
+body.distributor-page .distributor-dashboard-nav button.admin-secondary[aria-pressed="true"]:hover {
+    background: linear-gradient(120deg, var(--panel-purple), var(--panel-purple-2));
+    filter: brightness(1.06);
+}
+
+/* ---------- Paneles: radiografía de la tarjeta de la tienda ---------- */
+body.admin-page .admin-panel,
+body.distributor-page .admin-panel {
+    border-radius: 22px;
+    border: 1px solid rgba(160, 160, 200, 0.12);
+    background: linear-gradient(180deg, #1a1b30, var(--panel-card) 60%);
+    box-shadow: var(--panel-shadow);
+}
+
+/* La tarjeta de acceso conserva el aspecto de hero (28px) */
+body.admin-page .admin-panel.login-panel,
+body.distributor-page .admin-panel.distributor-login-card {
+    border-radius: 28px;
+    border: 1px solid rgba(160, 32, 240, 0.25);
+    padding: 42px 40px 36px;
+    background: linear-gradient(120deg, rgba(23, 24, 42, 0.96) 0%, rgba(13, 12, 30, 0.96) 45%, rgba(32, 10, 62, 0.92) 100%);
+}
+
+/* ---------- Catálogo: misma rejilla y tarjetas que la tienda ---------- */
+body.admin-page .admin-products,
+body.distributor-page .admin-products {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+    justify-content: stretch;
+    align-items: stretch;
+    gap: 20px;
+}
+
+body.admin-page .admin-product,
+body.distributor-page .admin-product {
+    width: 100%;
+    max-width: none;
+    border: 1px solid rgba(160, 160, 200, 0.12);
+    border-radius: 22px;
+    background: linear-gradient(180deg, #1a1b30, var(--panel-card) 60%);
+    box-shadow: var(--panel-shadow);
+}
+
+body.admin-page .admin-product > img,
+body.distributor-page .admin-product > img {
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+body.admin-page .admin-product:hover > img,
+body.distributor-page .admin-product:hover > img {
+    transform: scale(1.07);
+}
+
+body.admin-page .admin-product:hover,
+body.distributor-page .admin-product:hover {
+    transform: translateY(-8px);
+    border-color: rgba(160, 32, 240, 0.65);
+    box-shadow: 0 26px 55px rgba(121, 0, 255, 0.28);
+}
+
+body.admin-page .admin-product-info,
+body.distributor-page .admin-product-info {
+    padding: 14px 16px 16px;
+    gap: 6px;
+}
+
+body.admin-page .admin-product-info .producto-nombre,
+body.distributor-page .admin-product-info .producto-nombre {
+    font-size: 16px;
+}
+
+body.admin-page .admin-product-info .precio,
+body.distributor-page .admin-product-info .precio {
+    font-size: 20px;
+    font-weight: 800;
+}
+
+/* ---------- Buscador en forma de píldora como el de la tienda ---------- */
+body.admin-page .catalog-search,
+body.distributor-page .catalog-search {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: min(560px, 100%);
+    padding: 8px 20px;
+    border: 1px solid var(--panel-line);
+    border-radius: 999px;
+    background: rgba(23, 24, 42, 0.85);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+body.admin-page .catalog-search input,
+body.distributor-page .catalog-search input {
+    padding: 10px 0;
+    font-size: 14.5px;
+}
+
+/* ---------- Pie de página de ancho completo como la tienda ---------- */
+body.admin-page .site-footer,
+body.distributor-page .site-footer {
+    width: 100%;
+    margin: 30px 0 0;
+    padding: 20px 22px;
+    border: 0;
+    border-top: 1px solid var(--panel-line);
+    border-radius: 0;
+    background: rgba(10, 11, 22, 0.9);
+    color: var(--panel-muted);
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    text-align: center;
+}
+
+body.admin-page .panel-footer-inner,
+body.distributor-page .panel-footer-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    width: min(1240px, 100%);
+    margin: 0 auto;
+    text-align: left;
+}
+
+body.admin-page .panel-footer-brand,
+body.distributor-page .panel-footer-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--panel-text);
+}
+
+body.admin-page .panel-footer-mark,
+body.distributor-page .panel-footer-mark {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    color: #fff;
+    background: linear-gradient(135deg, var(--panel-purple), var(--panel-purple-2) 55%, var(--panel-blue));
+    box-shadow: 0 6px 16px var(--panel-glow-purple);
+}
+
+body.admin-page .panel-footer-mark svg,
+body.distributor-page .panel-footer-mark svg {
+    display: block;
+    fill: currentColor;
+}
+
+body.admin-page .panel-footer-text,
+body.distributor-page .panel-footer-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+}
+
+body.admin-page .panel-footer-text strong,
+body.distributor-page .panel-footer-text strong {
+    font-family: var(--panel-font-display);
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--panel-text);
+}
+
+body.admin-page .panel-footer-text span,
+body.distributor-page .panel-footer-text span {
+    font-size: 11.5px;
+    color: var(--panel-muted);
+}
+
+body.admin-page .panel-footer-inner p,
+body.distributor-page .panel-footer-inner p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--panel-muted);
+}
+
+/* ---------- Responsive de paridad ---------- */
+@media (max-width: 900px) {
+    body.admin-page .admin-header,
+    body.distributor-page .distributor-header {
+        padding-left: 18px;
+        padding-right: 18px;
+    }
+
+    body.admin-page .admin-main,
+    body.distributor-page .distributor-main {
+        padding: 0 18px 10px;
+    }
+
+    body.admin-page .admin-dashboard-hero,
+    body.distributor-page .distributor-hero {
+        padding: 32px 28px;
+        border-radius: 24px;
+    }
+}
+
+@media (max-width: 640px) {
+    body.admin-page,
+    body.distributor-page {
+        padding: 0 0 34px;
+    }
+
+    body.admin-page .admin-header,
+    body.distributor-page .distributor-header {
+        padding: 10px 16px;
+        margin-bottom: 20px;
+    }
+
+    body.admin-page .admin-brand-copy h1,
+    body.distributor-page .distributor-brand-copy h1 {
+        font-size: 17px;
+    }
+
+    body.admin-page .admin-brand-context,
+    body.distributor-page .distributor-brand-context {
+        font-size: 10.5px;
+        max-width: 200px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    body.admin-page .admin-nav a,
+    body.distributor-page .admin-nav a {
+        padding: 9px 13px;
+        font-size: 13px;
+    }
+
+    body.admin-page .admin-nav .btn-logout,
+    body.distributor-page .admin-nav .btn-logout {
+        padding: 9px 14px;
+        font-size: 13px;
+    }
+
+    body.admin-page .admin-main,
+    body.distributor-page .distributor-main {
+        padding: 0 16px 10px;
+        gap: 20px;
+    }
+
+    body.admin-page .admin-dashboard-hero,
+    body.distributor-page .distributor-hero {
+        padding: 26px 22px;
+        border-radius: 22px;
+    }
+
+    body.admin-page .admin-dashboard-hero h1,
+    body.distributor-page .distributor-hero h1 {
+        font-size: clamp(1.7rem, 8vw, 2.1rem);
+    }
+
+    body.admin-page .admin-panel.login-panel,
+    body.distributor-page .admin-panel.distributor-login-card {
+        margin: 20px auto;
+        padding: 28px 22px 26px;
+        border-radius: 24px;
+    }
+
+    body.admin-page .site-footer,
+    body.distributor-page .site-footer {
+        padding: 18px 16px;
+    }
+
+    body.admin-page .panel-footer-inner,
+    body.distributor-page .panel-footer-inner {
+        justify-content: center;
+        text-align: center;
+    }
+}
+
+/* El eslogan de la cabecera se oculta en pantallas pequeñas, igual que en la tienda */
+@media (max-width: 760px) {
+    body.admin-page .admin-brand-context,
+    body.distributor-page .distributor-brand-context {
+        display: none;
+    }
+
+    body.admin-page .admin-header h1,
+    body.distributor-page .distributor-header h1 {
+        font-size: 18px;
+    }
+}
+
+/* Tipografía del eyebrow igual que el de la tienda */
+body.admin-page .admin-dashboard-hero .sobrelinea,
+body.distributor-page .distributor-hero .sobrelinea,
+body.admin-page .login-panel .sobrelinea,
+body.distributor-page .distributor-login-card .sobrelinea {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+/* ============================================================
+   PULIDO FINAL · Paridad total con la tienda
+   Cierra los últimos restos del tema claro en los paneles y da
+   acabado premium a los campos nuevos del catálogo (categoría,
+   servicios incluidos, descuento y combo destacado).
+   ============================================================ */
+
+/* ---------- Textos y fondos heredados del tema claro ---------- */
+body.admin-page .admin-order-email-sent,
+body.distributor-page .admin-order-email-sent {
+    color: #86efac !important;
+}
+
+body.admin-page .product-price-toggle,
+body.distributor-page .product-price-toggle {
+    color: var(--panel-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+body.admin-page .product-price-toggle:hover,
+body.distributor-page .product-price-toggle:hover {
+    color: #fff;
+}
+
+body.admin-page .product-price-toggle input[type="checkbox"],
+body.distributor-page .product-price-toggle input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--panel-purple-2);
+    cursor: pointer;
+}
+
+body.admin-page .product-admin-price,
+body.distributor-page .product-admin-price {
+    color: var(--panel-muted);
+    font-family: var(--panel-font-display);
+    letter-spacing: 0.01em;
+}
+
+body.admin-page .admin-catalog .catalog-heading,
+body.distributor-page .distributor-content-panel h2 {
+    color: #fff;
+}
+
+body.distributor-page .distributor-content-panel .panel-intro {
+    color: var(--panel-muted);
+}
+
+body.admin-page .distributor-price-row,
+body.distributor-page .distributor-price-row {
+    border: 1px solid var(--panel-line);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.03);
+    transition: border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+body.admin-page .distributor-price-row:hover,
+body.distributor-page .distributor-price-row:hover {
+    border-color: rgba(160, 32, 240, 0.55);
+    box-shadow: 0 10px 24px rgba(121, 0, 255, 0.16);
+}
+
+body.admin-page .distributor-price-info strong,
+body.distributor-page .distributor-price-info strong {
+    color: #fff;
+}
+
+body.admin-page .distributor-price-info small,
+body.distributor-page .distributor-price-info small,
+body.admin-page .distributor-price-field span,
+body.distributor-page .distributor-price-field span {
+    color: var(--panel-muted);
+}
+
+/* ---------- Disponibilidad: agotado en verde neón suave ---------- */
+body.admin-page .admin-product.agotado .btn-agotado,
+body.distributor-page .admin-product.agotado .btn-agotado {
+    border: 1px solid rgba(34, 197, 94, 0.45);
+    border-radius: 999px;
+    background: rgba(34, 197, 94, 0.14);
+    color: #86efac;
+    font-family: var(--panel-font-display);
+    font-weight: 700;
+}
+
+body.admin-page .admin-product.agotado .btn-agotado:hover,
+body.distributor-page .admin-product.agotado .btn-agotado:hover {
+    border-color: rgba(34, 197, 94, 0.7);
+    background: rgba(34, 197, 94, 0.24);
+    color: #dcfce7;
+}
+
+/* ---------- Acciones de distribuidores (admin) ---------- */
+body.admin-page .admin-distributor-actions .admin-distributor-edit,
+body.distributor-page .admin-distributor-actions .admin-distributor-edit {
+    border: 1px solid rgba(160, 32, 240, 0.45);
+    border-radius: 50%;
+    background: rgba(121, 0, 255, 0.18);
+    color: #fff;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.18s ease;
+}
+
+body.admin-page .admin-distributor-actions .admin-distributor-edit:hover,
+body.distributor-page .admin-distributor-actions .admin-distributor-edit:hover {
+    background: rgba(121, 0, 255, 0.34);
+    border-color: var(--panel-purple-2);
+    transform: translateY(-2px);
+}
+
+body.admin-page .admin-distributor-actions .admin-distributor-delete,
+body.distributor-page .admin-distributor-actions .admin-distributor-delete {
+    border: 1px solid rgba(248, 113, 113, 0.55);
+    border-radius: 50%;
+    background: rgba(248, 113, 113, 0.18);
+    color: #fecaca;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.18s ease;
+}
+
+body.admin-page .admin-distributor-actions .admin-distributor-delete:hover:not(:disabled),
+body.distributor-page .admin-distributor-actions .admin-distributor-delete:hover:not(:disabled) {
+    background: rgba(248, 113, 113, 0.32);
+    border-color: rgba(248, 113, 113, 0.8);
+    color: #fff;
+    transform: translateY(-2px);
+}
+
+/* ---------- Campos nuevos del catálogo ---------- */
+body.admin-page .product-form textarea,
+body.distributor-page .product-form textarea,
+body.distributor-page .distributor-product-form textarea {
+    min-height: 46px;
+    line-height: 1.45;
+}
+
+body.admin-page .checkbox-field,
+body.distributor-page .checkbox-field {
+    justify-content: flex-start;
+    min-height: 44px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+body.admin-page .checkbox-field:hover,
+body.distributor-page .checkbox-field:hover {
+    border-color: var(--panel-purple-2);
+    background: rgba(121, 0, 255, 0.12);
+}
+
+body.admin-page .checkbox-field:focus-within,
+body.distributor-page .checkbox-field:focus-within {
+    border-color: var(--panel-purple-2);
+    box-shadow: 0 0 0 4px rgba(121, 0, 255, 0.18);
+}
+
+/* ---------- Tarjetas del catálogo: etiquetas de combo ---------- */
+body.admin-page .admin-product-info .producto-marca + .producto-marca,
+body.distributor-page .admin-product-info .producto-marca + .producto-marca {
+    color: #cfd3ff;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+
+/* ---------- Enlace de la tienda del distribuidor ---------- */
+body.distributor-page .distributor-storefront-share input {
+    border: 1px solid var(--panel-line);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+    color: #d6d6e8;
+}
+
+/* ============================================================
+   Tema del cliente (style.css) aplicado a los paneles
+   Cabecera fija, barra lateral y footer iguales a la tienda
+   ============================================================ */
+body.store-shell.admin-page,
+body.store-shell.distributor-page {
+    padding: 0;
+}
+
+body.store-shell.admin-page header.site-header,
+body.store-shell.distributor-page header.site-header {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+body.store-shell.admin-page .site-header .admin-nav,
+body.store-shell.distributor-page .site-header .admin-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+}
+
+body.store-shell.admin-page .site-header .admin-nav[hidden],
+body.store-shell.distributor-page .site-header .admin-nav[hidden] {
+    display: none;
+}
+
+body.store-shell.admin-page .app-content,
+body.store-shell.distributor-page .app-content {
+    min-width: 0;
+    padding: 0 22px 48px;
+}
+
+body.store-shell.admin-page .admin-main,
+body.store-shell.distributor-page .distributor-main {
+    width: 100%;
+    max-width: 1320px;
+    margin: 0 auto;
+}
+
+/* Navegación lateral: misma apariencia que el menú del cliente */
+body.store-shell .app-sidebar .admin-dashboard-nav,
+body.store-shell .app-sidebar .distributor-dashboard-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+body.store-shell .app-sidebar .admin-dashboard-nav button.admin-secondary,
+body.store-shell .app-sidebar .distributor-dashboard-nav button.admin-secondary {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: left;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 14.5px;
+    min-height: 0;
+}
+
+body.store-shell .app-sidebar .admin-dashboard-nav button.admin-secondary[aria-pressed="true"],
+body.store-shell .app-sidebar .distributor-dashboard-nav button.admin-secondary[aria-pressed="true"] {
+    background: linear-gradient(120deg, rgba(121, 0, 255, .9), rgba(160, 32, 240, .85));
+    box-shadow: 0 10px 24px rgba(121, 0, 255, .4);
+}
+
+/* En pantallas pequeñas la barra lateral pasa a ser un bloque de secciones */
+@media (max-width: 1180px) {
+    body.store-shell.admin-page .app-sidebar,
+    body.store-shell.distributor-page .app-sidebar {
+        display: flex;
+        position: static;
+        height: auto;
+        overflow: visible;
+        padding: 14px 18px;
+        border-right: 0;
+        border-bottom: 1px solid var(--panel-line);
+    }
+
+    body.store-shell .app-sidebar .admin-dashboard-nav,
+    body.store-shell .app-sidebar .distributor-dashboard-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    body.store-shell .app-sidebar .admin-dashboard-nav button.admin-secondary,
+    body.store-shell .app-sidebar .distributor-dashboard-nav button.admin-secondary {
+        width: auto;
+    }
+}
+
 

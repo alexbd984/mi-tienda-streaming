@@ -4,7 +4,9 @@
     "nombre": "Netflix Pantalla x30",
     "descripcion": "(NO MODIFICAR PERFILES NI CONTRASEÑA DE LA CUENTA PARA EVITAR BLOQUEOS)",
     "precio": 15000,
-    "imagen": "/uploads/1797458216025-1e0731a163f3.jpg"
+    "imagen": "/uploads/1797458216025-1e0731a163f3.jpg",
+    "agotado": false,
+    "categoria": ""
   },
   {
     "id": 2,
@@ -46,7 +48,8 @@
     "nombre": "AMAZON PRIME VIDEO",
     "descripcion": "(NO MODIFICAR PERFILES NI CONTRASEÑA DE LA CUENTA PARA EVITAR BLOQUEOS)",
     "precio": 8000,
-    "imagen": "/uploads/1797458358133-909f379a9163.png"
+    "imagen": "/uploads/1797458358133-909f379a9163.png",
+    "categoria": ""
   },
   {
     "id": 8,

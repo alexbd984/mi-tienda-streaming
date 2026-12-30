@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /administracion
+Disallow: /distributor
+Disallow: /api/
+
+Sitemap: https://mi-tienda-streaming-web.pages.dev/sitemap.xml

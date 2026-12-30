@@ -1,13 +1,10 @@
 {
-  "name": "mi-tienda-streaming-worker",
+  "name": "mi-tienda-streaming-pages",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "check": "wrangler deploy --dry-run"
-  },
-  "devDependencies": {
-    "wrangler": "^4"
+    "build": "node ../scripts/build-pages.js",
+    "dev": "npm run build && npx --yes --package=wrangler@4 wrangler pages dev ../pages-dist",
+    "deploy": "npm run build && npx --yes --package=wrangler@4 wrangler pages deploy ../pages-dist --project-name mi-tienda-streaming-web"
   }
 }

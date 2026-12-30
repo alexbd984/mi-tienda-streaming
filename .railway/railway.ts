@@ -22,19 +22,6 @@ export default defineRailway(() => {
   });
 
   return project("mi-tienda-streaming", {
-    variables: {
-      ignore: [
-        "app/ADMIN_EMAIL",
-        "app/ADMIN_PASSWORD",
-        "app/PAYMENT_NEQUI",
-        "app/SMTP_HOST",
-        "app/SMTP_PORT",
-        "app/SMTP_SECURE",
-        "app/SMTP_USER",
-        "app/SMTP_PASS",
-        "app/SMTP_FROM",
-      ],
-    },
     resources: [app, database],
   });
 });

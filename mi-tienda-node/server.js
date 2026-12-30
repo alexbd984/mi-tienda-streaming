@@ -47,7 +47,7 @@ const receiptsDir = path.join(dataDir, "receipts");
 const publicFiles = new Set([
     "index.html", "admin.html", "distributor.html",
     "script.js", "admin.js", "distributor.js",
-    "style.css", "admin.css"
+    "style.css", "admin.css", "robots.txt", "sitemap.xml"
 ]);
 fs.mkdirSync(dataDir, { recursive: true });
 fs.mkdirSync(uploadsDir, { recursive: true });
@@ -68,7 +68,8 @@ if (!isPersistentStorageEnabled() && !fs.existsSync(storeBrandingFile)) {
     fs.writeFileSync(storeBrandingFile, JSON.stringify({
         name: "Mi Tienda de Streaming",
         logo: "",
-        favicon: ""
+        favicon: "",
+        heroImages: []
     }, null, 2));
 }
 if (!isPersistentStorageEnabled() && !fs.existsSync(ordersFile)) fs.writeFileSync(ordersFile, "[]");
@@ -385,6 +386,45 @@ function publicProduct(product) {
     return rest;
 }
 
+const MAX_CATEGORIA_LENGTH = 40;
+const MAX_SERVICIOS = 12;
+const MAX_SERVICIO_LENGTH = 60;
+
+function normalizeCategoria(value) {
+    return String(value || "").trim().replace(/\s+/g, " ").slice(0, MAX_CATEGORIA_LENGTH);
+}
+
+function normalizeServicios(value) {
+    let list = value;
+    if (typeof value === "string") {
+        list = value.split(/[\n,;]+/);
+    }
+    if (!Array.isArray(list)) return [];
+    const seen = new Set();
+    const servicios = [];
+    for (const item of list) {
+        const name = String(item ?? "").trim().replace(/\s+/g, " ").slice(0, MAX_SERVICIO_LENGTH);
+        if (!name) continue;
+        const key = name.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        servicios.push(name);
+        if (servicios.length >= MAX_SERVICIOS) break;
+    }
+    return servicios;
+}
+
+function normalizeDescuento(value) {
+    if (value === null || value === undefined || String(value).trim() === "") return null;
+    const descuento = Number(value);
+    if (!Number.isFinite(descuento) || descuento <= 0 || descuento >= 100) return null;
+    return Math.round(descuento * 100) / 100;
+}
+
+function parseBooleanField(value) {
+    return value === true || value === "true" || value === "on" || value === 1 || value === "1";
+}
+
 async function ensureDistributorCatalogSync() {
     const products = readProducts();
     const list = readDistributors();
@@ -399,6 +439,7 @@ async function ensureDistributorCatalogSync() {
                     id: product.id,
                     nombre: product.nombre,
                     descripcion: product.descripcion,
+                    categoria: product.categoria || "",
                     imagen: product.imagen,
                     precio: newAdmin,
                     precioAdmin: newAdmin
@@ -414,6 +455,7 @@ async function ensureDistributorCatalogSync() {
             const precio = currentPrice === previousAdmin ? newAdmin : currentPrice;
             if (item.nombre !== product.nombre
                 || item.descripcion !== product.descripcion
+                || (item.categoria || "") !== (product.categoria || "")
                 || item.imagen !== product.imagen
                 || Number(item.precioAdmin) !== newAdmin
                 || Number(item.precio) !== precio) {
@@ -421,6 +463,7 @@ async function ensureDistributorCatalogSync() {
                     ...item,
                     nombre: product.nombre,
                     descripcion: product.descripcion,
+                    categoria: product.categoria || "",
                     imagen: product.imagen,
                     precioAdmin: newAdmin,
                     precio
@@ -451,6 +494,9 @@ async function syncComboToDistributors(combo, action) {
                 id: combo.id,
                 nombre: combo.nombre,
                 descripcion: combo.descripcion,
+                servicios: combo.servicios || [],
+                descuento: combo.descuento ?? null,
+                destacado: Boolean(combo.destacado),
                 imagen: combo.imagen,
                 precio: precioAdmin,
                 precioAdmin
@@ -471,6 +517,9 @@ async function syncComboToDistributors(combo, action) {
                 ...item,
                 nombre: combo.nombre,
                 descripcion: combo.descripcion,
+                servicios: combo.servicios || [],
+                descuento: combo.descuento ?? null,
+                destacado: Boolean(combo.destacado),
                 imagen: combo.imagen,
                 precioAdmin: newAdmin,
                 precio
@@ -519,6 +568,7 @@ async function syncProductToDistributors(product, action) {
                 ...item,
                 nombre: product.nombre,
                 descripcion: product.descripcion,
+                categoria: product.categoria || "",
                 imagen: product.imagen,
                 precioAdmin: newAdmin,
                 precio
@@ -644,11 +694,17 @@ function readDistributors() {
             ensurePaymentMethodColors(distributor.paymentAccounts);
         }
         if (!distributor.storefront || typeof distributor.storefront !== "object") {
-            distributor.storefront = { name: distributor.name || "Tienda de distribuidor", logo: "", favicon: "" };
+            distributor.storefront = { name: distributor.name || "Tienda de distribuidor", logo: "", favicon: "", heroImages: [] };
             updated = true;
-        } else if (typeof distributor.storefront.favicon !== "string") {
-            distributor.storefront.favicon = "";
-            updated = true;
+        } else {
+            if (typeof distributor.storefront.favicon !== "string") {
+                distributor.storefront.favicon = "";
+                updated = true;
+            }
+            if (!Array.isArray(distributor.storefront.heroImages)) {
+                distributor.storefront.heroImages = [];
+                updated = true;
+            }
         }
     }
     if (updated && !isPersistentStorageEnabled()) {
@@ -710,10 +766,12 @@ async function removeUnusedUpload(imagePath) {
     const isUsedByDistributor = readDistributors().some(distributor =>
         distributor.products.some(product => product.imagen === imagePath) ||
         distributor.storefront?.logo === imagePath ||
-        distributor.storefront?.favicon === imagePath
+        distributor.storefront?.favicon === imagePath ||
+        (Array.isArray(distributor.storefront?.heroImages) && distributor.storefront.heroImages.includes(imagePath))
     );
     const mainBranding = readStoreBranding();
-    const isUsedByMainStore = mainBranding.logo === imagePath || mainBranding.favicon === imagePath;
+    const isUsedByMainStore = mainBranding.logo === imagePath || mainBranding.favicon === imagePath ||
+        (Array.isArray(mainBranding.heroImages) && mainBranding.heroImages.includes(imagePath));
     if (!isUsedGlobally && !isUsedByDistributor && !isUsedByMainStore) {
         const oldPath = path.join(uploadsDir, filename);
         await deleteStoredFile(imagePath, oldPath);
@@ -793,19 +851,29 @@ function writePaymentAccounts(accounts) {
     return writeJson("paymentAccounts", paymentAccountsFile, accounts);
 }
 
+function normalizeHeroImages(value) {
+    const list = Array.isArray(value) ? value : [];
+    return Array.from({ length: 4 }, (_, index) => {
+        const item = list[index];
+        return typeof item === "string" ? item : "";
+    });
+}
+
 function readStoreBranding() {
     const branding = readJson("storeBranding", storeBrandingFile, {
         name: "Mi Tienda de Streaming",
         logo: "",
-        favicon: ""
+        favicon: "",
+        heroImages: []
     });
     if (!branding || typeof branding !== "object") {
-        return { name: "Mi Tienda de Streaming", logo: "", favicon: "" };
+        return { name: "Mi Tienda de Streaming", logo: "", favicon: "", heroImages: normalizeHeroImages([]) };
     }
     return {
         name: typeof branding.name === "string" ? branding.name : "Mi Tienda de Streaming",
         logo: typeof branding.logo === "string" ? branding.logo : "",
-        favicon: typeof branding.favicon === "string" ? branding.favicon : ""
+        favicon: typeof branding.favicon === "string" ? branding.favicon : "",
+        heroImages: normalizeHeroImages(branding.heroImages)
     };
 }
 
@@ -977,7 +1045,9 @@ function contentType(filePath) {
         ".jpeg": "image/jpeg",
         ".png": "image/png",
         ".webp": "image/webp",
-        ".json": "application/json; charset=utf-8"
+        ".json": "application/json; charset=utf-8",
+        ".xml": "application/xml; charset=utf-8",
+        ".txt": "text/plain; charset=utf-8"
     };
     return types[path.extname(filePath).toLowerCase()] || "application/octet-stream";
 }
@@ -1215,7 +1285,10 @@ async function handleRequest(req, res) {
             const { fields, files } = parseMultipartFiles(body, contentTypeHeader);
             const logoFile = files.find(file => file.fieldName === "logo") || null;
             const faviconFile = files.find(file => file.fieldName === "favicon") || null;
-            const unexpectedFile = files.find(file => file !== logoFile && file !== faviconFile);
+            const heroFields = ["hero1", "hero2", "hero3", "hero4"];
+            const heroFiles = heroFields.map(name => files.find(file => file.fieldName === name) || null);
+            const allowedFiles = new Set([logoFile, faviconFile, ...heroFiles].filter(Boolean));
+            const unexpectedFile = files.find(file => !allowedFiles.has(file));
             if (unexpectedFile) {
                 sendJson(res, 400, { error: "Archivo no permitido en la identidad de la tienda." });
                 return;
@@ -1225,7 +1298,11 @@ async function handleRequest(req, res) {
                 sendJson(res, 400, { error: "El nombre de la tienda es obligatorio y debe tener hasta 100 caracteres." });
                 return;
             }
-            for (const [label, file] of [["El logo", logoFile], ["El favicon", faviconFile]]) {
+            for (const [label, file] of [
+                ["El logo", logoFile],
+                ["El favicon", faviconFile],
+                ...heroFiles.map((file, index) => [`La imagen del banner ${index + 1}`, file])
+            ]) {
                 if (file && (
                     !["image/jpeg", "image/png", "image/webp"].includes(file.mime) ||
                     file.content.length > 5 * 1024 * 1024 ||
@@ -1253,10 +1330,24 @@ async function handleRequest(req, res) {
 
             const oldLogo = currentBranding.logo || "";
             const oldFavicon = currentBranding.favicon || "";
+            const previousHeroImages = normalizeHeroImages(currentBranding.heroImages);
+            const heroImages = [...previousHeroImages];
+            const uploadedHeroImages = [];
+            for (let index = 0; index < heroFields.length; index += 1) {
+                const slot = index + 1;
+                if (fields[`removeHero${slot}`] === "true") heroImages[index] = "";
+                const heroFile = heroFiles[index];
+                if (heroFile) {
+                    const savedHero = await saveImageUpload(heroFile);
+                    uploadedHeroImages[index] = savedHero;
+                    heroImages[index] = savedHero;
+                }
+            }
             const branding = {
                 name,
                 logo: fields.removeLogo === "true" ? "" : oldLogo,
-                favicon: fields.removeFavicon === "true" ? "" : oldFavicon
+                favicon: fields.removeFavicon === "true" ? "" : oldFavicon,
+                heroImages
             };
             if (logoFile) {
                 uploadedLogo = await saveImageUpload(logoFile);
@@ -1276,10 +1367,14 @@ async function handleRequest(req, res) {
             brandingSaved = true;
             if (oldLogo && oldLogo !== branding.logo) await removeUnusedUpload(oldLogo);
             if (oldFavicon && oldFavicon !== branding.favicon) await removeUnusedUpload(oldFavicon);
+            for (let index = 0; index < previousHeroImages.length; index += 1) {
+                const oldHero = previousHeroImages[index];
+                if (oldHero && oldHero !== heroImages[index]) await removeUnusedUpload(oldHero);
+            }
             sendJson(res, 200, branding);
         } catch (error) {
             if (!brandingSaved) {
-                for (const uploaded of [uploadedLogo, uploadedFavicon]) {
+                for (const uploaded of [uploadedLogo, uploadedFavicon, ...uploadedHeroImages]) {
                     if (!uploaded) continue;
                     try {
                         await deleteStoredFile(uploaded, path.join(uploadsDir, path.basename(uploaded)));
@@ -1519,6 +1614,7 @@ async function handleRequest(req, res) {
             };
             const nombre = String(payload.nombre || "").trim();
             const email = String(payload.email || "").trim();
+            const referencia = String(fields.referencia || "").trim().slice(0, 60);
             const metodoPago = String(payload.metodoPago || "");
             if (!nombre || nombre.length > 100 || !/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/.test(email) || email.length > 254) {
                 sendJson(res, 400, { error: "Ingresa un nombre y un correo electrónico válidos." });
@@ -1601,6 +1697,7 @@ async function handleRequest(req, res) {
                 metodoPago,
                 metodoPagoNombre,
                 cuentaPago,
+                referencia: referencia || null,
                 trackingTokenHash: crypto.createHash("sha256").update(trackingToken).digest("hex"),
                 productos: lineItems,
                 total: lineItems.reduce((sum, item) => sum + item.subtotal, 0),
@@ -1978,7 +2075,7 @@ async function handleRequest(req, res) {
                     return { ...resto, precio: precioAdmin, precioAdmin };
                 }),
                 paymentAccounts: cloneInitialPaymentAccounts(),
-                storefront: { name: storeName || name, logo: "", favicon: "" }
+                storefront: { name: storeName || name, logo: "", favicon: "", heroImages: [] }
             };
             if (file) {
                 uploadedLogo = await saveImageUpload(file);
@@ -2280,6 +2377,7 @@ async function handleRequest(req, res) {
 
             const nombre = String(fields.nombre || "").trim();
             const descripcion = String(fields.descripcion || "").trim();
+            const categoria = normalizeCategoria(fields.categoria);
             const precio = Number(fields.precio);
             if (!nombre || !Number.isFinite(precio) || precio < 0.01 || precio > 100000000) {
                 sendJson(res, 400, { error: "Revisa el nombre y el precio del producto." });
@@ -2315,8 +2413,8 @@ async function handleRequest(req, res) {
                         : precio)
                     : undefined;
                 const actualizado = distributor
-                    ? { ...actual, nombre, descripcion, precio, imagen: imagePath, precioAdmin }
-                    : { ...actual, nombre, descripcion, precio, imagen: imagePath };
+                    ? { ...actual, nombre, descripcion, categoria, precio, imagen: imagePath, precioAdmin }
+                    : { ...actual, nombre, descripcion, categoria, precio, imagen: imagePath };
                 products[index] = actualizado;
                 if (distributor) {
                     distributor.products = products;
@@ -2331,8 +2429,8 @@ async function handleRequest(req, res) {
             } else {
                 const newId = products.reduce((max, product) => Math.max(max, Number(product.id) || 0), 0) + 1;
                 const product = distributor
-                    ? { id: newId, nombre, descripcion, precio, precioAdmin: precio, imagen: imagePath, agotado: false }
-                    : { id: newId, nombre, descripcion, precio, imagen: imagePath, agotado: false };
+                    ? { id: newId, nombre, descripcion, categoria, precio, precioAdmin: precio, imagen: imagePath, agotado: false }
+                    : { id: newId, nombre, descripcion, categoria, precio, imagen: imagePath, agotado: false };
                 products.push(product);
                 if (distributor) {
                     distributor.products = products;
@@ -2451,6 +2549,9 @@ async function handleRequest(req, res) {
 
             const nombre = String(fields.nombre || "").trim();
             const descripcion = String(fields.descripcion || "").trim();
+            const servicios = normalizeServicios(fields.servicios);
+            const descuento = normalizeDescuento(fields.descuento);
+            const destacado = parseBooleanField(fields.destacado);
             const precio = Number(fields.precio);
             if (!nombre || !Number.isFinite(precio) || precio < 0.01 || precio > 100000000) {
                 sendJson(res, 400, { error: "Revisa el nombre y el precio del combo." });
@@ -2485,8 +2586,8 @@ async function handleRequest(req, res) {
                         : precio)
                     : undefined;
                 const actualizado = distributor
-                    ? { ...actual, nombre, descripcion, precio, imagen: imagePath, precioAdmin }
-                    : { ...actual, nombre, descripcion, precio, imagen: imagePath };
+                    ? { ...actual, nombre, descripcion, servicios, descuento, destacado, precio, imagen: imagePath, precioAdmin }
+                    : { ...actual, nombre, descripcion, servicios, descuento, destacado, precio, imagen: imagePath };
                 combos[index] = actualizado;
                 if (distributor) {
                     distributor.combos = combos;
@@ -2501,8 +2602,8 @@ async function handleRequest(req, res) {
             } else {
                 const newId = combos.reduce((max, combo) => Math.max(max, Number(combo.id) || 0), 0) + 1;
                 const combo = distributor
-                    ? { id: newId, nombre, descripcion, precio, precioAdmin: precio, imagen: imagePath, agotado: false }
-                    : { id: newId, nombre, descripcion, precio, imagen: imagePath, agotado: false };
+                    ? { id: newId, nombre, descripcion, servicios, descuento, destacado, precio, precioAdmin: precio, imagen: imagePath, agotado: false }
+                    : { id: newId, nombre, descripcion, servicios, descuento, destacado, precio, imagen: imagePath, agotado: false };
                 combos.push(combo);
                 if (distributor) {
                     distributor.combos = combos;

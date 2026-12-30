@@ -1,0 +1,44 @@
+# Fix: Carrito no se oculta mientras se está en el catálogo
+
+## Problem
+El carrito lateral no se cerraba/ocultaba correctamente mientras el usuario navegaba por el catálogo de productos. El cuerpo permanecía con `overflow: hidden` y el carrito parecía "atascado".
+
+## Root Cause
+En la función `cerrarCarrito()` del archivo `script.js`, la línea 1010 tenía una condición que solo reiniciaba el `overflow` del body si el modal de checkout tenía la clase "oculto":
+
+```javascript
+if ($("modal-checkout")?.classList.contains("oculto")) document.body.style.overflow = "";
+```
+
+Esto causaba que, si el modal de checkout estaba abierto, el `overflow: hidden` permanecía en el body incluso después de cerrar el carrito, impidiendo el cierre adecuado.
+
+## Solution
+Eliminar la condición condicional y Always reset the body overflow when closing the cart.
+
+### Files Modified
+1. `g:\\Mi unidad\\proyecto web\\proyecto 1\\script.js` (línea 1010)
+2. `g:\\Mi unidad\\proyecto web\\proyecto 1\\pages-dist\\script.js` (línea 1010)
+
+### Change Applied
+```diff
+- if ($("modal-checkout")?.classList.contains("oculto")) document.body.style.overflow = "";
++ document.body.style.overflow = "";
+```
+
+## How it Works Now
+1. **abrirCarrito()** → `document.body.style.overflow = "hidden"` (previene scrolling del fondo)
+2. **cerrarCarrito()** → `document.body.style.overflow = ""` (SIEMPRE reinicia el scroll, sin importar estado del modal)
+3. **abrirCheckout()** → `document.body.style.overflow = "hidden"` (abre modal de checkout)
+4. **cerrarCheckout()** → reinicia overflow al cerrar modal (línea 1032)
+
+## Result
+- El carrito ahora se oculta completamente al hacer click en el botón de cerrar o en el overlay
+- El cuerpo de la página recupera su scroll natural
+- Funciona correctamente tanto en el flujo normal como cuando se abre el checkout
+
+## Testing Recommendation
+1. Abrir la página web
+2. Click en el ícono del carrito (btn-carrito) - debe abrirse
+3. Agregar un producto al carrito
+4. Click en btn-cerrar-carrito - el carrito debe cerrarse y el fondo debe volver a tener scroll normal
+5. Probar también si el checkout está abierto y cerrar el carrito - debe funcionar en ambos casos
