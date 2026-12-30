@@ -19,6 +19,14 @@
             <button id="btn-carrito" class="btn-carrito" type="button">
                 🛒 Carrito (<span id="contador-carrito">0</span>)
             </button>
+            <button id="btn-cuentas-pago" class="btn-cuentas-pago" type="button" aria-haspopup="dialog" aria-controls="modal-cuentas-pago">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="2.5" y="5.5" width="19" height="13" rx="2.5"></rect>
+                    <path d="M2.5 10h19"></path>
+                    <path d="M6.5 14.5h4"></path>
+                </svg>
+                Cuentas de pago
+            </button>
         </nav>
     </header>
 
@@ -48,14 +56,6 @@
                 <button id="store-tab-productos" class="catalog-tab is-active" type="button" role="tab" aria-pressed="true">Productos</button>
                 <button id="store-tab-combos" class="catalog-tab" type="button" role="tab" aria-pressed="false">Combos</button>
             </div>
-            <button id="btn-cuentas-pago" class="btn-cuentas-pago" type="button" aria-haspopup="dialog" aria-controls="modal-cuentas-pago">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <rect x="2.5" y="5.5" width="19" height="13" rx="2.5"></rect>
-                    <path d="M2.5 10h19"></path>
-                    <path d="M6.5 14.5h4"></path>
-                </svg>
-                Cuentas de pago
-            </button>
         </div>
         <p id="products-status" class="products-status" aria-live="polite"></p>
         <section id="productos" class="productos-grid">

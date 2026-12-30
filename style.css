@@ -1466,13 +1466,15 @@ body.store-page {
 }
 
 .store-page .btn-carrito {
-    background: rgba(34, 197, 94, 0.12);
-    border: 1px solid rgba(34, 197, 94, 0.4);
-    color: #22c55e;
+    background: #22c55e;
+    border: 1px solid #22c55e;
+    color: #06230f;
+    font-weight: 800;
 }
 
 .store-page .btn-carrito:hover {
-    background: rgba(34, 197, 94, 0.2);
+    background: #2fd46b;
+    border-color: #2fd46b;
 }
 
 .store-page .btn-distribuidor,
@@ -1620,18 +1622,36 @@ button.hero-cta {
 }
 
 .store-page .btn-cuentas-pago {
-    background: rgba(34, 197, 94, 0.12);
-    border: 1px solid rgba(34, 197, 94, 0.4);
-    color: #22c55e;
+    background: #22c55e;
+    border: 1px solid #22c55e;
+    color: #06230f;
     box-shadow: none;
     animation: none;
+    font-weight: 800;
 }
 
 .store-page .btn-cuentas-pago:hover {
-    border-color: rgba(34, 197, 94, 0.6);
-    background: rgba(34, 197, 94, 0.2);
+    border-color: #2fd46b;
+    background: #2fd46b;
     transform: none;
     filter: none;
+}
+
+/* Botones de la cabecera (carrito + cuentas de pago) con el mismo tamaño */
+.store-page .header-actions .btn-carrito,
+.store-page .header-actions .btn-cuentas-pago {
+    min-height: 42px;
+    padding: 10px 15px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.25;
+    white-space: nowrap;
+    gap: 8px;
+}
+
+.store-page .header-actions .btn-cuentas-pago svg {
+    width: 18px;
+    height: 18px;
 }
 
 .store-page .products-status {
