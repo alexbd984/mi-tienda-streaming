@@ -25,8 +25,9 @@
                     <path d="M2.5 10h19"></path>
                     <path d="M6.5 14.5h4"></path>
                 </svg>
-                Cuentas de pago
+                Medios de pago
             </button>
+            <button id="btn-moneda" class="btn-moneda" type="button" aria-label="Cambiar moneda">💲 COP</button>
         </nav>
     </header>
 
@@ -193,7 +194,7 @@
 
     <div id="modal-cuentas-pago" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="cuentas-pago-title">
         <section class="modal-contenido cuentas-pago-panel">
-            <h2 id="cuentas-pago-title">Cuentas de pago</h2>
+            <h2 id="cuentas-pago-title">Medios de pago</h2>
             <p class="cuentas-pago-hint">Usa cualquiera de estas cuentas para realizar tu pago y luego adjunta el comprobante en el carrito.</p>
             <div id="cuentas-pago-list" class="cuentas-pago-list"></div>
             <button id="btn-cerrar-cuentas-pago" class="btn-cerrar" type="button">Cerrar</button>
@@ -216,7 +217,7 @@
             <form id="order-form">
                 <div id="lista-carrito"></div>
                 <div class="total">
-                    <strong>Total: $<span id="total-compra">0</span></strong>
+                    <strong>Total: <span id="total-compra">$ 0</span></strong>
                 </div>
 
                 <h3>Datos de contacto</h3>
@@ -227,7 +228,7 @@
 
                 <h3>Elige cómo pagar</h3>
                 <div id="metodos-pago" class="metodos-pago" aria-live="polite">
-                    <p>Cargando cuentas de pago...</p>
+                    <p>Cargando Medios de pago...</p>
                 </div>
                 <div class="comprobante-field">
                     <label for="comprobante-pago">Comprobante de pago</label>
@@ -258,6 +259,6 @@
         </section>
     </div>
 
-    <script src="/script.js"></script>
+    <script src="/moneda.js"></script><script src="/script.js"></script>
 </body>
 </html>

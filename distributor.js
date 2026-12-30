@@ -75,9 +75,10 @@ function crearElemento(tag, className = "", text = "") {
 }
 
 function formatPrice(value) {
-    return new Intl.NumberFormat("es-CO", {
-        style: "currency",
-        currency: "COP",
+    if (typeof formatearPrecioMoneda === 'function') return formatearPrecioMoneda(value);
+    return new Intl.NumberFormat('es-CO', {
+        style: 'currency',
+        currency: 'COP',
         maximumFractionDigits: 0
     }).format(value);
 }
@@ -253,14 +254,14 @@ function renderProducts(products) {
         const productName = crearElemento("h2", "producto-nombre", product.nombre);
         productName.title = product.nombre;
         const productRating = crearEstrellasProducto(product.compras);
-        const productPrice = crearElemento("strong", "precio", `$ ${Number(product.precio).toLocaleString("es-MX")}`);
+        const productPrice = crearElemento("strong", "precio", formatearPrecioMoneda(product.precio));
         details.append(productBrand, productName, productRating, productPrice);
         const precioAdmin = Number(product.precioAdmin);
         if (Number.isFinite(precioAdmin) && precioAdmin > 0) {
             details.append(crearElemento(
                 "span",
                 "product-admin-price",
-                `Precio admin: $ ${precioAdmin.toLocaleString("es-MX")}`
+                `Precio admin: ${formatearPrecioMoneda(precioAdmin)}`
             ));
         }
 
@@ -1485,6 +1486,7 @@ elemento("payment-accounts-form").addEventListener("input", event => {
 });
 
 async function checkDistributorSession() {
+    if (window.MonedaListo) await window.MonedaListo;
     try {
         const session = await request("/api/distributor/session");
         if (session.authenticated) await showDashboard(session.name, session.slug || session.id);
@@ -1572,14 +1574,14 @@ function renderCombos(combos) {
         const productName = crearElemento("h2", "producto-nombre", combo.nombre);
         productName.title = combo.nombre;
         const productRating = crearEstrellasProducto(combo.compras);
-        const productPrice = crearElemento("strong", "precio", `$ ${Number(combo.precio).toLocaleString("es-MX")}`);
+        const productPrice = crearElemento("strong", "precio", formatearPrecioMoneda(combo.precio));
         details.append(productBrand, productName, productRating, productPrice);
         const precioAdmin = Number(combo.precioAdmin);
         if (Number.isFinite(precioAdmin) && precioAdmin > 0) {
             details.append(crearElemento(
                 "span",
                 "product-admin-price",
-                `Precio admin: $ ${precioAdmin.toLocaleString("es-MX")}`
+                `Precio admin: ${formatearPrecioMoneda(precioAdmin)}`
             ));
         }
 

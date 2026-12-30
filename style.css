@@ -1484,6 +1484,33 @@ body.store-page {
     color: #e4e4e7;
 }
 
+.store-page .btn-moneda,
+.admin-page .btn-moneda,
+.distributor-page .btn-moneda {
+    display: inline-flex;
+    min-height: 42px;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 15px;
+    border: 1px solid #26262f;
+    border-radius: 10px;
+    background: #14141a;
+    color: #e4e4e7;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 150ms ease, border-color 150ms ease;
+}
+
+.store-page .btn-moneda:hover,
+.admin-page .btn-moneda:hover,
+.distributor-page .btn-moneda:hover {
+    background: #1c1c24;
+    border-color: #3a3a46;
+}
+
 .store-page .distributor-welcome {
     color: #cbd5e1;
 }

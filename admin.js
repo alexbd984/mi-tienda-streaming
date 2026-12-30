@@ -405,7 +405,7 @@ function renderProducts(products) {
         const productName = crearElemento("h2", "producto-nombre", product.nombre);
         productName.title = product.nombre;
         const productRating = crearEstrellasProducto(product.compras);
-        const productPrice = crearElemento("strong", "precio", `$ ${Number(product.precio).toLocaleString("es-MX")}`);
+        const productPrice = crearElemento("strong", "precio", formatearPrecioMoneda(product.precio));
         details.append(productBrand, productName, productRating, productPrice);
 
         const actions = crearElemento("div", "admin-product-actions");
@@ -438,9 +438,10 @@ function renderProducts(products) {
 }
 
 function formatPrice(value) {
-    return new Intl.NumberFormat("es-CO", {
-        style: "currency",
-        currency: "COP",
+    if (typeof formatearPrecioMoneda === 'function') return formatearPrecioMoneda(value);
+    return new Intl.NumberFormat('es-CO', {
+        style: 'currency',
+        currency: 'COP',
         maximumFractionDigits: 0
     }).format(value);
 }
@@ -1878,6 +1879,7 @@ productList.addEventListener("click", async event => {
 });
 
 async function initializeAdmin() {
+    if (window.MonedaListo) await window.MonedaListo;
     const paymentDeleteButton = elemento("btn-delete-payment-method");
     paymentDeleteButton.innerHTML = trashIconSvg;
 

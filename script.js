@@ -261,6 +261,7 @@ function iniciarSeguimientoPedido(pedido) {
 
 // 🎨 Renderizar productos
 async function renderProductos() {
+    if (window.MonedaListo) await window.MonedaListo;
     const contenedor = document.getElementById('productos');
     const estado = document.getElementById('products-status');
     estado.textContent = "Cargando productos...";
@@ -393,7 +394,7 @@ function pintarProductos(contenedor) {
         const rating = crearEstrellasProducto(combo.compras);
         const price = document.createElement("div");
         price.className = "precio";
-        price.textContent = `$ ${Number(combo.precio).toLocaleString("es-MX")}`;
+        price.textContent = formatearPrecioMoneda(combo.precio);
         const addButton = document.createElement("button");
         addButton.className = "btn-agregar";
         addButton.type = "button";
@@ -437,7 +438,7 @@ function pintarProductos(contenedor) {
         const rating = crearEstrellasProducto(producto.compras);
         const price = document.createElement("div");
         price.className = "precio";
-        price.textContent = `$ ${Number(producto.precio).toLocaleString("es-MX")}`;
+        price.textContent = formatearPrecioMoneda(producto.precio);
         const addButton = document.createElement("button");
         addButton.className = "btn-agregar";
         addButton.type = "button";
@@ -513,7 +514,7 @@ function renderCarrito() {
     
     if (empty) {
         lista.replaceChildren();
-        document.getElementById('total-compra').textContent = '0';
+        document.getElementById('total-compra').textContent = formatearPrecioMoneda(0);
         return;
     }
     
@@ -531,12 +532,12 @@ function renderCarrito() {
         const etiqueta = esCombo ? " (combo)" : "";
         name.textContent = agotado ? `${item.nombre}${etiqueta} (agotado)` : `${item.nombre}${etiqueta}`;
         const price = document.createElement("small");
-        price.textContent = `$${item.precio} x ${item.cantidad}`;
+        price.textContent = `${formatearPrecioMoneda(item.precio)} x ${item.cantidad}`;
         details.append(name, document.createElement("br"), price);
 
         const actions = document.createElement("div");
         const subtotal = document.createElement("strong");
-        subtotal.textContent = `$${item.precio * item.cantidad}`;
+        subtotal.textContent = formatearPrecioMoneda(item.precio * item.cantidad);
         const removeButton = document.createElement("button");
         removeButton.type = "button";
         removeButton.textContent = "🗑️";
@@ -548,7 +549,7 @@ function renderCarrito() {
     }));
     
     const total = carrito.reduce((sum, item) => sum + (item.precio * item.cantidad), 0);
-    document.getElementById('total-compra').textContent = total;
+    document.getElementById('total-compra').textContent = formatearPrecioMoneda(total);
 }
 
 const metodosPago = [
@@ -623,7 +624,7 @@ function renderCuentasPagoModal() {
     if (disponibles.length === 0) {
         const aviso = document.createElement("p");
         aviso.className = "cuentas-pago-hint";
-        aviso.textContent = "Aún no hay cuentas de pago configuradas.";
+        aviso.textContent = "Aún no hay Medios de pago configuradas.";
         lista.append(aviso);
         return;
     }
@@ -653,7 +654,7 @@ function renderCuentasPagoModal() {
 
 async function cargarCuentasPago() {
     const contenedor = document.getElementById("metodos-pago");
-    contenedor.replaceChildren(document.createTextNode("Cargando cuentas de pago..."));
+    contenedor.replaceChildren(document.createTextNode("Cargando Medios de pago..."));
     try {
         let data;
         if (distributorStoreId) {
@@ -661,7 +662,7 @@ async function cargarCuentasPago() {
         } else {
             const response = await fetch("/api/payment-accounts");
             data = await response.json();
-            if (!response.ok) throw new Error(data.error || "No se pudieron cargar las cuentas de pago.");
+            if (!response.ok) throw new Error(data.error || "No se pudieron cargar las Medios de pago.");
         }
         cuentasPago = data;
         const whatsappNumber = String(cuentasPago.whatsapp || "").trim();
@@ -709,8 +710,8 @@ async function cargarCuentasPago() {
             const aviso = document.createElement("p");
             aviso.className = "payment-setup-notice";
             aviso.textContent = distributorStoreId
-                ? "El distribuidor aún no ha configurado las cuentas de pago."
-                : "El administrador aún no ha configurado las cuentas de pago.";
+                ? "El distribuidor aún no ha configurado las Medios de pago."
+                : "El administrador aún no ha configurado las Medios de pago.";
             contenedor.append(aviso);
         }
     } catch (error) {

@@ -7,7 +7,7 @@
     <link id="page-favicon" rel="icon" href="data:,">
     <link rel="stylesheet" href="/admin.css">
     <noscript><style>.admin-brand, .distributor-brand { visibility: visible; opacity: 1; }</style></noscript>
-    <script src="/distributor.js" defer></script>
+    <script src="/moneda.js"></script><script src="/distributor.js" defer></script>
 </head>
 <body class="distributor-page">
     <header class="distributor-header">
@@ -22,6 +22,9 @@
         <div id="distributor-nav" class="admin-nav" hidden>
             <a id="distributor-store-link" href="/" target="_blank" rel="noopener">Abrir tienda de clientes</a>
             <button id="distributor-logout" class="btn-logout" type="button">Cerrar sesión</button>
+        </div>
+        <div class="admin-nav">
+            <button id="btn-moneda" class="btn-moneda" type="button" aria-label="Cambiar moneda">💲 COP</button>
         </div>
     </header>
 
@@ -58,7 +61,7 @@
                 <button class="admin-secondary" type="button" data-distributor-view="storefront" aria-controls="distributor-storefront-panel" aria-pressed="false">Tienda de clientes</button>
                 <button class="admin-secondary" type="button" data-distributor-view="branding" aria-controls="distributor-branding-panel" aria-pressed="false">Nombre y logo</button>
                 <button class="admin-secondary" type="button" data-distributor-view="whatsapp" aria-controls="distributor-whatsapp-panel" aria-pressed="false">WhatsApp</button>
-                <button class="admin-secondary" type="button" data-distributor-view="payments" aria-controls="distributor-payments-panel" aria-pressed="false">Cuentas para pagos</button>
+                <button class="admin-secondary" type="button" data-distributor-view="payments" aria-controls="distributor-payments-panel" aria-pressed="false">Medios de pago</button>
             </nav>
 
             <section id="distributor-orders-panel" class="admin-panel admin-orders distributor-content-panel" data-distributor-panel="orders" aria-labelledby="distributor-orders-title">
@@ -287,7 +290,7 @@
             </section>
 
             <section id="distributor-payments-panel" class="admin-panel payment-settings distributor-content-panel" data-distributor-panel="payments" hidden>
-                <h2>Cuentas para recibir pagos</h2>
+                <h2>Medios para recibir pagos</h2>
                 <p class="panel-intro">Estas cuentas se mostrarán a los clientes en el carrito de tu tienda.</p>
                 <form id="payment-accounts-form">
                     <div class="payment-account-fields">
@@ -326,7 +329,7 @@
                     <p id="payment-accounts-status" class="admin-status" aria-live="polite"></p>
                     <div class="payment-account-actions">
                         <button id="btn-add-payment-method" class="admin-primary" type="button">Agregar banco</button>
-                        <button id="btn-save-payment-accounts" class="admin-primary" type="submit">Guardar cuentas</button>
+                        <button id="btn-save-payment-accounts" class="admin-primary" type="submit">Guardar medios</button>
                     </div>
                     <div class="payment-delete-actions">
                         <select id="payment-method-to-delete" aria-label="Selecciona el banco que deseas eliminar">
