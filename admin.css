@@ -3165,3 +3165,521 @@ body.distributor-page {
     margin: 0;
 }
 
+/* ===== Tema oscuro admin/distribuidor (mismo estilo que la tienda) ===== */
+body.admin-page,
+body.distributor-page {
+    background:
+        radial-gradient(ellipse at 85% 0%, rgba(229, 9, 20, 0.08), transparent 30rem),
+        #050507;
+    color: #f4f4f5;
+}
+
+.admin-page .admin-header,
+.distributor-page .distributor-header {
+    border: 1px solid #1c1c24;
+    background: #0b0b0f;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.admin-brand-mark,
+.distributor-brand-mark {
+    background: linear-gradient(145deg, #ff2a35, #d20b14);
+    box-shadow: 0 6px 16px rgba(229, 9, 20, 0.35);
+}
+
+.admin-page .admin-header h1,
+.distributor-page .distributor-header h1 {
+    color: #fff;
+}
+
+.admin-brand-context,
+.distributor-brand-context {
+    color: #8b8b96;
+}
+
+.admin-page .admin-panel,
+.distributor-page .distributor-content-panel,
+.login-panel,
+.distributor-page .distributor-login-card {
+    border: 1px solid #1e1e26;
+    background: #0c0c10;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    color: #f4f4f5;
+}
+
+.admin-page .admin-panel h2,
+.distributor-page .distributor-content-panel h2,
+.login-panel h1,
+.dashboard-heading h1,
+.distributor-page .distributor-login-card h1 {
+    color: #f4f4f5;
+}
+
+.sobrelinea {
+    color: #ff5a63;
+}
+
+.panel-intro {
+    color: #a1a1aa;
+}
+
+.admin-status {
+    color: #9ca3af;
+}
+
+/* Botones */
+.btn-logout,
+.admin-secondary {
+    border: 1px solid #26262f;
+    background: #14141a;
+    color: #e4e4e7;
+}
+
+.btn-logout:hover,
+.admin-secondary:hover:not(:disabled) {
+    background: #1c1c24;
+    border-color: #3a3a46;
+}
+
+.admin-primary {
+    background: linear-gradient(135deg, #ff2a35, #d20b14);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(229, 9, 20, 0.35);
+}
+
+.admin-primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, #ff3d47, #e00d17);
+}
+
+/* Navegación de secciones */
+.distributor-dashboard-nav,
+.admin-dashboard-nav {
+    border: 1px solid #1e1e26;
+    background: #0c0c10;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+.distributor-page .distributor-dashboard-nav button,
+.admin-page .admin-dashboard-nav button,
+.distributor-page .distributor-dashboard-nav button.admin-secondary,
+.admin-page .admin-dashboard-nav button.admin-secondary {
+    color: #a1a1aa;
+}
+
+.distributor-page .distributor-dashboard-nav button.admin-secondary:hover:not([aria-pressed="true"]),
+.admin-page .admin-dashboard-nav button.admin-secondary:hover:not([aria-pressed="true"]) {
+    border-color: #2f2f3a;
+    background: #1a1a22;
+    color: #fff;
+}
+
+.distributor-page .distributor-dashboard-nav button.admin-secondary[aria-pressed="true"],
+.admin-page .admin-dashboard-nav button.admin-secondary[aria-pressed="true"] {
+    border-color: transparent;
+    background: linear-gradient(135deg, #ff2a35, #d20b14);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(229, 9, 20, 0.35);
+}
+
+/* Formularios e inputs */
+#login-form label,
+.form-field label {
+    color: #e4e4e7;
+}
+
+#login-form input,
+.form-field input:not([type="file"]),
+.form-field textarea,
+.orders-scope,
+.payment-account-fields input,
+.distributor-price-field input {
+    border: 1px solid #23232c;
+    background: #101015;
+    color: #f4f4f5;
+}
+
+#login-form input::placeholder,
+.form-field input::placeholder,
+.form-field textarea::placeholder {
+    color: #71717a;
+}
+
+#login-form input:focus,
+.form-field input:focus,
+.form-field textarea:focus,
+.distributor-page #login-form input:focus,
+.distributor-page .form-field input:focus,
+.distributor-page .form-field textarea:focus,
+.distributor-page .payment-delete-actions select:focus {
+    border-color: #e50914;
+    outline: 3px solid rgba(229, 9, 20, 0.18);
+}
+
+.login-store-link,
+.admin-nav a,
+.distributor-page .admin-nav a {
+    color: #ff5a63;
+}
+
+/* Panel hero del distribuidor */
+.distributor-page .distributor-hero {
+    border: 1px solid #22314f;
+    background:
+        radial-gradient(circle at 88% 8%, rgba(64, 95, 180, 0.35), transparent 18rem),
+        linear-gradient(135deg, #1c2b4e 0%, #12203c 55%, #0b1426 100%);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.distributor-page .distributor-hero .sobrelinea {
+    color: #aebcff;
+}
+
+/* Búsqueda del catálogo */
+.admin-page .catalog-search,
+.distributor-page .catalog-search {
+    border: 1px solid #23232c;
+    background: #101015;
+    color: #8b8b96;
+    box-shadow: none;
+}
+
+.admin-page .catalog-search:focus-within,
+.distributor-page .catalog-search:focus-within {
+    border-color: #e50914;
+    box-shadow: 0 0 0 3px rgba(229, 9, 20, 0.18);
+}
+
+.admin-page .catalog-search input,
+.distributor-page .catalog-search input {
+    color: #f4f4f5;
+}
+
+.admin-page .catalog-search input::placeholder,
+.distributor-page .catalog-search input::placeholder {
+    color: #71717a;
+}
+
+/* Tarjetas de producto */
+.admin-page .admin-product,
+.distributor-page .admin-product {
+    border: 1px solid #1e1e26;
+    background: #0c0c10;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+.admin-page .admin-product:hover,
+.distributor-page .admin-product:hover {
+    border-color: #3a3a46;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5);
+}
+
+.admin-page .admin-product > img,
+.distributor-page .admin-product > img {
+    background: #121217;
+}
+
+.admin-page .admin-product-info .producto-marca,
+.distributor-page .admin-product-info .producto-marca {
+    color: #8b8b96;
+}
+
+.admin-page .admin-product-info h2,
+.distributor-page .admin-product-info h2 {
+    color: #f4f4f5;
+}
+
+.admin-page .admin-product-info strong,
+.distributor-page .admin-product-info strong {
+    color: #22c55e;
+}
+
+.admin-page .admin-product-info .producto-rating .estrellas-vacias,
+.distributor-page .admin-product-info .producto-rating .estrellas-vacias {
+    color: #3a3a46;
+}
+
+.admin-page .admin-product-actions .btn-edit {
+    background: rgba(255, 255, 255, 0.08);
+    color: #e4e4e7;
+}
+
+.admin-page .admin-product-actions .btn-edit:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.admin-page .admin-product-actions .btn-delete,
+.admin-page .admin-order-delete,
+.admin-page .payment-method-remove,
+.distributor-page .admin-product-actions .btn-delete {
+    background: rgba(229, 9, 20, 0.16);
+    color: #ff5a63;
+}
+
+.admin-page .admin-product-actions .btn-delete:hover:not(:disabled),
+.admin-page .admin-order-delete:hover:not(:disabled),
+.admin-page .payment-method-remove:hover:not(:disabled),
+.distributor-page .admin-product-actions .btn-delete:hover:not(:disabled) {
+    background: rgba(229, 9, 20, 0.28);
+}
+
+.admin-product .btn-agotado {
+    border: 1px solid #3a2a2e;
+    background: #1a1216;
+    color: #ff8a92;
+}
+
+.admin-product .btn-agotado:hover:not(:disabled) {
+    background: #241820;
+}
+
+/* Pedidos */
+.admin-order-summary,
+.admin-order {
+    border: 1px solid #1e1e26;
+    background: #121217;
+}
+
+.admin-order-summary h3 {
+    color: #f4f4f5;
+}
+
+.admin-order-summary p,
+.admin-order p {
+    color: #a1a1aa;
+}
+
+.admin-order-distributor {
+    color: #ff8a92 !important;
+}
+
+.admin-order-view {
+    color: #ff5a63;
+}
+
+.admin-order-view:hover {
+    color: #ff8a92;
+}
+
+.admin-order-total {
+    color: #22c55e !important;
+}
+
+.order-dialog {
+    border: 1px solid #1e1e26;
+    background: #0c0c10;
+    color: #f4f4f5;
+}
+
+.order-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.65);
+}
+
+.order-dialog-heading h2,
+.admin-order-heading {
+    color: #f4f4f5;
+}
+
+.admin-order-delivery-text,
+.admin-order-delivered-text {
+    border: 1px solid #23232c;
+    background: #101015;
+    color: #f4f4f5;
+}
+
+/* Estadísticas */
+.stats-kpi,
+.stats-card {
+    border: 1px solid #1e1e26;
+    background: #0c0c10;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+.stats-kpi-label,
+.stats-kpi-hint,
+.stats-empty {
+    color: #8b8b96;
+}
+
+.stats-kpi-value,
+.stats-card h3 {
+    color: #f4f4f5;
+}
+
+.stats-trend {
+    background: #121217;
+    color: #a1a1aa;
+}
+
+.stats-trend.sube {
+    background: rgba(34, 197, 94, 0.14);
+    color: #22c55e;
+}
+
+.stats-trend.baja {
+    background: rgba(229, 9, 20, 0.16);
+    color: #ff5a63;
+}
+
+.stats-bar-head {
+    color: #d4d4d8;
+}
+
+.stats-bar-head span:last-child {
+    color: #22c55e;
+}
+
+.stats-bar-track {
+    background: #1e1e26;
+}
+
+.stats-bar-fill {
+    background: linear-gradient(90deg, #ff2a35, #ff6b6b);
+}
+
+/* Distribuidores y cuentas de pago */
+.distributor-card,
+.admin-page .distributor-card,
+.admin-page .admin-distributor,
+.payment-account-group,
+.admin-page .payment-account-group,
+.distributor-price-row,
+.distributor-product-form {
+    border-color: #1e1e26;
+    background: #121217;
+    color: #f4f4f5;
+}
+
+.distributor-card h3,
+.admin-distributor-field strong,
+.distributor-price-info strong {
+    color: #f4f4f5;
+}
+
+.distributor-card-intro,
+.distributor-price-info small,
+.distributor-price-field span,
+.admin-distributor-field span,
+.admin-distributor-field small,
+.product-admin-price {
+    color: #8b8b96;
+}
+
+.payment-settings h2,
+.distributor-settings h2,
+.orders-heading h2,
+.stats-heading h2 {
+    color: #f4f4f5;
+}
+
+.orders-count,
+.distributor-page .orders-count {
+    background: rgba(229, 9, 20, 0.16);
+    color: #ff5a63;
+}
+
+.site-footer {
+    border: 1px solid #1c1c24;
+    background: #0b0b0f;
+    color: #8b8b96;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+/* Extras: pestañas Productos/Combos, avisos y precios distribuidor */
+.admin-page .catalog-tab,
+.distributor-page .catalog-tab {
+    border-color: #23232c;
+    background: #121217;
+    color: #a1a1aa;
+}
+
+.admin-page .catalog-tab:hover,
+.distributor-page .catalog-tab:hover {
+    border-color: #2f2f3a;
+    background: #1a1a22;
+    color: #fff;
+}
+
+.admin-page .catalog-tab.is-active,
+.distributor-page .catalog-tab.is-active {
+    border-color: transparent;
+    background: linear-gradient(135deg, #ff2a35, #d20b14);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(229, 9, 20, 0.35);
+}
+
+.admin-empty {
+    background: #121217;
+    color: #a1a1aa;
+}
+
+.catalog-heading,
+.form-heading h2 {
+    color: #f4f4f5;
+}
+
+.admin-order-legacy-notice {
+    background: rgba(251, 191, 36, 0.12);
+    color: #fbbf24 !important;
+}
+
+.admin-order-receipt {
+    border-color: #23232c;
+    background: #121217;
+}
+
+.admin-order-deliver {
+    background: linear-gradient(135deg, #ff2a35, #d20b14);
+    color: #fff;
+}
+
+.admin-order-deliver:hover:not(:disabled) {
+    background: linear-gradient(135deg, #ff3d47, #e00d17);
+}
+
+.distributor-count {
+    background: rgba(229, 9, 20, 0.16);
+    color: #ff5a63;
+}
+
+.stats-kpi-highlight {
+    border-color: #1e3a2c;
+    background: linear-gradient(180deg, #0e1a14 0%, #0c0c10 70%);
+}
+
+.stats-kpi-highlight .stats-kpi-value {
+    color: #22c55e;
+}
+
+.stats-reset {
+    border: 1px solid #3a2a2e !important;
+    background: #1a1216;
+    color: #ff8a92;
+}
+
+.stats-reset:hover:not(:disabled) {
+    background: #241820;
+}
+
+.distributor-pricing-panel {
+    border: 1px solid #1e1e26;
+    background: #0c0c10;
+}
+
+.distributor-pricing-panel .pricing-summary {
+    border-bottom: 1px solid #1e1e26;
+    background: #121217;
+}
+
+.pricing-count {
+    background: rgba(229, 9, 20, 0.16);
+    color: #ff5a63;
+}
+
+.distributor-pricing-panel .pricing-status {
+    color: #8b8b96;
+}
+
+.pricing-actions-hint {
+    color: #8b8b96;
+}
+
