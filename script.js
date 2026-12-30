@@ -127,6 +127,7 @@ function applyStoreBranding(branding) {
     if (name) {
         document.getElementById("store-brand-name").textContent = name;
         document.title = name;
+        document.querySelectorAll(".store-name-text").forEach(el => { el.textContent = name; });
     }
 
     const faviconLink = document.getElementById("page-favicon");

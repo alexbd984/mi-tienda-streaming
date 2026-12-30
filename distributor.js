@@ -140,6 +140,7 @@ function revealDistributorBrand() {
 function applyDistributorBranding(branding, cacheKey = distributorBrandingCacheKey) {
     const name = String(branding.name || "").trim() || "Mi Tienda de Streaming";
     elemento("distributor-brand-name").textContent = name;
+    document.querySelectorAll(".store-name-text").forEach(el => { el.textContent = name; });
     document.title = `${name} | Panel de distribuidores`;
     applyDistributorPageFavicon(branding.favicon);
     cacheDistributorBranding(branding, cacheKey);

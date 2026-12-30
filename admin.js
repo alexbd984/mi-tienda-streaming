@@ -110,6 +110,7 @@ function revealAdminBrand() {
 function applyAdminBranding(branding) {
     const name = String(branding.name || "").trim() || "Mi Tienda de Streaming";
     elemento("admin-brand-name").textContent = name;
+    document.querySelectorAll(".store-name-text").forEach(el => { el.textContent = name; });
     document.title = `${name} | Administración`;
     applyPageFavicon(branding.favicon);
     cacheAdminBranding(branding);
