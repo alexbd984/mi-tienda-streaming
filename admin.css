@@ -3740,3 +3740,101 @@ body.distributor-page {
     outline: 3px solid rgba(229, 9, 20, 0.18);
 }
 
+/* ===== Pulido estético general (admin y distribuidor) ===== */
+.admin-page .admin-header,
+.distributor-page .distributor-header {
+    padding: 14px 20px;
+    border-radius: 16px;
+}
+
+.admin-page .admin-panel,
+.distributor-page .distributor-content-panel {
+    padding: 22px;
+    border-radius: 18px;
+}
+
+.admin-page .catalog-header,
+.distributor-page .catalog-header {
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.admin-page .catalog-heading,
+.distributor-page .catalog-heading {
+    font-size: 19px;
+    letter-spacing: -0.01em;
+}
+
+.admin-page .catalog-header-actions,
+.distributor-page .catalog-header-actions {
+    align-items: center;
+    gap: 8px;
+}
+
+.admin-page .catalog-header-actions .catalog-tab,
+.admin-page .catalog-header-actions .btn-moneda,
+.distributor-page .catalog-header-actions .catalog-tab,
+.distributor-page .catalog-header-actions .btn-moneda {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 13px;
+}
+
+.admin-page .admin-products,
+.distributor-page .admin-products {
+    align-items: stretch;
+}
+
+.admin-page .admin-product,
+.distributor-page .admin-product {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.admin-page .admin-product-info,
+.distributor-page .admin-product-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+}
+
+.admin-page .admin-product-info h2,
+.distributor-page .admin-product-info h2 {
+    display: -webkit-box;
+    min-height: 2.6em;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.admin-page .admin-product-info strong,
+.distributor-page .admin-product-info strong {
+    margin-top: auto;
+}
+
+.admin-product .btn-agotado {
+    width: 100%;
+    margin-top: 10px;
+}
+
+.admin-page .stats-card,
+.distributor-page .stats-card {
+    height: 100%;
+}
+
+@media (max-width: 600px) {
+    .admin-page .admin-panel,
+    .distributor-page .distributor-content-panel {
+        padding: 16px;
+        border-radius: 16px;
+    }
+
+    .admin-page .catalog-heading,
+    .distributor-page .catalog-heading {
+        font-size: 17px;
+    }
+}
+

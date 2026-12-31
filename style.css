@@ -2177,3 +2177,80 @@ button.hero-cta {
     text-decoration: underline;
 }
 
+/* ===== Pulido estético general (tienda cliente) ===== */
+.store-page .store-header {
+    padding: 14px 18px;
+    border-radius: 16px;
+}
+
+.store-page .store-brand,
+.store-brand {
+    gap: 12px;
+}
+
+.store-brand-text {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+}
+
+.store-page .header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.store-page .catalog-toolbar {
+    margin-bottom: 16px;
+}
+
+.store-page .productos-grid {
+    align-items: stretch;
+}
+
+.store-page .producto {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.store-page .producto-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 14px 16px 16px;
+}
+
+.store-page .producto-info h3 {
+    display: -webkit-box;
+    min-height: 2.6em;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.store-page .precio {
+    margin-top: auto;
+    margin-bottom: 12px;
+}
+
+.store-page .btn-agregar {
+    width: 100%;
+    min-height: 40px;
+    border-radius: 10px;
+    transition: background 150ms ease, transform 150ms ease, filter 150ms ease;
+}
+
+.store-page .site-footer {
+    padding: 16px 20px;
+}
+
+@media (max-width: 700px) {
+    .store-page .store-header {
+        padding: 12px 14px;
+    }
+
+    .store-page .header-actions {
+        justify-content: stretch;
+    }
+}
+
