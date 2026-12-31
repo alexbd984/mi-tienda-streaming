@@ -993,6 +993,30 @@ function serveFile(res, filePath) {
     });
 }
 
+function serveHtmlWithBranding(req, res, filePath, branding) {
+    fs.readFile(filePath, (error, data) => {
+        if (error) {
+            sendJson(res, 404, { error: "Archivo no encontrado." });
+            return;
+        }
+        let html = data.toString("utf8");
+        const logo = String((branding && branding.logo) || "");
+        if (/^\/uploads\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(logo)) {
+            const proto = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim() || "https";
+            const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
+            if (host) {
+                const absolute = `${proto}://${host}${logo}`;
+                html = html
+                    .replace(/<meta property="og:image" content="[^"]*">/i, `<meta property="og:image" content="${absolute}">`)
+                    .replace(/<meta name="twitter:image" content="[^"]*">/i, `<meta name="twitter:image" content="${absolute}">`);
+            }
+        }
+        const buffer = Buffer.from(html, "utf8");
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Content-Length": buffer.length });
+        res.end(buffer);
+    });
+}
+
 async function handleRequest(req, res) {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
     const pathname = decodeURIComponent(url.pathname);
@@ -2552,12 +2576,15 @@ async function handleRequest(req, res) {
     }
 
     let filePath;
+    let htmlBranding = null;
     const distributorStoreMatch = pathname.match(/^\/tienda\/([A-Za-z0-9_-]+)\/?$/);
     const distributorStorePage = pathname === "/cliente-distribuidor.html" || pathname === "/cliente-distribuidor";
     const distributorStoreId = distributorStoreMatch?.[1] ||
         (distributorStorePage ? url.searchParams.get("id") : null);
-    if (pathname === "/" || pathname === "") filePath = path.join(rootDir, "index.html");
-    else if (pathname === "/admin") filePath = path.join(rootDir, "admin.html");
+    if (pathname === "/" || pathname === "") {
+        filePath = path.join(rootDir, "index.html");
+        htmlBranding = readStoreBranding();
+    } else if (pathname === "/admin") filePath = path.join(rootDir, "admin.html");
     else if (pathname === "/distributor") filePath = path.join(rootDir, "distributor.html");
     else if (distributorStoreMatch || distributorStorePage) {
         if (!distributorStoreId || !/^[A-Za-z0-9_-]+$/.test(distributorStoreId)) {
@@ -2570,6 +2597,7 @@ async function handleRequest(req, res) {
             return;
         }
         filePath = path.join(rootDir, "cliente-distribuidor.html");
+        htmlBranding = distributor.storefront || {};
     }
     else {
         const requestedFile = pathname.replace(/^\/+/, "");
@@ -2579,8 +2607,12 @@ async function handleRequest(req, res) {
         }
         filePath = path.join(rootDir, requestedFile);
     }
-    if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) serveFile(res, filePath);
-    else sendJson(res, 404, { error: "Página no encontrada." });
+    if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+        if (htmlBranding) serveHtmlWithBranding(req, res, filePath, htmlBranding);
+        else serveFile(res, filePath);
+    } else {
+        sendJson(res, 404, { error: "Página no encontrada." });
+    }
 }
 
 const server = http.createServer((req, res) => {
