@@ -1468,7 +1468,7 @@ body.store-page {
 .store-page .btn-carrito {
     background: #22c55e;
     border: 1px solid #22c55e;
-    color: #06230f;
+    color: #fff;
     font-weight: 800;
 }
 
@@ -1651,7 +1651,7 @@ button.hero-cta {
 .store-page .btn-cuentas-pago {
     background: #22c55e;
     border: 1px solid #22c55e;
-    color: #06230f;
+    color: #fff;
     box-shadow: none;
     animation: none;
     font-weight: 800;
