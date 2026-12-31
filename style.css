@@ -2254,3 +2254,59 @@ button.hero-cta {
     }
 }
 
+/* ===== Paleta armonizada (tienda) ===== */
+/* El hero pasa de azul a la gama roja/oscura del resto de la tienda */
+.store-page .store-hero {
+    background:
+        radial-gradient(circle at 88% 8%, rgba(229, 9, 20, 0.32), transparent 18rem),
+        linear-gradient(135deg, #2a0d12 0%, #1a070b 55%, #0d0406 100%);
+    border: 1px solid #3a141b;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.store-page .store-hero h2 {
+    color: #fff;
+}
+
+.store-page .store-hero p {
+    color: #e7c9cd;
+}
+
+/* Acento rojo consistente en títulos y enlaces */
+.store-page .catalog-title,
+.store-page .why-us h3,
+.store-page .testimonios h3,
+.store-page .fb-comments-title {
+    color: #f7f7f8;
+}
+
+.store-page .catalog-link:hover {
+    color: #ff5a63;
+}
+
+/* Aviso de agotado con el rojo de la paleta */
+.producto-agotado-badge {
+    background: #e50914;
+    box-shadow: 0 3px 10px rgba(229, 9, 20, 0.35);
+}
+
+/* Tarjetas de pago con borde/fondo de la misma familia */
+.store-page .payment-card {
+    border: 1px solid #1e1e26;
+    background: #121217;
+}
+
+.store-page .payment-info strong {
+    color: #f4f4f5;
+}
+
+.store-page .payment-info span {
+    color: #a1a1aa;
+}
+
+/* Foco visible en rojo (coherente con la marca) */
+.store-page :focus-visible {
+    outline: 3px solid rgba(229, 9, 20, 0.45);
+    outline-offset: 2px;
+}
+

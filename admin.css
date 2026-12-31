@@ -3838,3 +3838,44 @@ body.distributor-page {
     }
 }
 
+/* ===== Paleta armonizada (admin y distribuidor) ===== */
+/* Los paneles destacados pasan del azul a la gama roja/oscura de la tienda */
+.admin-page .admin-dashboard-hero,
+.distributor-page .distributor-hero,
+.distributor-pricing-panel .pricing-hero {
+    border: 1px solid #3a141b;
+    background:
+        radial-gradient(circle at 88% 8%, rgba(229, 9, 20, 0.32), transparent 18rem),
+        linear-gradient(135deg, #2a0d12 0%, #1a070b 55%, #0d0406 100%);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.admin-page .admin-dashboard-hero .sobrelinea,
+.distributor-page .distributor-hero .sobrelinea,
+.distributor-pricing-panel .pricing-hero .pricing-eyebrow {
+    color: #ff8a92;
+}
+
+.admin-page .admin-dashboard-hero .panel-intro,
+.distributor-page .distributor-hero .panel-intro {
+    color: #e7c9cd;
+}
+
+.admin-page .admin-dashboard-hero h1,
+.distributor-page .distributor-hero h1 {
+    color: #fff;
+}
+
+/* Aviso de agotado con el rojo de la marca */
+.producto-agotado-badge {
+    background: #e50914;
+    box-shadow: 0 3px 10px rgba(229, 9, 20, 0.35);
+}
+
+/* Enlaces y focos coherentes con la marca */
+.admin-page :focus-visible,
+.distributor-page :focus-visible {
+    outline: 3px solid rgba(229, 9, 20, 0.45);
+    outline-offset: 2px;
+}
+
