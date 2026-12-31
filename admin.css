@@ -3709,3 +3709,34 @@ body.distributor-page {
     border-color: #3a3a46;
 }
 
+/* Campos de datos de la cuenta para la entrega del pedido */
+.admin-order-delivery-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.admin-order-delivery-field {
+    display: grid;
+    gap: 4px;
+    color: #8b8b96;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.admin-order-delivery-field input {
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid #23232c;
+    border-radius: 9px;
+    background: #101015;
+    color: #f4f4f5;
+    font-size: 13.5px;
+}
+
+.admin-order-delivery-field input:focus {
+    border-color: #e50914;
+    outline: 3px solid rgba(229, 9, 20, 0.18);
+}
+

@@ -44,6 +44,31 @@ const defaultDeliveryText = "Por favor, no modifiques los perfiles ni la contras
 const trashIconSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3m-9 0 1 15h8l1-15M10 10v7m4-7v7"/></svg>';
 const pencilIconSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l11-11a2.828 2.828 0 0 0-4-4L4 16v4Zm9.5-13.5 4 4M3 21h18"/></svg>';
 
+/* Plantilla automática del mensaje de entrega (datos de la cuenta) */
+function nombreTiendaEntrega() {
+    const nombre = elemento("admin-brand-name")?.textContent?.trim();
+    return nombre || "Tienda";
+}
+
+function construirTextoEntrega(order, datos = {}) {
+    const linea = "━━━━━━━━━━━━━━━━━━━━━━━━━━━━";
+    const productos = (order.productos || [])
+        .map(producto => `${producto.nombre}${producto.cantidad > 1 ? ` x${producto.cantidad}` : ""}`)
+        .join(" + ") || "Producto";
+    return [
+        `COMPRA CONFIRMADA - ${nombreTiendaEntrega()}`,
+        linea,
+        `📦 Producto: ${productos}`,
+        `🔢 ID Pedido: ${order.id}`,
+        `💰 Precio: ${formatPrice(order.total)}`,
+        `📧 Correo: ${datos.correo || ""}`,
+        `🔒 Contraseña: ${datos.contrasena || ""}`,
+        `👤 Perfil : ${datos.perfil || ""} - PIN: ${datos.pin || ""}`,
+        `📋 Condiciones: NO MODIFICAR PERFILES NI CONTRASEÑA DE LA CUENTA PARA EVITAR BLOQUEOS`,
+        linea
+    ].join("\n");
+}
+
 function expireAdminSession(message) {
     if (ordersRefreshTimer) {
         clearInterval(ordersRefreshTimer);
@@ -722,16 +747,45 @@ function renderOrderDetails(order, openDialog = true) {
         }
         const deliveryInput = document.createElement("textarea");
         deliveryInput.className = "admin-order-delivery-text";
-        deliveryInput.rows = 3;
+        deliveryInput.rows = 8;
         deliveryInput.maxLength = 10000;
-        deliveryInput.value = defaultDeliveryText;
         deliveryInput.placeholder = "Escribe el texto o los datos del pedido para el cliente";
         deliveryInput.setAttribute("aria-label", `Texto para entregar al cliente del pedido ${order.id}`);
+
+        const datosEntrega = { correo: "", contrasena: "", perfil: "", pin: "" };
+        const actualizarPlantilla = () => {
+            deliveryInput.value = construirTextoEntrega(order, datosEntrega);
+        };
+
+        const camposEntrega = document.createElement("div");
+        camposEntrega.className = "admin-order-delivery-fields";
+        [
+            { campo: "correo", etiqueta: "Correo", marcador: "correo de la cuenta" },
+            { campo: "contrasena", etiqueta: "Contraseña", marcador: "clave de la cuenta" },
+            { campo: "perfil", etiqueta: "Perfil", marcador: "ej.: Perfil 1" },
+            { campo: "pin", etiqueta: "PIN", marcador: "pin del perfil" }
+        ].forEach(({ campo, etiqueta, marcador }) => {
+            const label = document.createElement("label");
+            label.className = "admin-order-delivery-field";
+            label.append(crearElemento("span", "", etiqueta));
+            const input = document.createElement("input");
+            input.type = "text";
+            input.autocomplete = "off";
+            input.placeholder = marcador;
+            input.dataset.accountField = campo;
+            input.addEventListener("input", () => {
+                datosEntrega[campo] = input.value.trim();
+                actualizarPlantilla();
+            });
+            label.append(input);
+            camposEntrega.append(label);
+        });
+        actualizarPlantilla();
 
         const deliverButton = crearElemento("button", "admin-order-deliver", "Entregar pedido");
         deliverButton.type = "button";
         deliverButton.dataset.orderDeliver = order.id;
-        card.append(deliveryInput, deliverButton);
+        card.append(camposEntrega, deliveryInput, deliverButton);
     }
 
     orderDetailsContent.append(card);
