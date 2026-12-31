@@ -1588,17 +1588,11 @@ button.hero-cta {
     margin: 4px 0 0;
 }
 
-.catalog-heading-actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-
-.catalog-heading-actions .btn-moneda {
-    min-height: 36px;
-    padding: 8px 12px;
-    font-size: 12px;
+.catalog-tabs .btn-moneda {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 13px;
 }
 
 .catalog-title {
