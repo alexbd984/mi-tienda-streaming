@@ -47,7 +47,7 @@ const receiptsDir = path.join(dataDir, "receipts");
 const publicFiles = new Set([
     "index.html", "admin.html", "distributor.html",
     "script.js", "admin.js", "distributor.js", "moneda.js",
-    "style.css", "admin.css"
+    "style.css", "admin.css", "og-image.jpg"
 ]);
 fs.mkdirSync(dataDir, { recursive: true });
 fs.mkdirSync(uploadsDir, { recursive: true });
