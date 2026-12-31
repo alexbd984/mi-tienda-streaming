@@ -944,3 +944,13 @@ cargarCuentasPago();
 initializeDistributorAccess();
 registrarVisitaPagina();
 if (!distributorStoreId) loadMainStoreBranding();
+
+// 💱 Cambio de moneda sin recargar la página: se repintan los precios
+window.addEventListener("moneda-cambio", () => {
+    try {
+        if (catalogoListo) pintarProductos(document.getElementById("productos"));
+        renderCarrito();
+    } catch {
+        // Si algún elemento no está disponible, la página sigue funcionando.
+    }
+});

@@ -88,7 +88,8 @@
         } catch {
             // Sin almacenamiento disponible.
         }
-        window.location.reload();
+        actualizarBotonMoneda();
+        window.dispatchEvent(new CustomEvent("moneda-cambio", { detail: { moneda, tasa } }));
     }
 
     // Promesa que usan los scripts para esperar la tasa antes de pintar precios

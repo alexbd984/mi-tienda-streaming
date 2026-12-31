@@ -2208,4 +2208,17 @@ comboList.addEventListener("click", async event => {
     }
 });
 
+// 💱 Cambio de moneda sin recargar: repinta precios de las vistas cargadas
+window.addEventListener("moneda-cambio", () => {
+    try {
+        renderProducts(cachedProducts);
+        renderCombos(cachedCombos);
+        renderOrders(cachedOrders);
+        if (activeAdminView === "stats") cargarEstadisticas();
+        if (activeAdminView === "distributor-prices") cargarPreciosDistribuidores();
+    } catch {
+        // Si alguna vista no está disponible, el panel sigue funcionando.
+    }
+});
+
 initializeAdmin();

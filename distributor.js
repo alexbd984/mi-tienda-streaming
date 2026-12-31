@@ -1837,3 +1837,16 @@ setTimeout(revealDistributorBrand, 2500);
 checkDistributorSession().then(() => {
     if (!distributorDashboardActive) loadPublicDistributorBranding();
 });
+
+// 💱 Cambio de moneda sin recargar: repinta precios de las vistas cargadas
+window.addEventListener("moneda-cambio", () => {
+    try {
+        renderProducts(cachedProducts);
+        renderCombos(cachedCombos);
+        renderOrders(cachedOrders);
+        const panelStats = document.querySelector('[data-distributor-panel="stats"]');
+        if (panelStats && !panelStats.hidden) cargarEstadisticas();
+    } catch {
+        // Si alguna vista no está disponible, el panel sigue funcionando.
+    }
+});
